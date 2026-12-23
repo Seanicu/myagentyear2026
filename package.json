@@ -1,0 +1,36 @@
+{
+  "name": "agent-annual-report",
+  "version": "0.3.0",
+  "description": "Local-first Agent 年度报告 · conversations, activity and usage in nine posters",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "bin": {
+    "agent-annual-report": "./src/cli.cjs"
+  },
+  "scripts": {
+    "start": "node agent.cjs",
+    "demo": "node src/cli.cjs demo",
+    "test": "node --test tests/*.test.cjs",
+    "bundle": "node scripts/bundle.cjs"
+  },
+  "files": [
+    "src",
+    "assets",
+    "SKILL.md",
+    "README.md",
+    "README.en.md",
+    "GUIDE.en.md",
+    "package-lock.json",
+    "agent.cjs",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GUIDE.md"
+  ],
+  "devDependencies": {
+    "@resvg/resvg-wasm": "2.6.2",
+    "fflate": "0.8.4"
+  }
+}

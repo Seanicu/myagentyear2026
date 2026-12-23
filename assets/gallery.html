@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="{{locale}}">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{title}} {{year}}</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#ebeae5;--fg:#161617;--gap:clamp(12px,2.5vw,28px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,"PingFang SC",sans-serif}
+button,a{font:inherit;color:inherit;border:none;background:none;text-decoration:none;cursor:pointer;touch-action:manipulation;padding:0}
+button:focus-visible,a:focus-visible{outline:3px solid #2849ee;outline-offset:3px}
+#wrap{min-height:100svh;display:flex;flex-direction:column}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:0 var(--gap);gap:8px}
+header{height:64px}
+h1{font-size:16px;letter-spacing:-.4px;margin:0;font-weight:730}
+header small{font-weight:450;opacity:.63;margin-left:10px;letter-spacing:0;font-size:13px}
+nav{display:flex;gap:14px}
+header a,header button{font-size:14px;white-space:nowrap;font-weight:550;display:flex;align-items:center;gap:6px;min-height:44px}
+svg{width:18px;height:18px;display:block}
+main{flex:1;display:flex;align-items:center;justify-content:center;gap:var(--gap)}
+#deck{width:min(100vw - 148px, (100svh - 143px) * .75, 900px);position:relative;aspect-ratio:3 / 4;isolation:isolate;box-shadow:0 12px 35px #23232013,0 1px 4px #2323200a}
+#deck img{width:100%;height:100%;display:block;object-fit:contain;touch-action:pan-y pinch-zoom;-webkit-user-drag:none;user-select:none}
+#deck img[hidden], [hidden]{display:none!important}
+.move{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid color-mix(in srgb,currentColor 35%,transparent)}
+.move svg{width:21px;height:21px}
+.move:disabled{opacity:.25;cursor:default}
+.move:hover:enabled{background:var(--fg);color:white}
+footer{height:79px;justify-content:center;gap:20px;padding-bottom:env(safe-area-inset-bottom)}
+#pages{display:flex;align-items:center;justify-content:center}
+#pages button{min-height:44px;width:26px;display:grid;place-items:center}
+#pages button:after{content:"";background:currentColor;width:7px;height:7px;border-radius:50%;opacity:.22}
+#pages button[aria-current=true]:after{opacity:1;width:10px;height:10px}
+output{font:600 13px Menlo,monospace;font-variant-numeric:tabular-nums}
+#board{width:min(1100px,96vw);margin:0 auto 30px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#board img{display:block;width:100%;height:auto}
+#board button:hover{outline:2px solid #161617}
+@media(max-width:680px){
+ header{height:58px}h1{font-size:14px}header small{display:block;margin:0;font-size:11px}
+ header a,header button{font-size:13px}
+ #deck{width:min(100vw,(100svh - 126px) * .75)}
+ .move{display:none}footer{height:68px;gap:12px}
+ #pages button{width:min(7.5vw,30px)}
+ #board{gap:5px}nav{gap:10px}
+}
+@media(max-height:520px) and (orientation:landscape){header{height:44px}footer{height:46px}#deck{width:calc((100svh - 90px) * .75)}}
+</style>
+</head>
+<body>
+<div id="wrap">
+<header>
+<h1>{{title}} {{year}}<small>{{subtitle}}</small></h1>
+<nav>
+<button id="overview" aria-expanded="false" aria-controls="board"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg><span>{{overview}}</span></button>
+<a id="save" download="01.png" href="#"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M10 1v12m-5-5 5 5 5-5M2 13v5h16v-5"/></svg>{{save}}</a>
+</nav>
+</header>
+<main id="stage" aria-label="{{reader}}">
+<button class="move" id="prev" aria-label="{{prev}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12.5 3l-7 7 7 7"/></svg></button>
+<div id="deck"></div>
+<button class="move" id="next" aria-label="{{next}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7.5 3l7 7-7 7"/></svg></button>
+</main>
+<section id="board" hidden aria-label="{{all}}"></section>
+<footer><div id="pages"></div><output aria-live="polite"></output></footer>
+</div>
+<script>
+const images={{images}};
+const titles={{titles}};
+const $=id=>document.getElementById(id);
+const deck=$('deck'),board=$('board'),pages=$('pages'),toggle=$('overview');
+const pad=n=>String(n).padStart(2,'0');
+let selected=0;
+const paper=['#ede9df','#ffdfd6','#e4def5','#191923','#f0f3d6','#dee3fe','#ffdfd6','#e4def5','#ede9df'];
+function tint(){document.body.style.background=board.hidden?paper[images.length===3?[0,6,8][selected]:selected]:'#ebeae5';document.body.style.color=selected===3&&board.hidden?'#fff7e6':'#161617'}
+titles.forEach((title,i)=>{
+ const img=new Image(1080,1440);img.src=images[i];img.alt=title;img.hidden=true;deck.append(img);
+ const button=document.createElement('button');button.setAttribute('aria-label',title);button.title=title;button.onclick=()=>show(i);pages.append(button);
+ const thumb=button.cloneNode();const copy=img.cloneNode();copy.hidden=false;thumb.append(copy);thumb.onclick=()=>{overview(false);show(i);toggle.focus({preventScroll:true})};board.append(thumb);
+});
+function show(i){
+ selected=Math.max(0,Math.min(i,titles.length-1));tint();
+ for(let j=0;j<titles.length;j++){deck.children[j].hidden=selected!==j;pages.children[j].setAttribute('aria-current',String(j===selected))}
+ document.querySelector('output').textContent=pad(selected+1)+' / '+pad(titles.length);
+ $('prev').disabled=selected===0;$('next').disabled=selected===titles.length-1;
+ $('save').href=deck.children[selected].src;$('save').download='Agent-{{year}}-'+pad(selected+1)+'.png';
+}
+function overview(on){
+ board.hidden=!on;tint();$('stage').hidden=document.querySelector('footer').hidden=$('save').hidden=on;
+ toggle.setAttribute('aria-expanded',String(on));toggle.querySelector('span').textContent=on?'{{back}}':'{{overview}}';
+ window.scrollTo(0,0);
+}
+toggle.onclick=()=>overview(board.hidden);
+$('prev').onclick=()=>show(selected-1);$('next').onclick=()=>show(selected+1);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){overview(false);return}
+ if(!board.hidden||e.metaKey||e.altKey||e.ctrlKey)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();show(selected+1)}
+ if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();show(selected-1)}
+});
+let start=null;
+deck.onpointerdown=e=>{start=e.isPrimary&&e.button===0?[e.clientX,e.clientY]:null};
+deck.onpointercancel=()=>start=null;
+deck.onpointerup=e=>{
+ if(!start)return;
+ const [x,y]=start;start=null;
+ const dx=e.clientX-x,dy=e.clientY-y;
+ if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)){show(selected-Math.sign(dx));return}
+ if(Math.hypot(dx,dy)<10)show(selected+(x<deck.getBoundingClientRect().left+deck.clientWidth*.35?-1:1));
+};
+show(0);
+</script>
+</body>
+</html>
