@@ -50,7 +50,7 @@ test('mask identifiers, skip credentials and retain bilingual concepts',()=>{
 test('new explicit permission binds report scope, separates samples from legacy and public outputs',t=>{
   const {file,agent}=fixture(t);
   const input=['--source','codex='+file,'--lang','en'];
-  const r=agent([...input,'--year','2024']).reports[0];
+  const r=agent([...input,'--details','--year','2024']).reports[0];
   assert.match(r.aiOffer,/excerpts/);
   assert.doesNotMatch(JSON.stringify(r),/kinship|migration|田野|ticket|profile/);
   const read=['--allow-redacted-analysis',r.report];
@@ -75,7 +75,7 @@ test('new explicit permission binds report scope, separates samples from legacy 
   assert.doesNotMatch(fs.readFileSync(r.gallery,'utf8'),/Questions across fields|[\u4e00-\u9fff]/);
 });
 test('English posters, labels and private report render with no hardcoded Chinese text',()=>{
-  const opts=options(['demo','--lang','en']);
+  const opts=options(['demo','--details','--lang','en']);
   const s=summarize(merge([demo(opts)]),opts);
   for(const scenario of [s,{...s,users:0,frequency:[],winner:false},{...s,winner:false,frequency:[['codex',s.users]],tokens:0}]){
     const result=artwork(story(scenario,{...opts,sharePaid:false}));

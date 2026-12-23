@@ -175,7 +175,8 @@ test('three machines: 5 messages, 3 days, 19 minutes, import order independent',
     [18, 1],
   ]);
   assert.equal(s.duplicates, 2);
-  assert.equal(story(s).partner, 'Codex');
+  assert.equal(story(s).favorite, false);
+  assert.deepEqual(story(s).rankings,[['GPT-5.4',3]]);
 });
 test('conflicting timestamps with a shared id are quarantined', () => {
   const a = segment('codex', [['A', '01T10:00']]),
@@ -420,7 +421,7 @@ test('Codex roles add work without counting prompts, inherited history or exclud
   const joint = summarize(merge([main,extra,extra]),opts);
   assert.deepEqual([joint.users,joint.days,joint.tokens,joint.work.quietDays,joint.work.quietTokens],[1,1,225,1,125]);
   assert.equal(joint.work.months[11],225);
-  assert.match(story(joint).why,/125 Token/);
+  assert.equal(story(joint).billing.tokens,'225');
 });
 test('Codex snapshots split once, preserve partial coverage and survive pack round trip',async t=>{
   const file=tmp(t);
@@ -450,14 +451,14 @@ test('midnight, returning threads and brief messages produce distinct highlights
   const s=summary(d),r=s.rhythm;
   assert.deepEqual([r.midnight,r.mostDays,r.widest.sessions,r.oneShot,r.median,r.late],[1,3,2,1,2,2]);
   assert.equal(story(s).phrase.title,'聊到明天');
-  assert.notEqual(story(s).partner,'Codex');
+  assert.equal(story(s).hasModels,false);
   assert.equal(s.textCount,0);
 });
 
 test('local dictionary handles negations, code, URLs and bilingual actions, portable IDs only',t=>{
   const {classify}=require('../src/language.cjs');
   const words=classify('不要部署，please explain the layout. https://example.com/code `测试`');
-  assert.deepEqual(words,{topics:['design','learn'],verbs:['explain']});
+  assert.deepEqual(words,{topics:['design','learn'],verbs:['explain'],prompts:[]});
   const ctx=collector('codex',opts);
   ctx.user({key:'a',sid:'a',at:at('01T10:00'),text:'分析界面 '+secret});
   const data={events:ctx.events,stats:{codex:ctx.stats}};

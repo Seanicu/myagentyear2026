@@ -1,3 +1,4 @@
+const { separate } = require('../usage.cjs');
 const { timestamp, hash, countTokens } = require('../core.cjs');
 const { userText, injected } = require('./logs.cjs');
 function opencode(entries, ctx) {
@@ -21,7 +22,7 @@ function opencode(entries, ctx) {
       // Older exports may not specify whether reasoning is part of output.
       const tokens = u.total ?? countTokens(u.input, u.output, u.cache?.read, u.cache?.write);
       if (u.total == null && u.reasoning > 0) ctx.issue('partial');
-      ctx.usage({ key, sid, at, model: r.modelID, tokens });
+      ctx.usage({ key, sid, at, model: r.modelID, tokens, parts: u.reasoning && u.total == null ? undefined : separate(tokens,u.input,u.output,u.cache?.read,u.cache?.write) });
     }
   }
 }
@@ -58,7 +59,10 @@ function gemini(data, ctx) {
       }
     } else if (r.type === 'gemini') {
       ctx.attach(pending, r.model);
-      if (r.tokens?.total != null) ctx.usage({ sid, at, key, tokens: r.tokens.total, model: r.model });
+      if (r.tokens?.total != null) {
+        const {total,input,output,thoughts=0,cached} = r.tokens;
+        ctx.usage({sid,at,key,tokens:total,model:r.model,parts:{input,output:output+thoughts,cached}});
+      }
     }
   }
 }

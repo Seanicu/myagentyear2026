@@ -1,4 +1,4 @@
-"""Optional maintainer build. Requires fonttools, brotli and the two Fontsource packages."""
+"""Optional maintainer build. Requires fonttools, brotli and the Fontsource packages below."""
 from pathlib import Path
 from sys import argv
 from fontTools.ttLib import TTFont
@@ -10,7 +10,11 @@ root=Path(argv[1])
 for name,package,glob,weight in [
  ("PosterDisplay","@fontsource/archivo-black","*-latin-400-normal.woff2",400),
  ("PosterSC","@fontsource-variable/noto-sans-sc","*-wght-normal.woff2",700),
+ ("PosterLight","@fontsource-variable/noto-sans-sc","*-wght-normal.woff2",350),
+ ("PosterGrotesk","@fontsource-variable/space-grotesk","*-latin-wght-normal.woff2",500),
+ ("PosterMono","@fontsource/ibm-plex-mono","*-latin-400-normal.woff2",400),
 ]:
+    if argv[2:] and name not in argv[2:]: continue
     base=root/package
     shutil.copyfile(base/'LICENSE',f'assets/{name}-OFL.txt')
     glyphs={'.notdef':TTGlyphPen(None).glyph()}

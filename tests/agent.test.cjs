@@ -94,7 +94,10 @@ test('single client generates local report by default without AI', (t) => {
   assert.equal(result.status, 'done');
   assert.equal(result.reports[0].posters, 9);
   const report = result.reports[0];
-  assert.equal(count(report.report), 1);
+  assert.equal(report.report, undefined);
+  assert.equal(report.images.length,9);
+  assert.ok(!fs.existsSync(path.join(path.dirname(report.analysis),'index.html')));
+  assert.ok(!fs.existsSync(path.join(path.dirname(report.analysis),'summary.json')));
   fs.writeFileSync(path.join(path.dirname(report.gallery), '01.png'), 'bad');
   assert.throws(() => verify(report));
 });
@@ -111,13 +114,13 @@ test('multiple clients wait before reading logs and resume in the user-selected 
     ['codex', 'claude-code'],
   );
   assert(!fs.existsSync(path.join(dir, 'Agent-Annual-Reports')));
-  const one = invoke('--text','off', '--sources', 'codex');
+  const one = invoke('--details','--text','off', '--sources', 'codex');
   assert.deepEqual(one.reports[0].sources, ['codex']);
   assert.equal(count(one.reports[0].report), 1);
-  const combined = invoke('--text','off', '--all');
+  const combined = invoke('--details','--text','off', '--all');
   assert.equal(combined.reports.length, 1);
   assert.equal(count(combined.reports[0].report), 2);
-  const separate = invoke('--text','off', '--sources', 'codex,claude-code', '--separate');
+  const separate = invoke('--details','--text','off', '--sources', 'codex,claude-code', '--separate');
   assert.deepEqual(
     separate.reports.map((r) => r.group),
     ['codex', 'claude-code'],
@@ -164,7 +167,7 @@ test('user-provided merge packs work alone or combined with local sessions', (t)
   assert.equal(wrongYear.reason, 'no_records');
   const pack = invoke('--text','off', '--include', file);
   assert.deepEqual(pack.reports[0].sources, ['codex']);
-  const merged = invoke('--text','off','--sources', 'claude-code,codex', '--include', file);
+  const merged = invoke('--details','--text','off','--sources', 'claude-code,codex', '--include', file);
   assert.equal(count(merged.reports[0].report), 2);
   assert.equal(merged.reports[0].posters, 9);
 });
@@ -189,7 +192,7 @@ test('AI requires disclosure, suppresses rare labels and never receives arbitrar
     assert.ok(!res.reports);
     assert.ok(!fs.existsSync(path.join(dir,'Agent-Annual-Reports')));
   }
-  const run=(...args)=>invoke(...args).reports[0];
+  const run=(...args)=>invoke('--details',...args).reports[0];
   const off=run('--text','off'), local=run('--text','local');
   assert.ok(!off.ai && !local.ai);
   assert.ok(!fs.readFileSync(off.report,'utf8').includes('常聊些什么'));
@@ -229,7 +232,7 @@ test('default local first, separate permission for deep patterns, no free words 
     });
   }
   add('codex',rows);
-  const result = invoke();
+  const result = invoke('--details');
   const r = result.reports[0];
   assert.equal(result.status,'done');
   assert.match(r.aiOffer,/云端/);
@@ -244,6 +247,6 @@ test('default local first, separate permission for deep patterns, no free words 
   assert.deepEqual(ai.profile.各季常见概念.第2季度.sort(),['界面','配色']);
   assert.doesNotMatch(JSON.stringify(ai),/zebracorn|alice|138000|2024|example|private/i);
   assert.ok(!invoke('--text','local').reports[0].aiOffer);
-  const off = invoke('--text','off').reports[0];
+  const off = invoke('--details','--text','off').reports[0];
   assert.ok(!off.aiOffer && !fs.readFileSync(off.report,'utf8').includes('zebracorn'));
 });

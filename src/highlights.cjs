@@ -1,9 +1,12 @@
 function highlights(users, usage, local) {
   const daily = new Map(), threads = new Map();
+  const weekdays = Array(7).fill(0), hourly = Array(24).fill(0);
   let late = 0, weekend = 0, short = 0, revisits = 0, midnight = 0;
   for (const e of users) {
     const { day, hour } = local(e.at);
     const weekday = new Date(day).getUTCDay();
+    weekdays[(weekday+6)%7]++;
+    hourly[hour]++;
     if (weekday === 0 || weekday === 6) weekend++;
     if (hour >= 23 || hour < 5) late++;
     if (e.chars <= 5) short++;
@@ -66,7 +69,8 @@ function highlights(users, usage, local) {
       work.peak = { day, tokens, messages: daily.get(day)?.count || 0 };
   }
   return {
-    rhythm: { busiest, widest, longestThread, mostDays, revisits, midnight, late, weekend, short,
+    rhythm: { weekdays, hourly, daily:Object.fromEntries([...daily].map(([day,b]) => [day,b.count])),
+      busiest, widest, longestThread, mostDays, revisits, midnight, late, weekend, short,
       oneShot, median: median([...threads.values()].map(t => t.count)) },
     work,
   };

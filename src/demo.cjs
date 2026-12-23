@@ -6,13 +6,21 @@ function demo(opts) {
   for (let i = 0; active.length < 164; i++) {
     if (i < 18 || i % 2) active.push(Date.UTC(opts.year, 1, 15 + i, 0));
   }
-  let n = 0;
+  // Keep the fixture totals stable but make weekdays and activity levels distinct.
+  const weights = active.map((date,j)=>(.1+Math.sin(17*j)**4)*[.45,1,1.18,1.5,1,.85,.55][new Date(date).getUTCDay()]);
+  const total = weights.reduce((a,b)=>a+b);
+  let cumulative=0, n=0;
   for (const [j, date] of active.entries()) {
     const ctx = configs[j % 3 === 2 ? 1 : 0];
-    for (let k = 0; k < 23 + (j < 70 ? 1 : 0); k++) {
-      const at = date + (k >= 19 ? 15 : Math.floor(k / 3)) * 3600000 + k * 40000;
-      const sid = k === 2 && j % 4 === 0 ? 'returning' : 'demo-' + j + (k < j % 9 ? '-' + k : ''),
-        model = ctx.source === 'codex' ? 'gpt-5.4' : 'claude-sonnet-4-6';
+    cumulative+=weights[j];
+    const messages=8*(j+1)+Math.round((3842-8*active.length)*cumulative/total)-n;
+    for (let k = 0; k < messages; k++) {
+      const hour = Math.floor(15*((k===4?3:k)/messages)**1.45);
+      const at = date + hour * 3600000 + k * 10000;
+      const sid = k === 2 && j % 4 === 0 ? 'returning' : 'demo-' + j + (k < j % 9 && (k!==3 || j%5===0) && k!==4 ? '-' + k : ''),
+        model = ctx.source === 'codex'
+          ? (j%11===0?'gpt-5.4-mini':j%5===0?'gpt-5.3-codex':'gpt-5.4')
+          : j%4===0?'claude-opus-4-6':'claude-sonnet-4-6';
       const text = opts.lang === "en" ? english(n,j,k,date) :
         n === 0
           ? '我有个想法。'
@@ -24,6 +32,10 @@ function demo(opts) {
                 ? '最后改一下'
                 : k === 4 && j % 5 === 0
                   ? '先给方案'
+                  : k === 2 && j < 94 ? '用中文回答'
+                  : k === 5 && j < 67 ? '还是报错'
+                  : k === 6 && j < 42 ? '我说了要复用现有接口'
+                  : k === 7 && j < 24 ? '别又给我生成一堆 TODO'
                   : k === 8 ? '分析一下界面布局和配色'
                   : k === 9 ? '调整一下界面设计'
                   : k === 10 && j % 2 === 0 ? '请验证代码，跑一遍测试'
@@ -58,6 +70,10 @@ function english(n,j,k,date) {
   if (k===1 && j<126) return 'What else?';
   if (k===3 && j<27) return 'One last change';
   if (k===4 && j%5===0) return 'Plan first';
+  if (k===2 && j<94) return 'Answer in Chinese';
+  if (k===5 && j<67) return 'Still getting errors';
+  if (k===6 && j<42) return 'Reuse the existing API';
+  if (k===7 && j<24) return 'No more TODOs';
   if (k===8) return 'Analyze the interface layout and color palette';
   if (k===9) return 'Revise the interface design';
   if (k===10 && j%2===0) return 'Check the code and run the tests';

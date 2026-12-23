@@ -20,19 +20,21 @@ const verbs = {
   explain: ['解释', /解释|说明|讲解|\bexplain\b/i],
   ship: ['发布', /发布|部署|上线|\b(?:deploy|publish)\b/i],
 };
-const dictionaries = { topics, verbs };
+const { prompts, promptIds } = require('./prompts.cjs');
+const dictionaries = { topics, verbs, prompts };
 function classify(raw) {
   const text = clean(raw).normalize('NFKC')
     .replace(/https?:\/\/\S+|\S+@\S+|\x60[^\x60]*\x60|(?:^|\s)(?:~?\/|[A-Za-z]:\\)\S+/g, ' ');
-  const clauses = text.split(/[，,。！？!?；;\n]+/).filter(c => !/不用|不必|无需|不要|别再|don't|do not/i.test(c));
+  const parts = text.split(/[，,。！？!?；;\n]+/);
+  const clauses = parts.filter(c => !/不用|不必|无需|不要|别再|don't|do not/i.test(c));
   const hits = dict => Object.keys(dict).filter(k => clauses.some(c => dict[k][1].test(c)));
-  return { topics: hits(topics), verbs: hits(verbs) };
+  return { topics: hits(topics), verbs: hits(verbs), prompts: promptIds(parts) };
 }
 
 function language(users) {
   const analyzed = users.filter(e => e.analyzed && e.words);
   const pairs = new Map(), last = new Map();
-  const counts = { topics: new Map(), verbs: new Map() };
+  const counts = Object.fromEntries(Object.keys(dictionaries).map(key => [key, new Map()]));
   function add(map, id, session) {
     if (!map.has(id)) map.set(id, { count: 0, sessions: new Set() });
     const item = map.get(id);
@@ -41,7 +43,7 @@ function language(users) {
   }
   for (const e of analyzed) {
     for (const key of Object.keys(dictionaries))
-      for (const id of e.words[key]) add(counts[key], id, e.session);
+      for (const id of e.words[key] || []) add(counts[key], id, e.session);
     const before = last.get(e.session);
     if (before && e.at - before.at <= 86400000) {
       for (const a of before.words.verbs)
@@ -55,6 +57,8 @@ function language(users) {
   })).sort((a,b) => b.count - a.count || b.sessions - a.sessions);
   return {
     n: analyzed.length,
+    prompts: analyzed.some(e => e.words.prompts) ?
+      Object.keys(prompts).map(id => [id, counts.prompts.get(id)?.count || 0]).sort((a,b) => b[1] - a[1]) : [],
     topics: rank(counts.topics, id => topics[id][0]),
     verbs: rank(counts.verbs, id => verbs[id][0]),
     pairs: rank(pairs, id => id.split('/').map(k => verbs[k][0]).join(' → ')),

@@ -7,10 +7,31 @@ const { artwork } = require('./art.cjs');
 const { detail } = require('./private.cjs');
 const { pad, clock } = require('../core.cjs');
 const assets = path.resolve(__dirname, '../../assets');
-const fonts = ['PosterSC.ttf', 'PosterDisplay.ttf'].map((f) => fs.readFileSync(path.join(assets, f)));
+const fontCache = new Map();
+function faces(svg) {
+  const names = svg.includes('xlink:href="optics:')
+    ? ['PosterLight', 'PosterGrotesk', 'PosterMono']
+    : ['PosterSC', 'PosterDisplay'];
+  const buffers = names.map((name) => {
+    if (!fontCache.has(name)) fontCache.set(name, fs.readFileSync(path.join(assets, name + '.ttf')));
+    return fontCache.get(name);
+  });
+  return { names, buffers };
+}
+// Only replace our own image attributes, never a string in a user's text node.
+function inlineArt(svg) {
+  return svg.replace(
+    /xlink:href="optics:([1-9])"/,
+    (_, page) =>
+      'xlink:href="data:image/jpeg;base64,' +
+      fs.readFileSync(path.join(assets, 'optics', page + '.jpg'), 'base64') +
+      '"',
+  );
+}
 function png(svg, width = 1080) {
-  const renderer = new Resvg(svg, {
-    font: { fontBuffers: fonts, defaultFontFamily: 'PosterSC' },
+  const { names, buffers } = faces(svg);
+  const renderer = new Resvg(inlineArt(svg), {
+    font: { fontBuffers: buffers, defaultFontFamily: names[0] },
     fitTo: { mode: 'width', value: width },
   });
   let image;
@@ -51,43 +72,114 @@ function alternatives(s, opts, data) {
   return variants;
 }
 let ready;
-async function render(out, s, opts, data) {
+async function init() {
   ready ??= initWasm(fs.readFileSync(path.join(assets, 'runtime', 'resvg.wasm')));
   await ready;
-  const { cards, titles } = artwork(story(s, opts));
-  const share = path.join(out, 'share'),
-    priv = path.join(out, 'private');
-  for (const dir of [share, priv]) fs.mkdirSync(dir, { mode: 0o700 });
+}
+async function raster(cards) {
+  const { browser, screenshot } = require('./capture.cjs');
+  const exe = browser();
+  if (!exe && process.env.AAR_RENDERER === 'html') throw Error('No Chromium installation');
+  if (exe) {
+    try {
+      const { names, buffers } = faces(cards[0]);
+      return { images: await screenshot(exe, cards.map(inlineArt), buffers, names), renderer: 'html' };
+    } catch (e) {
+      if (process.env.AAR_RENDERER === 'html') throw e;
+    }
+  }
+  await init();
+  return { images: cards.map((svg) => png(svg)), renderer: 'svg' };
+}
+function publish(share, s, opts, titles, buffers) {
+  fs.mkdirSync(share, { mode: 0o700 });
   const files = {},
     images = [];
-  cards.forEach((svg, i) => {
-    const bytes = png(svg),
-      name = pad(i + 1) + '.png';
+  buffers.forEach((bytes, i) => {
+    const name = pad(i + 1) + '.png';
     files[name] = bytes;
     images.push('data:image/png;base64,' + bytes.toString('base64'));
     fs.writeFileSync(path.join(share, name), bytes);
   });
   fs.writeFileSync(path.join(share, 'posters.zip'), zipSync(files, { level: 0 }));
+  const space = opts.theme === 'cosmos';
   const en = opts.lang === 'en';
   const fields = {
-    locale: en?'en':'zh-CN',
-    title: en?'Agent Yearbook':'Agent 年度报告',
-    overview: en?'Overview':'总览', back: en?'Back':'返回', save: en?'Save':'保存原图',
-    prev: en?'Previous':'上一张', next: en?'Next':'下一张',
-    reader: en?'Poster viewer':'海报阅读器', all: en?'All posters':'全部海报',
-    year: String(s.year),
-    subtitle: en ? (opts.demo?'Fictional example':s.rangeStart+' – '+s.rangeEnd) : opts.demo ? '演示 · 虚构数据' : '可见记录 · ' + s.rangeStart + ' 至 ' + s.rangeEnd,
+    space: String(space),
+    locale: en ? 'en' : 'zh-CN',
+    title: require('./pages.cjs').reportTitle(en),
+    overview: en ? 'Overview' : '总览',
+    back: en ? 'Back' : '返回',
+    save: en ? 'Save' : '保存原图',
+    prev: en ? 'Previous' : '上一张',
+    next: en ? 'Next' : '下一张',
+    reader: en ? 'Poster viewer' : '海报阅读器',
+    all: en ? 'All posters' : '全部海报',
+    year: String(Number(s.year)),
+    subtitle: en
+      ? opts.demo
+        ? 'Fictional example'
+        : s.rangeStart + ' – ' + s.rangeEnd
+      : opts.demo
+        ? '演示 · 虚构数据'
+        : '可见记录 · ' + s.rangeStart + ' 至 ' + s.rangeEnd,
     titles: JSON.stringify(titles),
     images: JSON.stringify(images),
   };
   const gallery = fs
     .readFileSync(path.join(assets, 'gallery.html'), 'utf8')
-    .replace(/{{(\w+)}}/g, (_, k) => fields[k]);
+    .replace(/{{(\w+)}}/g, (_, k) =>
+      k === 'subtitle' ? require('../core.cjs').escapeHtml(fields[k]) : fields[k],
+    );
   fs.writeFileSync(path.join(share, 'index.html'), gallery);
-  fs.writeFileSync(path.join(priv, 'summary.json'), JSON.stringify(s, null, 2), { mode: 0o600 });
-  fs.writeFileSync(path.join(priv, 'index.html'), detail(s, alternatives(s, opts, data), opts.demo, opts.ticket,opts.lang), {
-    mode: 0o600,
-  });
-  return cards.length;
+  return {
+    gallery: path.join(share, 'index.html'),
+    archive: path.join(share, 'posters.zip'),
+    images: Object.keys(files).map((name) => path.join(share, name)),
+    posters: buffers.length,
+  };
 }
-module.exports = { render };
+async function render(out, s, opts, data) {
+  const { cards, titles } = artwork(story(s, opts));
+  const { images, renderer } = await raster(cards);
+  const deck = publish(path.join(out, 'share'), s, opts, titles, images);
+  if (opts.details) {
+    const priv = path.join(out, 'private');
+    fs.mkdirSync(priv, { mode: 0o700 });
+    if (opts.quotes) await init();
+    fs.writeFileSync(path.join(priv, 'summary.json'), JSON.stringify(s, null, 2), { mode: 0o600 });
+    fs.writeFileSync(
+      path.join(priv, 'index.html'),
+      detail(s, alternatives(s, opts, data), opts.demo, opts.ticket, opts.lang),
+      { mode: 0o600 },
+    );
+  }
+  return { ...deck, renderer };
+}
+async function personalized(root, meta, copy) {
+  const en = meta.lang === 'en';
+  const { cards } = artwork({ ...meta, ...copy, en }, [7, 8]);
+  const { images, renderer } = await raster(cards);
+  const files = Array.from({ length: 9 }, (_, i) =>
+    i === 6 || i === 7 ? images[i - 6] : fs.readFileSync(path.join(root, 'share', pad(i + 1) + '.png')),
+  );
+  const staging = fs.mkdtempSync(path.join(root, '.ai-'));
+  const final = path.join(root, 'ai');
+  try {
+    const share = path.join(staging, 'share');
+    publish(share, meta, meta, require('./pages.cjs').titles(en), files);
+    fs.renameSync(staging, final);
+  } catch (e) {
+    fs.rmSync(staging, { recursive: true, force: true });
+    throw e;
+  }
+  const dir = path.join(final, 'share');
+  return {
+    gallery: path.join(dir, 'index.html'),
+    archive: path.join(dir, 'posters.zip'),
+    posters: 9,
+    images: files.map((_, i) => path.join(dir, pad(i + 1) + '.png')),
+    renderer,
+  };
+}
+module.exports = { render, personalized };

@@ -14,7 +14,7 @@ const HELP = `Agent 年度报告 · 本机生成
   node src/cli.cjs export --sources codex --out laptop.aar
   node src/cli.cjs merge laptop.aar desktop.aar --tz Asia/Shanghai
   node src/cli.cjs render --input merged.aar
-  --lang zh|en  --year 2026  --tz Asia/Shanghai  --out 新目录  --theme paper|mint
+  --lang zh|en  --year 2026  --tz Asia/Shanghai  --out 新目录  --theme cosmos|paper|mint  --details
   --source 工具=路径  可重复，指定工具的目录或文件
   --text off|local  --quotes  --name 昵称  --billing 账单.json  --share-paid
   --exclude-session ID  --encrypt（口令从 AAR_PASSWORD 读取）
@@ -35,7 +35,7 @@ function options(argv, guided = false) {
     'exclude-session',
   ])
     config[key] = { type: 'string' };
-  for (const key of ['help', 'quotes', 'share-paid', 'encrypt']) config[key] = { type: 'boolean' };
+  for (const key of ['help', 'details', 'quotes', 'share-paid', 'encrypt']) config[key] = { type: 'boolean' };
   if (guided) {
     config['allow-ai-summary'] = { type: 'boolean' };
     config.current = { type: 'string' };
@@ -75,7 +75,7 @@ function options(argv, guided = false) {
   }
   check(['off', 'local'].includes(v.text ?? 'off') || (guided && v.text === 'ai'), '请选择有效的文字模式。');
   check(!v['allow-ai-summary'] || v.text === 'ai', '授权仅适用于 AI 解读。');
-  check(['paper', 'mint'].includes(v.theme ?? 'paper'), '--theme 仅支持 paper 和 mint。');
+  check(['cosmos', 'paper', 'mint'].includes(v.theme ?? 'cosmos'), '--theme 仅支持 cosmos、paper 和 mint。');
   const nickname = v.name ?? '';
   check(/^[\p{Script=Han}a-zA-Z0-9 ._-]{0,12}$/u.test(nickname), '昵称限 12 个汉字、英文字母或数字。');
   const inputs = {};
@@ -139,12 +139,13 @@ function options(argv, guided = false) {
     paid,
     nickname,
     inputs,
-    theme: v.theme,
+    theme: v.theme || 'cosmos',
+    details: !!(v.details || v.quotes || v.text === 'ai'),
     textMode: v.text,
     ai: v.text === 'ai' && v['allow-ai-summary'] === true,
     local: v.text ? v.text !== 'off' : command !== 'export',
-    quotes: v.quotes || (demo && v.text !== 'off'),
-    sharePaid: v['share-paid'] || demo,
+    quotes: !!v.quotes,
+    sharePaid: !!v['share-paid'],
     encrypted: v.encrypt,
     exclude: v['exclude-session'],
     out: v.out,
@@ -202,6 +203,7 @@ async function generate(opts) {
       e.analyzed = false;
       e.tags = [];
       delete e.words;
+      delete e.keywords;
     }
   }
   const summary = summarize(data, opts);
@@ -213,8 +215,8 @@ async function generate(opts) {
     const secret = process.env.AAR_PASSWORD || pwd;
     fs.writeFileSync(path.join(target, 'merged.aar'), pack(data, secret), { flag: 'wx', mode: 0o600 });
   }
-  const count = await require('./report/render.cjs').render(target, summary, { ...opts, ticket }, data);
-  if (offer) require('./analysis.cjs').bind(target,opts,ticket);
+  const deck = await require('./report/render.cjs').render(target, summary, { ...opts, ticket }, data);
+  if (offer) require('./analysis.cjs').bind(target,opts,ticket,summary);
   const warnings = Object.fromEntries(
     Object.entries(data.stats)
       .map(([name, v]) => [
@@ -227,13 +229,12 @@ async function generate(opts) {
   return {
     ...(offer ? { aiOffer: require('./analysis.cjs').consent[opts.lang] } : {}),
     ...(opts.ai ? { ai: profile ? { ticket, profile } : { skipped: 'insufficient_signals' } } : {}),
-    report: path.join(target, 'private', 'index.html'),
-    gallery: path.join(target, 'share', 'index.html'),
-    posters: count,
+    ...(opts.details ? {report:path.join(target, 'private', 'index.html')} : {}),
+    ...(offer ? {analysis:path.join(target,'private','analysis-scope.json')} : {}),
+    ...deck,
     issues: warnings,
     sources: Object.keys(summary.bySource).filter((k) => summary.bySource[k].first),
     conflicts: data.conflicts,
-    archive: path.join(target, 'share', 'posters.zip'),
   };
 }
 function safeMessage(e) {

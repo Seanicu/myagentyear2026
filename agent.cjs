@@ -61,7 +61,7 @@ function verify(result) {
     const stat = fs.lstatSync(file);
     check(stat.isFile() && stat.size > 0, '部分报告未生成。');
   };
-  for (const f of [report, gallery, archive]) checkFile(f);
+  for (const f of [gallery, archive, ...(report?[report]:[])]) checkFile(f);
   check([3, 9].includes(posters), '海报数量与报告不符。');
   const { unzipSync } = require('./assets/runtime/fflate.cjs');
   const contents = unzipSync(fs.readFileSync(archive));
@@ -101,6 +101,12 @@ async function run(argv) {
   const [major, minor] = process.versions.node.split('.').map(Number);
   if (major < 22 || (major === 22 && minor < 15))
     return { status: 'error', reason: 'runtime', message: '需要 Node.js 22.15 以上。' };
+  if (argv[0] === '--attach-posters') {
+    check(argv.length===3,'请指定分析凭据文件和本次票据。');
+    const note=JSON.parse(fs.readFileSync(0,'utf8'));
+    const deck=await require('./src/analysis.cjs').personalize(argv[1],argv[2],note);
+    return {status:'attached',...verify(deck)};
+  }
   if (argv[0] === '--allow-redacted-analysis') {
     const args = argv.slice(2);
     const demo = args[0]==='--demo';

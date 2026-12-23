@@ -29,8 +29,16 @@ for (const file of [
   'assets/PosterDisplay-OFL.txt',
   'assets/PosterSC-OFL.txt',
   'assets/preview.jpg',
+  ...Array.from({ length: 9 }, (_, j) => 'assets/optics/' + (j + 1) + '.jpg'),
+  ...['PosterLight', 'PosterGrotesk', 'PosterMono'].flatMap((f) => [
+    'assets/' + f + '.ttf',
+    'assets/' + f + '-OFL.txt',
+  ]),
+  'scripts/optics.cjs',
+  ...['studio', 'passage', 'atlas', 'signal'].map((name) => 'scripts/cosmos/' + name + '.js'),
   'scripts/bundle.cjs',
   'scripts/fonts.py',
+  'scripts/prices.cjs',
   ...['src', 'tests'].flatMap((dir) =>
     fs
       .readdirSync(dir, { recursive: true })

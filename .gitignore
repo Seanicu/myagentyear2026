@@ -1,6 +1,11 @@
 node_modules/
+.venv/
+__pycache__/
 *.aar
 *.jsonl
+*.jsonl.zst
+*.jsonl.gz
+*.ndjson
 *.db*
 *.log
 .DS_Store
@@ -14,6 +19,15 @@ share/
 Agent-Annual-Reports/
 *.sqlite*
 *.zip
+
+# Local chat exports, billing inputs and report metadata
+chat.json
+session.json
+session-*.json
+bill.json
+billing.json
+账单.json
+analysis-scope.json
 
 # Local launch drafts and early poster prototypes
 /docs/01-product-and-launch.md

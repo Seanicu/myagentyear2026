@@ -161,8 +161,8 @@ async function claude(rows, ctx) {
       );
       const cached = u.cache_read_input_tokens;
       const input = countTokens(u.input_tokens, cached, u.cache_creation_input_tokens);
-      const parts = input != null && u.output_tokens != null
-        ? { input, output: u.output_tokens, ...(cached != null ? { cached } : {}) } : undefined;
+      const parts = input != null && u.input_tokens != null && u.output_tokens != null
+        ? { input, output: u.output_tokens, ...(cached != null ? { cached } : {}), ...(u.cache_creation_input_tokens != null ? {created:u.cache_creation_input_tokens} : {}) } : undefined;
       ctx.usage({ sid, at, model: msg.model, key: msg.id || r.requestId || r.uuid, tokens, parts });
     }
   }
@@ -176,7 +176,7 @@ async function normalized(rows, ctx) {
     const entry = { at: timestamp(r.time), sid: r.session, key: r.id, model: r.model };
     if (r.kind === 'user' && typeof r.text === 'string' && !injected(r.text))
       ctx.user({ ...entry, text: r.text });
-    else if (r.kind === 'usage') ctx.usage({ ...entry, tokens: r.tokens });
+    else if (r.kind === 'usage') ctx.usage({ ...entry, tokens: r.tokens, parts:r.parts });
   }
 }
 module.exports = { codex, claude, normalized, userText, injected };

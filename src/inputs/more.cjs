@@ -1,3 +1,4 @@
+const { separate } = require('../usage.cjs');
 const path = require('node:path');
 const { timestamp, countTokens, hash } = require('../core.cjs');
 const { userText, injected } = require('./logs.cjs');
@@ -36,7 +37,8 @@ async function deepseek(rows, ctx) {
       if (!u) continue;
       const tokens =
         u.totalTokens ?? countTokens(u.inputTokens, u.outputTokens, u.cacheReadTokens, u.cacheWriteTokens);
-      ctx.usage({ sid, at, key: d.message?.id || d.id || hash(sid, r.seq, at), model, tokens });
+      ctx.usage({ sid, at, key: d.message?.id || d.id || hash(sid, r.seq, at), model, tokens,
+        parts: separate(tokens,u.inputTokens,u.outputTokens,u.cacheReadTokens,u.cacheWriteTokens) });
     }
   }
   if (!sid) ctx.issue('unsupported');
@@ -68,7 +70,8 @@ async function antigravity(rows, ctx, file) {
         row.cache_read_tokens,
         row.cache_write_tokens,
       );
-      if (tokens > 0) ctx.usage({ sid, at, key, model, tokens });
+      if (tokens > 0) ctx.usage({ sid, at, key, model, tokens,
+        parts: separate(tokens,row.input_tokens,row.output_tokens,row.cache_read_tokens,row.cache_write_tokens) });
     }
   }
 }

@@ -1,0 +1,474 @@
+const { pad, escapeHtml: esc } = require('../core.cjs');
+const { sky, stroke, glow, heat, repeat: R } = require('./light.cjs');
+const { months } = require('../en.cjs');
+const { fmt } = require('./story.cjs');
+const white = '#f1f6ff',
+  cyan = '#a3e4fd',
+  muted = '#b2c4db';
+const titles = (en) =>
+  en
+    ? [
+        'Opening',
+        'Days together',
+        'Tokens & cost',
+        'Favorite models',
+        'Message times',
+        'Programming languages',
+        'Your keywords',
+        'To the next Agent',
+        'Until next time',
+      ]
+    : [
+        '序章',
+        '见面的日子',
+        '用量与费用',
+        '最爱的模型',
+        '发消息的时间',
+        '编程语言',
+        '年度关键词',
+        '写给下一任 Agent',
+        '尾声',
+      ];
+function text(x, y, str, max, width, color = white, anchor = 'start', spacing = 0, face = 'PosterSC') {
+  const isMono = face.startsWith('PosterMono');
+  const units = Array.from(String(str)).reduce(
+    (n, c) =>
+      n +
+      (isMono && /[ -~]/.test(c)
+        ? 0.61
+        : /[MW@%]/.test(c)
+          ? 1
+          : /[A-Z0-9]/.test(c)
+            ? 0.68
+            : /[ .,il:!]/.test(c)
+              ? 0.33
+              : /[ -~]/.test(c)
+                ? 0.59
+                : 1),
+    0,
+  );
+  spacing = Math.min(spacing, (width / Math.max(1, String(str).length)) * 0.25);
+  const size = Math.min(max, (width - String(str).length * spacing) / Math.max(1, units));
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${face}" font-size="${size}" letter-spacing="${spacing}" fill="${color}">${esc(str)}</text>`;
+}
+const center = (y, str, max, width = 920, color, space) =>
+  text(540, y, str, max, width, color, 'middle', space, bookFace);
+const rect = (x, y, w, h, color, r = 0) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${color}"/>`;
+const dot = (x, y, r, color) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
+const percent = (n, total) =>
+  n === total
+    ? '100%'
+    : n * 1000 < total
+      ? '<0.1%'
+      : n * 1000 > total * 999
+        ? '>99.9%'
+        : +((n * 100) / total).toFixed(1) + '%';
+
+const bookFace = 'PosterGrotesk, PosterLight';
+const monoFace = 'PosterMono, PosterLight';
+const type = (p, x, y, str, size, width, c, anchor = 'start', role = 'body', track = 0) => {
+  if (!p.space) return text(x, y, str, size, width, c, anchor);
+  const face = role === 'mono' ? monoFace : bookFace;
+  return text(x, y, str, size, width, c, anchor, track, face);
+};
+// Advance widths in em for PosterGrotesk. Keep the unit beside the last
+// digit for both single-day reports and narrow numbers such as 111.
+function daysEnd(days) {
+  const widths = [0.645, 0.435, 0.598, 0.606, 0.63, 0.599, 0.615, 0.559, 0.611, 0.615];
+  return Array.from(String(days)).reduce((x, c) => x + 199 * widths[c] - 7, 99);
+}
+function calendar(d, p) {
+  const label = (...args) => type(p, ...args);
+  const { en } = d;
+  const colors = p.space ? heat : [p.track, '#a9bbed', '#719aea', '#404be0', p.accent, p.red];
+  const x = (i) => 184 + (i - 1) * 26.7;
+  let art = [1, 5, 10, 15, 20, 25, 31]
+    .map((i) => label(x(i), 591, pad(i), 25, 58, p.muted, 'middle', 'mono'))
+    .join('');
+  for (let m = 1; m <= 12; m++) {
+    const y = 639 + (m - 1) * 42;
+    art += label(80, y + 10, en ? months[m - 1] : pad(m) + ' 月', 26, 81, p.fg, 'start', 'mono');
+    for (let i = 1; i <= new Date(Date.UTC(+d.year, m, 0)).getUTCDate(); i++) {
+      const date = d.year + '-' + pad(m) + '-' + pad(i);
+      const count = d.daily[date] || 0;
+      const level = count ? Math.ceil(5 * Math.sqrt(count / d.peak)) : 0;
+      if (date > d.through) art += stroke('M' + (x(i) - 3) + ' ' + y + 'h6', p.track, 2);
+      else {
+        if (p.space && count)
+          art += glow(x(i), y, 14 + level * 2.7, 14 + level * 2.7, 'cell' + level, 0.15 + 0.08 * level);
+        art += dot(x(i), y, p.space ? (count ? 4.5 + level * 1.28 : 3.8) : count ? 8.6 : 5.7, colors[level]);
+      }
+    }
+  }
+  return (
+    art +
+    label(80, 1194, en ? 'Daily messages' : '每日消息数', 31, 253, p.muted) +
+    label(470, 1194, en ? 'No record' : '无记录', 27, 144, p.muted, 'end') +
+    R(6, (i) => dot(501 + i * 36, 1184, i ? 10 : 6, colors[i])) +
+    label(717, 1194, (en ? 'Peak · ' : '最高 ') + fmt(d.peak) + (en ? '' : ' 条'), 27, 280, p.fg) +
+    label(
+      80,
+      1280,
+      en
+        ? `${d.messages} message${d.total === 1 ? '' : 's'}  /  Longest streak · ${d.longest} day${d.longest === 1 ? '' : 's'}`
+        : `一共发了 ${d.messages} 条消息，最长连聊 ${d.longest} 天。`,
+      39,
+      926,
+      p.fg,
+    )
+  );
+}
+function bars(values, labels, baseline, maxH, p) {
+  const max = Math.max(...values),
+    step = 920 / values.length;
+  if (p.space) {
+    const week = values.length === 7;
+    const lines = R(
+      4,
+      (k) =>
+        '<path stroke="#c3dfff" stroke-dasharray="2 7" opacity=".25" d="M80 ' +
+        (baseline - (maxH * k) / 3) +
+        'h920"/>',
+    );
+    return (
+      lines +
+      values
+        .map((v, i) => {
+          const peak = v === max,
+            w = week ? 77 : 22,
+            x = 80 + step * (i + 0.5),
+            h = max ? (v / max) * maxH : 0;
+          const top = baseline - h,
+            fill = peak ? 'peak' : week ? 'day' : 'hour',
+            c = peak ? '#ffe5b4' : week ? '#9dedff' : '#a6ccff';
+          return (
+            (h
+              ? rect(x - w / 2, top, w, h, 'url(#' + fill + ')', 1.5) +
+                stroke('M' + (x - w / 2) + ' ' + top + 'h' + w, c, 2.4) +
+                glow(x, top, w * 0.86, peak ? 26 : 15, peak ? 'sun' : 'ice', peak ? 0.52 : 0.24) +
+                R(Math.floor(h / 6), (j) =>
+                  stroke('M' + (x - w / 2) + ' ' + (baseline - j * 6) + 'h' + w, '#000715', 1, 0.26),
+                )
+              : '') +
+            (week
+              ? type(p, x, baseline - maxH - 20, fmt(v), 29, 117, peak ? c : white, 'middle', 'mono')
+              : '') +
+            (labels[i]
+              ? type(p, x, baseline + 44, labels[i], 28, 96, peak ? c : muted, 'middle', 'mono')
+              : '')
+          );
+        })
+        .join('')
+    );
+  }
+  return values
+    .map((v, i) => {
+      const x = 80 + step * (i + 0.5),
+        h = (v / max) * maxH,
+        width = step * 0.56;
+      const c = v === max ? p.accent : p.red;
+      return (
+        rect(x - width / 2, baseline - maxH, width, maxH, p.track, 3) +
+        (v ? rect(x - width / 2, baseline - h, width, h, c, 3) : '') +
+        (values.length === 7 ? text(x, baseline - maxH - 19, fmt(v), 29, 116, p.fg, 'middle') : '') +
+        (labels[i] ? text(x, baseline + 45, labels[i], 26, 96, p.muted, 'middle') : '')
+      );
+    })
+    .join('');
+}
+function middle(d, i, p) {
+  const { en } = d,
+    { fg, muted, accent, track, space } = p;
+  const say = (zh, eng) => (en ? eng : zh);
+  const label = (...args) => type(p, ...args);
+  const left = (y, str, size = 50, color = fg, width = 916) => label(80, y, str, size, width, color);
+  const heroW = i === 2 || i === 5 ? 502 : 920;
+  const head = (str) =>
+    space
+      ? label(80, 197, str, i === 5 ? 41 : 46, heroW, fg, 'start', 'body', en ? 0.3 : 2.4)
+      : left(226, str, 51, fg, 696);
+  const hero = (str, size = 118) =>
+    space
+      ? label(76, i === 4 ? 316 : 369, str, size, heroW, 'url(#aurora)', 'start', 'body', en ? -1 : 0)
+      : left(390, str, size, accent);
+  const mid = (y, str, size = 44, color = fg) => label(540, y, str, size, 920, color, 'middle');
+  switch (i) {
+    case 2:
+      return (
+        head(say('这一年，你和 Agent 聊了', 'You chatted with your Agent on')) +
+        (space
+          ? label(71, 537, d.days, 199, 404, 'url(#pearl)', 'start', 'body', -7) +
+            label(daysEnd(d.days), en ? 530 : 535, say('天', d.days === 1 ? 'day' : 'days'), en ? 47 : 72, 150, fg)
+          : left(415, d.days + say(' 天', d.days === 1 ? ' day' : ' days'), 188, fg)) +
+        calendar(d, p)
+      );
+    case 3: {
+      const b = d.billing;
+      const price = b.money
+        ? say('折合 API 约 ', 'Estimated API cost ') + b.money
+        : say('API 估价资料不足', 'API estimate unavailable');
+      return (
+        mid(222, b.audit ? 'CC Switch' : say('这一年的 Token 用量', 'Tokens this year'), 51) +
+        mid(
+          414,
+          b.tokens ||
+            (b.audit ? b.audit + say(' 组渠道', ' channels') : say('用量未记录', 'Usage unavailable')),
+          // Cap at the eight-digit demo. text() budgets for commas and shrinks
+          // longer totals inside the same 920-unit line in every viewport.
+          148,
+          space ? 'url(#pearl)' : fg,
+        ) +
+        mid(
+          1026,
+          b.books ||
+            (b.audit
+              ? say('渠道可能重复，分开统计。', 'Channels can overlap.')
+              : say('没有可换算的用量明细。', 'No token totals available.')),
+          60,
+          accent,
+        ) +
+        mid(1142, price, 49) +
+        (b.coverage
+          ? mid(
+              1210,
+              say('仅涵盖 ' + b.coverage + ' 的用量', 'Covers ' + b.coverage + ' of tokens'),
+              30,
+              muted,
+            )
+          : '') +
+        (b.paid ? mid(1291, say('确认实付', 'Confirmed paid') + '   ' + b.paid, 43) : '')
+      );
+    }
+    case 4: {
+      const t = d.favorite
+        ? say('你最爱的模型', 'Your favorite model')
+        : !d.hasModels
+          ? say('模型未知，按客户端统计', 'Apps · model unknown')
+          : d.tied
+            ? say('已识别模型并列', 'Known models tied')
+            : say('已识别的模型', 'Known models');
+      const main = d.tied ? say('并列第一', 'A tie') : d.rankings[0][0];
+      const leading = d.rankings[0][1];
+      return (
+        head(t) +
+        hero(main) +
+        label(1000, 605, say('条数   /   占全部消息', 'Count    /    Share'), 28, 366, muted, 'end') +
+        d.rankings
+          .map(([name, n], j) => {
+            const y = 695 + j * 121,
+              w = (920 * n) / leading,
+              c = space
+                ? ['#b4fff0', '#97d7ff', '#c9baff', '#edacce', '#ffd4b1'][j]
+                : n === leading
+                  ? accent
+                  : p.red;
+            return (
+              left(y, pad(d.rankings.findIndex((row) => row[1] === n) + 1), 32, c) +
+              label(153, y, name, 43, 507, fg) +
+              label(832, y, fmt(n), 38, 158, fg, 'end', 'mono') +
+              label(1000, y, percent(n, d.total), 36, 151, c, 'end', 'mono') +
+              (space
+                ? stroke('M80 ' + (y + 34) + 'H1000', track, 3) +
+                  R(47, (k) => stroke('M' + (80 + 20 * k) + ' ' + (y + 30) + 'v8', muted, 1, 0.39)) +
+                  rect(80, y + 27, w, 14, 'url(#band' + j + ')', 2) +
+                  stroke('M' + (80 + w) + ' ' + (y + 24) + 'v20', c, 2) +
+                  glow(80 + w, y + 34, 46, 27, j > 2 ? 'sun' : 'ice', 0.52)
+                : rect(80, y + 27, 920, 14, track, 7) + rect(80, y + 27, w, 14, c, 7))
+            );
+          })
+          .join('')
+      );
+    }
+    case 5: {
+      const week = en
+        ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        : Array.from('一二三四五六日', (v) => '周' + v);
+      const peaks = (arr) => arr.flatMap((v, k) => (v === Math.max(...arr) ? [k] : []));
+      const days = peaks(d.weekdays),
+        hours = peaks(d.hourly);
+      const top =
+        days.length > 3 ? say('多日并列', days.length + ' days tied') : days.map((n) => week[n]).join(' / ');
+      const hour = pad(hours[0]) + ':00–' + pad((hours[0] + 1) % 24) + ':00';
+      return (
+        head(say('你最爱在哪天找 Agent ?', 'Your busiest day with your Agent?')) +
+        hero(top, 127) +
+        left(561, say('每日发送消息数', 'Messages sent by weekday'), 42) +
+        bars(d.weekdays, week, 813, 170, p) +
+        left(
+          965,
+          (hours.length > 1
+            ? say('每日高峰时段之一 ', 'A peak hour ')
+            : say('每日高峰时段 ', 'Daily peak hour ')) + hour,
+          48,
+        ) +
+        bars(
+          d.hourly,
+          Array.from({ length: 24 }, (_, k) => (k % 3 === 0 ? pad(k) : '')),
+          1232,
+          202,
+          p,
+        )
+      );
+    }
+    case 6: {
+      const rows = d.dialects.length ? d.dialects : d.actions;
+      if (d.quote || !rows.length)
+        return (
+          head(say('你的对话节奏', 'Your conversation style')) +
+          hero(d.phrase.title) +
+          mid(655, d.phrase.caption, 49) +
+          mid(
+            805,
+            say(
+              `${d.sessions} 段对话 · ${d.messages} 条消息`,
+              `${d.messages} messages in ${d.sessions} threads`,
+            ),
+            42,
+            accent,
+          )
+        );
+      const languages = d.dialects.length;
+      const hits = d.dialects.filter(([, count]) => count > 0).length;
+      const title = languages
+        ? d.year + say(' 流行「编程语言」', ' programming languages')
+        : say('你的高频指令', 'Your frequent commands');
+      const headline = languages
+        ? say(`你已熟练掌握 ${hits} / ${languages} 种`, `You’ve mastered ${hits} of ${languages}`)
+        : say('说人话，也能编程', 'Code in plain English');
+      const fade = [1, 1, 1, 0.77, 0.51, 0.29, 0.15, 0.088, 0.046, 0.021];
+      // The disk falls off within the scene. Fade text and rules together,
+      // without inserting an opaque strip across its upper rim.
+      return (
+        left(190, title, 42, fg, space ? 920 : 695) +
+        label(
+          76,
+          323,
+          headline,
+          92,
+          space && !en ? 1030 : 920,
+          space ? 'url(#aurora)' : accent,
+          'start',
+          'body',
+          hits === 10 ? -4 : -2,
+        ) +
+        '<g role="list">' +
+        rows
+          .slice(0, languages || 5)
+          .map(([name, count], j) => {
+            const y = 423 + j * (space && languages ? 58 : 61);
+            return (
+              '<g role="listitem" opacity="' +
+              (languages ? fade[j] : 1) +
+              '">' +
+              left(y, '>', 40, accent) +
+              label(143, y, name, 42, 555, fg) +
+              label(1000, y, fmt(count) + say(' 条', ' msgs'), 35, 294, accent, 'end', 'mono') +
+              rect(80, y + 13, 920, 1.5, track) +
+              '</g>'
+            );
+          })
+          .join('') +
+        '</g>'
+      );
+    }
+    case 7: {
+      const n = d.keywords.length;
+      return (
+        head(say('你的 Agent 这样评价你：', 'How your Agent sees you')) +
+        hero(d.impression, 95) +
+        left(
+          552,
+          n ? say('年度关键词', 'Your keywords') + '  TOP ' + n : say('这一年，记住了', 'Your first message'),
+          41,
+          accent,
+        ) +
+        (n
+          ? d.keywords
+              .map(
+                (word, j) =>
+                  left(680 + j * 128, pad(j + 1), 30, muted) +
+                  label(157, 680 + j * 128, word, space ? 64 : 72, 375, fg),
+              )
+              .join('')
+          : left(737, d.first, 62, fg, 510) +
+            left(853, say('第一次发来消息', 'First message'), 39, muted, 440)) +
+        left(
+          1290,
+          d.ai
+            ? say('AI 深度解读', 'AI interpretation')
+            : n
+              ? say('按关键词出现的消息数排序', 'Ranked by messages mentioning each topic')
+              : say('按可见的发言记录回顾', 'Based on recorded activity'),
+          22,
+          muted,
+        )
+      );
+    }
+    case 8:
+      return (
+        label(
+          80,
+          197,
+          say('写给下一任 Agent', 'To the next Agent'),
+          46,
+          470,
+          fg,
+          'start',
+          'body',
+          space && !en ? 2.4 : 0,
+        ) +
+        label(en ? 80 : 65, 251, say('（来自上一任）', '(From the previous Agent)'), 31, 485, accent) +
+        d.letter
+          .map((line, j) =>
+            left(390 + j * 103, line, 81, j === d.letter.length - 1 ? (space ? 'url(#aurora)' : accent) : fg),
+          )
+          .join('') +
+        left(1280, d.why, 40, fg)
+      );
+  }
+}
+const reportTitle = (en) => (en ? 'My Agent Year in Review' : '我的 Agent 年度报告');
+// GitHub Octicons mark-github-16. MIT license in assets/runtime/NOTICE.md.
+const github =
+  'M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656';
+function imprint(n, total, en, fg = muted, footer = fg, space = true) {
+  const face = space ? monoFace : 'PosterSC';
+  const heading =
+    n > 1 && n < total
+      ? text(540, 77, reportTitle(en), 26, 800, fg, 'middle', 2, space ? bookFace : 'PosterSC')
+      : '';
+  const icon = `<path transform="translate(417 1357) scale(1.75)" fill="${footer}" d="${github}"/>`;
+  return (
+    heading +
+    icon +
+    text(456, 1379, 'myagentyear2026', 23, 319, footer, 'start', 0, face) +
+    (n === 1 ? '' : text(1000, 1381, n + ' / ' + total, 29, 175, footer, 'end', 0, face))
+  );
+}
+function cosmos(d, selection) {
+  const pages = selection || (d.onlyUsage ? [1, 3, 9] : [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const total = d.onlyUsage ? 3 : 9;
+  const cards = pages.map((page, j) => {
+    const n = total === 3 ? j + 1 : page;
+    const en = d.en;
+    const content =
+      page === 1
+        ? text(72, 231, d.year, 192, 704, 'url(#pearl)', 'start', -8, bookFace) +
+          text(82, 307, reportTitle(en), 44, 474, white, 'start', en ? 0.5 : 3, bookFace)
+        : page === 9
+          ? center(244, d.opening, 98, 935, 'url(#aurora)', 4) +
+            center(354, d.lastLine, 50, 915, white, 6) +
+            center(1290, d.lastIntro, 34, 921, white)
+          : middle(d, page, { fg: white, muted, accent: cyan, track: '#20304e', space: true });
+    return (
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1440" viewBox="0 0 1080 1440">' +
+      sky(page, d) +
+      imprint(n, total, en) +
+      content +
+      '</svg>'
+    );
+  });
+  return { cards, titles: pages.map((i) => titles(d.en)[i - 1]) };
+}
+module.exports = { middle, cosmos, titles, imprint, reportTitle };

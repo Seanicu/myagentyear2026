@@ -5,6 +5,7 @@ const labels = {
   研究与查证:'Research',数据与图表:'Data and charts',部署与运维:'Deployment',学习与解释:'Learning',
   分析:'Analyze',规划:'Plan',比较:'Compare',创作:'Create',修改:'Revise',检查:'Check',解释:'Explain',发布:'Publish',
   先看方案:'Plan first',验证结果:'Check the work',追问出处:'Ask for sources',精简表达:'Keep it short',
+  重新尝试:'Try again',中文回复:'Reply in Chinese',准备休息:'Bedtime',
   继续追问:'Follow up',追加修改:'One more edit',比较选项:'Weigh options',未知模型:'Unknown model',
 };
 const label = text => text.split(' → ').map(x=>labels[x] || x).join(' → ');

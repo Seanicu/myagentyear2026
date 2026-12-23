@@ -72,7 +72,10 @@ const habits = {
   verify: ['验证结果', /做.{0,4}(测试|验证)|跑.{0,4}(测试|一遍)|请验证|实测|run (?:the )?tests|verify (?:it|this|the)|test (?:it|this|the)/i],
   source: ['追问出处', /给.{0,5}(出处|来源|原文|链接)|有.{0,4}依据|哪里看到|cite (?:your )?sources|show (?:me )?(?:the )?sources/i],
   shorter: ['精简表达', /精简|简短一点|简洁点|太啰嗦|shorten (?:it|this)|make it shorter|keep it brief/i],
-  more: ['继续追问', /还有呢|再来几个|还有什么|what else|tell me more/i],
+  more: ['继续追问', /还有呢|再来几个|还有什么|^继续[吧。！!\s]*$|what else|tell me more|^keep going[.! ]*$/i],
+  retry: ['重新尝试', /还是不对|重来一次|再试一次|try again|still (?:wrong|broken)/i],
+  chinese: ['中文回复', /(?:用|换成|改用)中文(?:回答|回复|说|解释)|(?:请|说)中文|(?:answer|reply) in chinese/i],
+  bedtime: ['准备休息', /(?:我|先|要)去睡觉|我要睡了|i(?:’|')m (?:off to bed|going to sleep)/i],
   finish: ['追加修改', /最后改一下|one (?:last|more) (?:change|edit|tweak)/i],
   compare: ['比较选项', /对比|比较一下|优缺点|几个方案|compare (?:the|these)/i],
 };
@@ -91,7 +94,7 @@ function features(text) {
       habits[key][1].test(t) &&
       !(
         /不用|不要|无需|不必|don't/i.test(t) &&
-        ['verify', 'source', 'more', 'shorter', 'compare'].includes(key)
+        ['verify', 'source', 'more', 'shorter', 'compare','chinese','retry'].includes(key)
       ),
   );
 }

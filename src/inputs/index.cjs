@@ -1,3 +1,5 @@
+const { sku } = require('../value.cjs');
+const { validSplit } = require('../usage.cjs');
 const { redact, excerpt } = require('../redact.cjs');
 const { terms, tokenize } = require('../vocabulary.cjs');
 const { classify } = require('../language.cjs');
@@ -139,6 +141,11 @@ async function* lines(file, ctx) {
     input.destroy?.();
   }
 }
+function identify(e, model) {
+  e.model = modelName(model);
+  const id = sku(model);
+  if (id) e.sku = id;
+}
 function collector(source, options) {
   const { from, to, local, quotes } = options;
   const stats = { files: 0, issues: {} },
@@ -165,7 +172,7 @@ function collector(source, options) {
     // Return only the sanitized event. An adapter can attach the first model
     // later without retaining the message text while waiting for the reply.
     attach(event, model) {
-      if (event && !event.model) event.model = modelName(model);
+      if (event && !event.model) identify(event,model);
     },
     user(r, dest = events) {
       const text = r.text;
@@ -183,9 +190,10 @@ function collector(source, options) {
           e.tags = features(sample);
         }
         e.words = classify(sample);
-        if (options.command !== 'export') e[terms] = tokenize(sample);
+        e.keywords = require('../keywords.cjs').keywords(sample);
+        if (options.command !== 'export' && (options.details !== false || options.redact)) e[terms] = tokenize(sample);
       }
-      e.model = modelName(r.model);
+      identify(e,r.model);
       const q = quotes && candidate(text);
       if (q) phrases.set(e.id, q);
       dest.push(e);
@@ -199,8 +207,13 @@ function collector(source, options) {
         return;
       }
       if (r.role) e.role = r.role;
-      if (r.parts) e.parts = r.parts;
-      if (r.tokens) events.push({ ...e, model: modelName(r.model), tokens: r.tokens });
+      identify(e,r.model);
+      if (validSplit(r.parts,r.tokens)) {
+        e.parts = {};
+        for (const k of ['input','output','cached','created','reasoning'])
+          if (r.parts[k] !== undefined) e.parts[k] = r.parts[k];
+      }
+      if (r.tokens) events.push({ ...e, tokens: r.tokens });
     },
     audit(r) {
       const e = base(r, 'audit');

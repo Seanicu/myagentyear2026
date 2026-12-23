@@ -16,6 +16,8 @@ function panel(s,variants,demo,ticket,table) {
   const pair=l.pairs.find(x=>x.sessions>=2&&x.count>=3);
   const preferences={plan:'Show the plan first and wait for my confirmation.',verify:'Test your changes and flag what remains untested.',
     source:'Keep links to the original sources.',shorter:'Lead with a short answer.',compare:'Give me options and explain tradeoffs.',
+    retry:'Explain what went wrong before trying again.', chinese:'Please reply in Chinese.',
+    bedtime:'Leave a short progress note before pausing.',
     more:'Leave room for follow-up questions.',finish:'Keep the previous draft for comparison.'};
   const tips=s.behaviors.filter(b=>b.days>=3&&b.sessions>=3).slice(0,3);
   const evolution=s.evolution;

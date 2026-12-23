@@ -55,7 +55,7 @@ function inspect(root, dir, n) {
   assert(!html.includes('file://'));
   return JSON.parse(file(root, dir + '/private/summary.json'));
 }
-const base = ['--year', '2024', '--tz', 'UTC'];
+const base = ['--details','--year', '2024', '--tz', 'UTC'];
 const input = (root) => {
   const events = [
     { type: 'session_meta', payload: { id: 'session-' + secret, source: 'vscode' } },
@@ -100,7 +100,9 @@ test('CLI private quote approval, two-tone theme, no raw text or fees on public 
   assert.equal(summary.paid.subscription, 239.99);
   assert(file(r, 'v1/private/index.html').includes('type="checkbox"'));
   assert(!file(r, 'v1/share/index.html').includes('239.99'));
-  assert(!file(r, 'v1/share/index.html').includes('2026'));
+  const markup=file(r,'v1/share/index.html').toString().replace(/data:image\/png;base64,[A-Za-z0-9+/=]+/g,'');
+  assert.match(markup,/<title>我的 Agent 年度报告 2024<\/title>/);
+  assert.doesNotMatch(markup,/2026/);
   run(r, ['run', ...src, '--text', 'local', '--theme', 'mint', '--out', 'v2']);
   for (let i = 1; i <= 9; i++)
     assert(file(r, 'v1/share/0' + i + '.png').equals(file(r, 'v2/share/0' + i + '.png')));
@@ -146,10 +148,12 @@ test('demo metrics drive all pages, with exact output scope', () => {
   const cards = artwork(story(s, opts)).cards;
   assert.equal(cards.length, 9);
   assert(cards[1].includes('164'));
-  assert(cards[2].includes('3,842'));
-  assert(cards[7].includes('写给下一位 AI'));
+  assert(cards[1].includes('3,842'));
+  assert(cards[7].includes('写给下一任 Agent'));
   assert(!cards.some((c) => c.includes('最后改一下')));
-  assert(cards[6].includes('¥2,160'));
+  assert(cards[2].includes('73,227,683'));
+  assert(!cards.some(c=>c.includes('¥2,160')));
+  assert(artwork(story(s,{...opts,sharePaid:true,theme:'paper'})).cards[2].includes('¥2,160'));
   assert(cards.every((c) => !c.includes('undefined') && !c.includes('NaN')));
 });
 test('anonymous demo highlights usage and habits without quotes or a public bill', () => {
@@ -161,10 +165,10 @@ test('anonymous demo highlights usage and habits without quotes or a public bill
   assert.equal(s.tokens,s.work.input+s.work.output);
   assert.equal(s.tokens,s.work.months.reduce((a,b)=>a+b));
   assert.ok(s.work.extraSessions>0 && s.work.quietDays>0);
-  assert.match(d.billing.caption,/后台/);
+  assert.equal(d.billing.tokens,s.tokens.toLocaleString("en-US"));
   const cards = artwork(d).cards;
   assert.ok(cards[5].includes(d.phrase.title));
-  assert.ok(cards[6].includes('派生与后台'));
+  assert.ok(cards[6].includes('按可见的发言记录回顾'));
   const html = require('../src/report/private.cjs').detail(s,[],true);
   assert.equal((html.match(/name="month"/g)||[]).length,12);
   for (const label of ['缓存命中','推理','子 Agent','按模型看用量','分叉会话']) assert.ok(html.includes(label));

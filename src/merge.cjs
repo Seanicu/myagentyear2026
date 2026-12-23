@@ -43,6 +43,10 @@ function validateEvent(r) {
       (modelName(r.model) === r.model || ['Claude Opus', 'Claude Sonnet', 'Claude Haiku'].includes(r.model)),
   );
   e.model = r.model;
+  if (r.sku !== undefined) {
+    requireField(typeof r.sku === 'string' && Object.hasOwn(require('./rates.cjs'),r.sku) && modelName(r.sku) === r.model);
+    e.sku = r.sku;
+  }
   if (kind === 'usage') {
     requireField(allowedNum(r.tokens) && r.tokens <= 1e12);
     if (r.role !== undefined) {
@@ -52,7 +56,7 @@ function validateEvent(r) {
     if (r.parts !== undefined) {
       requireField(validSplit(r.parts, r.tokens));
       e.parts = {};
-      for (const key of ['input', 'output', 'cached', 'reasoning'])
+      for (const key of ['input', 'output', 'cached', 'created', 'reasoning'])
         if (r.parts[key] !== undefined) e.parts[key] = r.parts[key];
     }
     return { ...e, tokens: r.tokens };
@@ -64,11 +68,17 @@ function validateEvent(r) {
       Array.isArray(r.tags) &&
       r.tags.every((t) => typeof t === 'string' && Object.hasOwn(habits, t)),
   );
+  if (r.keywords !== undefined) {
+    requireField(r.analyzed && Array.isArray(r.keywords) && r.keywords.every(id =>
+      typeof id === 'string' && Object.hasOwn(require('./keywords.cjs').concepts,id)));
+    e.keywords = [...new Set(r.keywords)].sort();
+  }
   if (r.words !== undefined) {
     requireField(r.analyzed && r.words);
     e.words = {};
     for (const [key, dict] of Object.entries(dictionaries)) {
       const ids = r.words[key];
+      if (key === 'prompts' && ids === undefined) continue; // Older exports predate poster 6.
       requireField(Array.isArray(ids) && ids.every(id => typeof id === 'string' && Object.hasOwn(dict, id)));
       e.words[key] = [...new Set(ids)].sort();
     }
@@ -174,10 +184,14 @@ function merge(segments) {
       }
       if (e.kind === 'user' && old.analyzed && e.analyzed)
         old.tags = [...new Set([...e.tags, ...old.tags])].sort();
+      if (e.kind === 'user' && e.keywords)
+        old.keywords = [...new Set([...(old.keywords || []),...e.keywords])].sort();
       if (e.kind === 'user' && e.words) {
         const words = {};
-        for (const key of Object.keys(dictionaries))
-          words[key] = [...new Set([...(old.words?.[key] || []), ...e.words[key]])].sort();
+        for (const key of Object.keys(dictionaries)) {
+          if (!old.words?.[key] && !e.words[key]) continue;
+          words[key] = [...new Set([...(old.words?.[key] || []), ...(e.words[key] || [])])].sort();
+        }
         old.words = words;
       }
       if (e.kind === 'usage') {
@@ -193,6 +207,8 @@ function merge(segments) {
         old.ambiguous = true;
       }
       if (old.ambiguous) old.model = '';
+      if (old.ambiguous || (old.sku && e.sku && e.sku !== old.sku)) old.sku = null;
+      else if (old.sku === undefined && e.sku) old.sku = e.sku;
       old.session = [e.session, old.session].sort()[0];
       old.at = Math.min(old.at, e.at);
     }

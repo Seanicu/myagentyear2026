@@ -23,6 +23,9 @@ const preferences = {
   shorter: '先用简短的话说结论，再给必要的背景。',
   compare: '请给我几个可选方案，说明各自的取舍。',
   more: '回答之后，请指出值得继续追问的地方。',
+  retry: '再次尝试前先说明上次哪里出了问题。',
+  chinese: '请优先用中文回答。',
+  bedtime: '暂停前记下进度和下一步。',
   finish: '修改时请保留前一版，便于我回看。',
 };
 function reflection(s) {
