@@ -60,6 +60,7 @@ test('local editor checks version, origin, shape and placeholders before saving'
   });
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
+  assert.equal((await fetch(origin + "/?theme=proof")).status, 200);
   const data = await (await fetch(origin + '/data')).json();
   const save = (from = origin) =>
     fetch(origin + '/save', {
@@ -87,5 +88,22 @@ test('local editor checks version, origin, shape and placeholders before saving'
       field: ['scenes', 'code>learn'],
     });
     assert.match(svg, /&lt;新印象&gt;/);
+  }
+});
+
+test('70s proof previews all cards and updates both scale labels without changing Cosmos', () => {
+  const presets = structuredClone(catalog());
+  for (const lang of ['zh', 'en']) {
+    for (const page of Object.keys(presets)) {
+      const { svg } = preview({ theme: 'proof', presets, lang, page });
+      assert.match(svg, /data-theme="proof"/);
+      assert.doesNotMatch(svg, /undefined|NaN|optics:/);
+    }
+    for (const key of ['proofMessages', 'proofThanks']) {
+      presets.courtesy.text[key][+(lang === 'en')] = key + ' <{count}>';
+      const args = { presets, lang, page: 'courtesy', field: ['text', key, 0] };
+      assert.match(preview({ ...args, theme: 'proof' }).svg, new RegExp(key + ' &lt;[0-9,]+&gt;'));
+      assert.ok(!preview({ ...args, theme: 'cosmos' }).svg.includes(key));
+    }
   }
 });

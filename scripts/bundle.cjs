@@ -29,6 +29,7 @@ for (const file of [
   'assets/PosterDisplay-OFL.txt',
   'assets/PosterSC-OFL.txt',
   'assets/preview.jpg',
+  'assets/preview-proof.jpg',
   ...Array.from({ length: 16 }, (_, j) => 'assets/optics/' + (j + 1) + '.jpg'),
   ...['PosterLight', 'PosterGrotesk', 'PosterMono'].flatMap((f) => [
     'assets/' + f + '.ttf',

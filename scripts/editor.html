@@ -444,7 +444,7 @@
         <div class="row">
           <select id="theme" aria-label="预览模板">
             <option value="cosmos">深空光谱</option>
-            <option value="proof">70s 胶印打样</option>
+            <option value="proof">70s 胶印海报</option>
             <option value="mint">薄荷卡通</option></select
           ><button id="demo">原始样例</button><button id="expand">放大</button
           ><button id="pop">独立预览</button>
@@ -521,7 +521,11 @@
       autonomy: '自主决定',
     };
     function scopeOf(g, k) {
+      if (g === 'bins') return '深空 / 薄荷';
       if (g !== 'text') return '';
+      if (k === 'proofMessages' || k === 'proofThanks') return '70s 胶印海报';
+      if (['days.dailyMessages', 'typing.count', 'thread.overTheCourseOf'].includes(page + '.' + k))
+        return '深空 / 薄荷';
       if (k.startsWith('mint') || k.endsWith('Alt') || k === 'messagesSentByWeekday') return '薄荷卡通';
       if (
         [
@@ -598,7 +602,6 @@
         b.setAttribute('aria-current', id === page);
         b.onclick = () => {
           page = id;
-          history.replaceState(null, '', '#' + id);
           render();
         };
       }
@@ -676,7 +679,8 @@
             input.onfocus = () => {
               const select = $('#theme');
               if (scope === '薄荷卡通') select.value = 'mint';
-              if (scope === '胶印打样') select.value = 'proof';
+              if (scope === '70s 胶印海报') select.value = 'proof';
+              if (scope === '深空 / 薄荷' && select.value === 'proof') select.value = 'cosmos';
               if (scope === '深空 / 胶印' && select.value === 'mint') select.value = 'cosmos';
               field = [g, k, idx];
               refresh();
@@ -722,7 +726,15 @@
         document.title = e.data.title + ' · 实时预览';
       }
     });
+    const initialTheme = new URLSearchParams(location.search).get('theme');
+    if ([...$('#theme').options].some(option => option.value === initialTheme))
+      $('#theme').value = initialTheme;
+
     function refresh() {
+      const url = new URL(location.href);
+      url.searchParams.set('theme', $('#theme').value);
+      url.hash = page;
+      if (url.href !== location.href) history.replaceState(null, '', url);
       clearTimeout(timer);
       const ticket = ++serial;
       timer = setTimeout(async () => {

@@ -123,6 +123,8 @@ function preview({ presets, theme, lang, page, field }) {
         } else if (
           page === 'courtesy' &&
           ![
+            'proofMessages',
+            'proofThanks',
             'heading',
             'prefix',
             'youReWelcome',

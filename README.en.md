@@ -12,7 +12,13 @@ The agent runs the project on your computer. No API key, browser extension or ac
 
 You get up to 16 1080 × 1440 PNGs, an offline gallery and a ZIP. The gallery skips topics without supporting data. See your busiest day, token use, monthly model shifts, tool calls, writing habits, longest thread and the note to your next AI. Choose the default space theme, the 70s offset proof style (`--theme proof`), or ask for the original cartoon style. Details and private quote previews are opt-in. Check images before sharing.
 
+**Cosmos** · [Full size](assets/preview.jpg)
+
 ![Sixteen Cosmos posters in Chinese, generated from fictional data](assets/preview.jpg)
+
+**70s Offset Posters** · [Full size](assets/preview-proof.jpg)
+
+![Sixteen offset posters in Chinese, generated from the same fictional data](assets/preview-proof.jpg)
 
 ## Multiple computers
 

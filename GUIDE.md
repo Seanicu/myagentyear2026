@@ -63,7 +63,7 @@ node src/cli.cjs run --sources codex,claude-code,opencode --text local --quotes
 node src/cli.cjs run --sources codex,cc-switch --year 2026 --tz Asia/Shanghai --theme mint --name 阿澈
 ```
 
-主目录下的 `Agent-Annual-Reports` 每次会新增一份结果。CLI 返回各文件位置。可加 `--out` 指定一个新目录。默认主题为深空光谱 `--theme cosmos`，70s 胶印打样用 `--theme proof`，卡通撞色用 `--theme paper`，薄荷卡通用 `--theme mint`。默认不署个人名字。每张海报均为 1080 × 1440 PNG。
+主目录下的 `Agent-Annual-Reports` 每次会新增一份结果。CLI 返回各文件位置。可加 `--out` 指定一个新目录。默认主题为深空光谱 `--theme cosmos`，70s 胶印海报用 `--theme proof`，卡通撞色用 `--theme paper`，薄荷卡通用 `--theme mint`。默认不署个人名字。每张海报均为 1080 × 1440 PNG。
 
 | 文件 | 用途 |
 | --- | --- |
@@ -174,3 +174,7 @@ node src/cli.cjs render --input combined/merged.aar --theme mint --name 阿澈
 - [The Great Gatsby](https://www.gutenberg.org/ebooks/64317) 48,443 词、[Pride and Prejudice](https://www.gutenberg.org/ebooks/1342) 127,508 词、[Moby-Dick](https://www.gutenberg.org/ebooks/2701) 214,053 词。按 [OpenAI 英文估算法](https://help.openai.com/en/articles/4936856-understanding-and-counting-tokens)，每 Token 粗算 0.75 词。
 
 书本只用来类比全部记录的处理量，其中可能含重复上下文、缓存和后台会话。不同版本和分词器会改变结果。
+
+## 本地文案编辑器
+
+运行 `npm run editor` 后可直接打开 [70s 胶印海报](http://127.0.0.1:4316/?theme=proof#courtesy) 或 [深空光谱](http://127.0.0.1:4316/?theme=cosmos#courtesy)。编辑器用虚构数据实时渲染，地址保留当前模板和卡片。点击模板专属字段会切换到适用的模板。保留花括号里的变量，按 ⌘S 或 Ctrl+S 保存到 `src/report/presets.json`。

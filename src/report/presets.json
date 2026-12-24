@@ -679,6 +679,14 @@
   },
   "courtesy": {
     "text": {
+      "proofMessages": [
+        "{count} 条消息",
+        "{count} msgs"
+      ],
+      "proofThanks": [
+        "{count} 句谢谢",
+        "{count} thanks"
+      ],
       "heading": [
         "你的 Agent 有句话想说",
         "A word from your Agent"

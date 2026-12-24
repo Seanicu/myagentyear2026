@@ -45,7 +45,7 @@ function editor(target = file) {
       'Content-Security-Policy',
       "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'",
     );
-    const url = req.url;
+    const url = req.url.split('?', 1)[0];
     try {
       if (req.method === 'GET') {
         if (url === '/favicon.ico') {

@@ -1056,9 +1056,9 @@ function renderCourtesy(d, item, tCopy) {
     const rxW = pivotX + rx * Math.cos(rad),
       ryW = pivotY + rx * Math.sin(rad);
 
-    const leftLabel = fmt(a.n) + (en ? ' msgs' : ' 条消息');
+    const leftLabel = tCopy('courtesy.proofMessages', { count: fmt(a.n) });
     const rightLabel = dry
-      ? fmt(a.thanks ?? 0) + (en ? ' thanks' : ' 句谢谢')
+      ? tCopy('courtesy.proofThanks', { count: fmt(a.thanks ?? 0) })
       : rate;
 
     centerArt =
