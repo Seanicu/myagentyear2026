@@ -51,6 +51,11 @@ function validateEvent(r) {
       (modelName(r.model) === r.model || ['Claude Opus', 'Claude Sonnet', 'Claude Haiku'].includes(r.model)),
   );
   e.model = r.model;
+  if (r.variant !== undefined) {
+    requireField(r.model === 'Gemini' && r.sku === undefined && typeof r.variant === 'string' &&
+      require('./value.cjs').geminiVariant(r.variant) === r.variant);
+    e.variant = r.variant;
+  }
   if (r.sku !== undefined) {
     requireField(
       typeof r.sku === 'string' &&
@@ -268,8 +273,13 @@ function merge(segments) {
         old.ambiguous = true;
       }
       if (old.ambiguous) old.model = '';
-      if (old.ambiguous || (old.sku && e.sku && e.sku !== old.sku)) old.sku = null;
-      else if (old.sku === undefined && e.sku) old.sku = e.sku;
+      const a = old.sku || old.variant, b = e.sku || e.variant;
+      if (old.ambiguous || (a && b && a !== b)) {
+        old.sku = old.variant = null;
+      } else if (old.sku !== null && e.sku) {
+        old.sku = e.sku;
+        delete old.variant;
+      } else if (!old.sku && old.variant === undefined && e.variant) old.variant = e.variant;
       old.session = [e.session, old.session].sort()[0];
       old.at = Math.min(old.at, e.at);
     }

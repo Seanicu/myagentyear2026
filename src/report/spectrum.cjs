@@ -49,19 +49,19 @@ function spectrum({ months, legend, changes }, keys, colors, label, dot) {
     const x = col(m.month);
     const changed = changes.some((t) => t.month === m.month);
     const leader = m.leader ? legend.indexOf(m.leader) : -1;
-    const ink = changed ? colors[leader < 0 ? 3 : leader] : m.total ? '#ecf6ff' : '#596987';
+    const ink = changed ? colors[leader < 0 ? 4 : leader] : m.total ? '#ecf6ff' : '#596987';
     art += label(x, header, pad(m.month), 30, 54, ink, 'middle', 'mono');
     if (!m.total) continue;
     grid += stroke(`M${x} ${header + 26}v${step * keys.length - 4}`, '#afcaf9', 1, 0.11);
     keys.forEach(([, k], i) => {
       const y = row(i);
-      const value = k === 4 ? m.unknown : k === 3 ? m.other : m.values[k];
+      const value = k === 4 ? m.other : m.values[k];
       if (!value) {
         grid += dot(x, y, 2, '#36425c');
         return;
       }
       const r = Math.max(2.5, +(24 * Math.sqrt(value / m.total)).toFixed(2));
-      const lead = m.leader && (leader < 0 ? 3 : leader) === k;
+      const lead = m.leader && (leader < 0 ? 4 : leader) === k;
       const halo = r * (lead ? 2.65 : 1.8);
       art += glow(x, y, halo, halo, 'aura' + k, lead ? 0.86 : 0.46);
       art += dot(x, y, r, 'url(#planet' + k + ')');

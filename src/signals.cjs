@@ -125,7 +125,9 @@ function positive(t) {
     t,
   );
 }
-function signals(raw, habits) {
+// Direct manipulation and visual feedback often omit the verb "design".
+const visualEdit = /(?:按钮|卡片|弹窗|面板|导航栏|侧栏|标题|图标|文字|控件|输入框|页面|配色|背景|元素|行距|边距|字号|留白|间距|圆角|阴影|动效|字体).{0,16}(?:移到|放到|挪到|放在|下移|上移|对齐|居中|换行|缩小|放大|加粗|调大|调小|太挤|太宽|太窄|太乱|重叠|遮挡|溢出|不协调|不统一|不平衡|不自然)|(?:移除|去掉|新增|添加|隐藏|放大|缩小|加大|减小|统一|优化|修改|调整|重做|设计|重新排|改一下).{0,16}(?:卡片|弹窗|导航栏|按钮|控件|间距|行距|边距|圆角|留白|字号|字体|配色|排版|图标|动效|交互|视觉层级)|\b(?:move|resize|align|center|restyle|remove|add|change|increase|reduce)\b.{0,32}\b(?:buttons?|cards?|modals?|icons?|spacing|padding|margins?|font size|headings?|sidebar)\b/i;
+function signals(raw, habits, paper = false) {
   const parts = Array.isArray(raw) ? raw : partsOf(raw),
     tags = new Set(),
     uses = new Set(),
@@ -176,6 +178,7 @@ function signals(raw, habits) {
       uses.add('learn');
       continue;
     }
+    if (!paper && visualEdit.test(t)) uses.add('design');
     const diagnostic = tasks.troubleshoot[2].test(t);
     for (const [id, [, , re]] of Object.entries(tasks)) {
       if (diagnostic && id === 'learn') continue;

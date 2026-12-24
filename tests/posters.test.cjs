@@ -68,7 +68,8 @@ test('leap day, midnight, variants, unknown model, fixed keywords and price cove
     ['GPT-5.4 mini', 1],
   ]);
   assert.equal(d.favorite, false);
-  assert.equal(d.billing.coverage, '66.7%');
+  assert.equal(s.estimate.covered, 2000);
+  assert.ok(!('coverage' in d.billing));
   assert.equal(d.unknown, 1);
   assert.doesNotMatch(JSON.stringify(d), /CanaryEgg|secretAlias|¥/i);
   const cards = artwork(d).cards;
@@ -146,7 +147,7 @@ test('Cosmos keeps each optical scene paired with its data, including shorter an
     assert.match(card, /PosterLight/);
     assert.doesNotMatch(card, /NaN|undefined|font-size="-/);
   }
-  assert.match(cards[3], /5 月，GPT-5.4 接过了 GPT-5.3 Codex/);
+  assert.doesNotMatch(cards[3], /接过了|排第一的都是/);
   assert.match(cards[5], /fill="url\(#peak\)"/);
   assert.deepEqual(artwork(d, ['impression', 'letter']).cards, cards.slice(13, 15));
   const usage = artwork({
@@ -177,7 +178,7 @@ test('all poster themes use a personal running title and repository footer', () 
           (index > 0 && index < cards.length - 1) || (theme === 'cosmos' && index === 0),
         );
         assert.ok(card.includes('>myagentyear2026</text>'));
-        assert.equal(card.includes('>' + (index + 1) + ' / ' + cards.length + '</text>'), index !== 0);
+        assert.equal(card.includes('>' + (index + 1) + ' / ' + cards.length + '</text>'), index !== 0 && (theme === 'paper' || index < cards.length - 1));
         assert.doesNotMatch(card, /OLD_FOOTER|PROLOGUE|EPILOGUE|可见记录/);
       });
     }
@@ -194,8 +195,8 @@ test('the model matrix leaves empty months blank and marks only confirmed leader
   const dots = [];
   const svg = spectrum(
     { months, legend: ['a'], changes: [] },
-    [['a', 0], ['Other', 3]],
-    ['#abcdef', null, null, '#f85db3'],
+    [['a', 0], ['Other', 4]],
+    ['#abcdef', null, null, null, '#f85db3'],
     (x, y, name) => '[' + name + ']',
     (x, y, r, c) => {
       if (c.startsWith('url')) dots.push([x, r, c]);
@@ -206,8 +207,8 @@ test('the model matrix leaves empty months blank and marks only confirmed leader
   assert.deepEqual(dots, [
     [329, 24, 'url(#planet0)'],
     [447, 12, 'url(#planet0)'],
-    [447, 20.78, 'url(#planet3)'],
-    [506, 24, 'url(#planet3)'],
+    [447, 20.78, 'url(#planet4)'],
+    [506, 24, 'url(#planet4)'],
   ]);
   assert.equal((svg.match(/transform="rotate\(-28 /g) || []).length, 2);
   assert.doesNotMatch(svg, /NaN|Infinity|undefined/);
@@ -225,7 +226,7 @@ test('poster copy and sizes use report data and leave out redundant captions', (
     /按基础单价折算|按我发出的消息数排名|均记录了模型|一天 24 小时|同一条消息也能|高峰时段 ·/,
   );
   assert.match(cards[1], /这一年，你和 Agent 聊了/);
-  assert.match(cards[1], /y="537"[^>]*>164<.*y="535"[^>]*>天</s);
+  assert.match(cards[1], /y="336"[^>]*>164<.*y="336"[^>]*>天</s);
   assert.doesNotMatch(cards[15], /<path [^>]*stroke=/);
   assert.match(cards[1], /最忙的一天 04\.29\s+·\s+66 条消息/);
   assert.match(cards[1], /你一共发了 3,842 条消息，最长连着聊了 18 天</);
@@ -236,7 +237,9 @@ test('poster copy and sizes use report data and leave out redundant captions', (
   assert.match(cards[4], /这一年，你的 Agent 动手进行了/);
   assert.match(cards[7], /时间跨度最长的一场对话/);
   assert.match(cards[8], /这一年，你和 Agent 一起/);
-  assert.match(cards[11], /你的 Agent 调用了 7,681 次工具/);
+  assert.doesNotMatch(cards[11], /工具|年度礼貌指数/);
+  for (const word of ['能再帮个忙吗？', 'One more favor?', '乐意之至。', 'My pleasure.']) assert.ok(cards[11].includes('>' + word + '<'));
+  assert.match(cards[11], /你的 Agent 有句话想说<.*font-size="132"[^>]*>“不客气。”<.*>今年，你有<.*>的消息用了礼貌用语。/s);
   assert.doesNotMatch(
     cards.join(''),
     /每柱为|圆点标出|含重试|按每条消息的字符数|好几种用法|听得最多|短句最多|右侧占比|按关键词出现|我试过|提了 27 次收尾/,
@@ -253,8 +256,8 @@ test('poster copy and sizes use report data and leave out redundant captions', (
   for (const [label] of d.dialects) assert.ok(cards[10].includes('>' + label + '</text>'));
   assert.match(cards[13], /年度关键词  TOP 5/);
   assert.equal((cards[10].match(/role="listitem"/g) || []).length, 20);
-  assert.match(cards[14], /写给下一任 Agent.*（来自上一任）/s);
-  assert.match(cards[14], /y="251"[^>]*>（来自上一任）/);
+  assert.match(cards[14], /写给下一任 Agent.*aria-hidden="true".*改完最后一处.*下一处就快到了.*上一任 Agent/s);
+  assert.doesNotMatch(cards[6], /至少一半/);
   assert.deepEqual(d.letter, ['改完最后一处，', '先别合上电脑。', '下一处就快到了。']);
   assert.match(cards[15], /明年，接着聊<.*下个想法见<.*2026 年 2 月 15 日 - 12 月 \d+ 日</s);
   assert.match(story({ ...summary, year: 2024, first: '2024-02-29' }, opts).lastIntro, /2024 年 2 月 29 日/);
@@ -288,19 +291,19 @@ test('Cosmos waveform puts all 24 hours on their ticks and closes at midnight', 
     /NaN|Infinity|M0 -144v25|M0 14V-76|stroke="url\(#phase/,
   );
 });
-test('Token totals fit the same centered line from one digit to the largest safe integer', () => {
+test('Token totals fit the shared hero line from one digit to the largest safe integer', () => {
   const opts = options(['demo']);
   const d = story(summarize(merge([require('../src/demo.cjs').demo(opts)]), opts), opts);
-  let previous = 148;
+  let previous = 132;
   for (const count of [1, 73227683, 100000000, 1000000000, 1000000000000, Number.MAX_SAFE_INTEGER]) {
     const tokens = count.toLocaleString('en-US');
     const svg = artwork({ ...d, billing: { ...d.billing, tokens } }).cards[2];
     const line = svg.match(
-      /<text x="540" y="414" text-anchor="middle"[^>]*font-size="([^"]+)"[^>]*>([^<]+)<\/text>/,
+      /<text x="80" y="336" text-anchor="start"[^>]*font-size="([^"]+)"[^>]*>([^<]+)<\/text>/,
     );
     assert.equal(line[2], tokens);
     const size = Number(line[1]);
-    assert.ok(count < 1e8 ? size === 148 : size < previous);
+    assert.ok(count < 1e9 ? size === 132 : size < previous);
     assert.ok([...tokens].reduce((width, c) => width + size * (c === ',' ? 0.33 : 0.68), 0) <= 920.001);
     previous = size;
   }
@@ -340,12 +343,13 @@ test('the 20 phrases match both languages once per prompt per message and only p
 test('all themes bind artwork and numbers to the same ordered plan', () => {
   for (const lang of ['zh', 'en']) {
     const opts = options(['demo', '--year', '2026', '--lang', lang, '--tz', 'Asia/Shanghai']);
-    const s = summarize(merge([require('../src/demo.cjs').demo(opts)]), opts);
-    const view = story(s, opts);
-    const text = s.posterPlan.find((x) => x.id === 'typing');
-    assert.equal(text.characters, s.yearbook.typing.total);
+    const data = merge([require('../src/demo.cjs').demo(opts)]);
     for (const theme of ['cosmos', 'paper', 'mint']) {
-      const d = { ...view, theme };
+      const config = { ...opts, theme };
+      const s = summarize(data, config);
+      const d = story(s, config);
+      const text = s.posterPlan.find((x) => x.id === 'typing');
+      assert.equal(text.characters, s.yearbook.typing.total);
       const { cards, titles } = artwork(d);
       assert.equal(titles.length, 16);
       assert.doesNotMatch(cards.join(''), /NaN|undefined|Infinity/);
@@ -356,9 +360,15 @@ test('all themes bind artwork and numbers to the same ordered plan', () => {
       assert.match(card('days'), /04\.29/);
       assert.match(card('work'), /7,681/);
       assert.match(card('thread'), />304</);
-      assert.match(card('courtesy'), /7,681.*3,842.*(不客气|welcome)/s);
+      assert.match(card('courtesy'), theme === 'paper' ? /7,681.*3,842.*(不客气|welcome)/s : /“(不客气|You(?:’|&#39;)re welcome).*”<.*%/s);
       assert.match(card('style'), lang === 'zh' ? /&gt;99\.9%/ : /85\.2%/);
       assert.doesNotMatch(card('models'), /占全部消息/);
+      if (theme !== 'paper') {
+        assert.doesNotMatch(card('models'), /接过了|排第一的都是|take over from|led from/);
+        assert.doesNotMatch(card('typing'), /至少一半|At least half/);
+        assert.doesNotMatch(card('closing'), /y="1381"/);
+        assert.match(card('letter'), /aria-hidden="true"/);
+      }
     }
   }
 });
@@ -415,7 +425,7 @@ test('courtesy compares only the two measured windows and keeps a low or high an
     const card = artwork(story(s, opts), ['courtesy']).cards[0];
     if (before !== after) {
       assert.match(card, /01\.01.*01\.30.*06\.02.*07\.01/s);
-      assert.match(card, /12 \/ 24 条/);
+      assert.doesNotMatch(card, /12 \/ 24 条/);
       assert.match(card, />0%</);
       assert.match(card, />50%</);
     } else assert.match(card, before ? />50%</ : /不客气/);
@@ -534,4 +544,76 @@ test('phrase counts skip quoted examples, negated requests, conditional errors a
     '`先跑起来再说`',
   ])
     assert.deepEqual(classify(phrase).prompts, [], phrase);
+});
+
+test('Cosmos uses shared heading and hero baselines in both languages', () => {
+  for (const lang of ['zh', 'en']) {
+    const opts = options(['demo', '--lang', lang]);
+    const d = story(summarize(merge([require('../src/demo.cjs').demo(opts)]), opts), opts);
+    const { cards } = artwork(d);
+    for (const [i, { id }] of d.plan.entries()) {
+      if (['cover', 'closing'].includes(id)) continue;
+      assert.match(cards[i], /<text x="80" y="192"/, id);
+      if (id === 'courtesy' && d.plan[i].mode === 'dry')
+        assert.match(cards[i], /<text [^>]*x="80" y="368"[^>]*>“/);
+      else if (!['thread', 'letter'].includes(id)) assert.match(cards[i], /<text x="80" y="336"/, id);
+    }
+    const model = cards[d.plan.findIndex(p => p.id === 'models')];
+    assert.doesNotMatch(model, />(未知|Unknown)</);
+    assert.match(model, />(其他|Other)</);
+    if (lang === 'zh') {
+      assert.match(cards.join(''), /和你搭档，Agent 要记住什么？/);
+      assert.match(cards.join(''), /只聊一天/);
+    }
+  }
+});
+
+test('shared posters omit methodology and coverage footnotes for every theme and language', () => {
+  for (const lang of ['zh', 'en']) {
+    const opts = options(['demo', '--lang', lang]);
+    const d = story(summarize(merge([require('../src/demo.cjs').demo(opts)]), opts), opts);
+    for (const theme of ['cosmos', 'mint', 'paper']) {
+      for (const ai of [false, true]) {
+        const view = { ...d, theme, ai, why: 'PRIVATE_REASON', billing: { ...d.billing, coverage: '83.9%' } };
+        const svg = artwork(view).cards.join('');
+        assert.doesNotMatch(svg, /83\.9%|仅涵盖|Covers .*? of tokens|同一会话内|labeled threads|含粘贴|pasted text|PRIVATE_REASON|按关键词出现|Ranked by messages|AI 深度解读|AI interpretation|同一段对话，可以|One thread can count|听得最多|Your recurring requests across|数字为右侧占比|Percentages show the right side|含重试|including retries/);
+        assert.ok(svg.includes(d.billing.money));
+      }
+    }
+  }
+});
+
+test('an unlabeled second device leaves annual rates and identified leaders intact at 20% coverage', (t) => {
+  const opts = options(['demo', '--year', '2026', '--tz', 'UTC']);
+  const local = collector('codex', opts);
+  const remote = collector('codex', { ...opts, local: false });
+  for (let i = 0; i < 150; i++) {
+    (i < 30 ? local : remote).user({
+      at: Date.UTC(2026, 0, 1) + i, sid: 's' + i, key: String(i),
+      text: i === 0 ? '请继续' : '继续', model: i < 16 ? 'gpt-5.4' : i < 30 ? 'gpt-5.5' : '',
+    });
+  }
+  const segment = (c) => ({ stats: { codex: c.stats }, events: c.events });
+  const file = path.join(temp(t), 'unlabeled.aar');
+  fs.writeFileSync(file, pack(segment(remote)));
+  const data = merge([segment(local), ...unpack(file)]);
+  for (const theme of ['cosmos', 'mint']) for (const lang of ['zh', 'en']) {
+    const config = { ...opts, theme, lang };
+    const s = summarize(data, config);
+    const page = (id) => s.posterPlan.find((p) => p.id === id);
+    assert.equal(s.users, 150);
+    assert.equal(s.winner, true);
+    assert.equal(page('models').lead, 'GPT-5.4');
+    assert.equal(s.yearbook.models.annual.leader, 'GPT-5.4');
+    assert.deepEqual(s.yearbook.axes.find((a) => a.id === 'loyal'), { id: 'loyal', hits: 16, n: 30 });
+    const a = page('courtesy').annual;
+    assert.deepEqual([a.n, a.hits, a.rate], [30, 1, 1 / 30]);
+    const d = story(s, config);
+    assert.equal(d.favorite, true);
+    assert.match(artwork(d, ['courtesy']).cards[0], /3\.3%/);
+    assert.doesNotMatch(artwork(d).cards.join(''), /NaN|undefined|Infinity/);
+  }
+  const paper = summarize(data, { ...opts, theme: 'paper' });
+  assert.equal(paper.yearbook.models.annual.status, 'uncertain');
+  assert.ok(!paper.posterPlan.some((p) => p.id === 'courtesy'));
 });

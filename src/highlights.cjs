@@ -9,7 +9,7 @@ function highlights(users, usage, local) {
     hourly[hour]++;
     if (weekday === 0 || weekday === 6) weekend++;
     if (hour >= 23 || hour < 5) late++;
-    if (e.chars <= 5) short++;
+    if (e.chars > 0 && e.chars <= 5) short++;
     if (!daily.has(day)) daily.set(day, { day, count: 0, ids: new Set() });
     const bucket = daily.get(day);
     bucket.count++;

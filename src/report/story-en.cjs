@@ -25,8 +25,9 @@ function scenes(s) {
       `${fmt(r.widest.count)} messages across ${r.widest.sessions} threads on ${md(r.widest.day)}.`,
       r.widest.sessions / 12,
     );
-  if (r.short >= 3 && r.short * 3 >= s.users)
-    add('In a word', `${fmt(r.short)} messages had five characters or fewer.`, r.short / s.users);
+  const lengths = s.yearbook.typing?.n || 0;
+  if (r.short >= 3 && r.short * 3 >= lengths)
+    add('In a word', `${fmt(r.short)} messages had five characters or fewer.`, r.short / lengths);
   if (r.late * 4 >= s.users)
     add('Night owl', `${fmt(r.late)} messages between 11 pm and 5 am.`, r.late / s.users);
   if (r.oneShot >= 3 && r.oneShot * 2 >= s.sessions)

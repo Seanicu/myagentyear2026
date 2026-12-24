@@ -123,11 +123,50 @@ function clock(values) {
     '<circle r="6" fill="#ffecd3"/><circle r="3" fill="#112042"/></g>'
   );
 }
-function sky(page, d) {
-  return (
-    defs +
+// Illustrative dialogue, independent of the user's messages and counts.
+function dialogue(en, offset) {
+  const inks = linear('request', ['#a3f4ff', '#60bcfc', '#5367dd']) +
+    linear('reply', ['#6277ed', '#ac9eff', '#f4deff']);
+  function bubble(x, y, reply) {
+    const ink = reply ? 'reply' : 'request';
+    const size = reply ? 0.91 : 1;
+    // Vary the Bezier handles independently so the contours fan out at the edges.
+    const lines = repeat(17, (i) => {
+      const t = i / 16, u = Math.sin(t * Math.PI);
+      const w = 260 - 56*t, h = 156 - 40*t;
+      const tail = 201 - 91*t;
+      const path = `M${-w} 0 C${-w} ${-h*.8} -138 ${-h-41*u} 0 ${-h}
+        C155 ${-h+35*u} ${w} ${-h*.86} ${w} 0
+        S155 ${h+30*u} 0 ${h}
+        Q-51 ${h} -93 ${h-11}
+        Q-122 ${h+12-28*t} ${-200+80*t} ${tail}
+        Q${-162+49*t} ${h-13} -169 ${h-33}
+        Q${-w} 85 ${-w} 0Z`;
+      return stroke(path, 'url(#' + ink + ')', i === 0 ? 2.5 : 1.15, i === 0 ? 1 : .19 + .64*(1-t)**2);
+    });
+    const phrase = reply ? '乐意之至。' : '能再帮个忙吗？';
+    const english = reply ? 'My pleasure.' : 'One more favor?';
+    const primary = en ? english : phrase;
+    const secondary = en ? '' : english;
+    const tint = reply ? '#c0b5ff' : '#88d7ff';
+    return `<g transform="translate(${x} ${y})">
+      <g transform="scale(${reply ? -size : size} ${size}) rotate(-7)">${lines}</g>
+      <g font-family="PosterGrotesk, PosterLight" text-anchor="middle">
+        <text x="${en ? 0 : 10}" y="${en ? 12 : -7}" font-size="${en ? 35 : 42}" fill="#eef6ff">${primary}</text>
+        ${secondary ? `<text x="0" y="43" font-size="25" letter-spacing="1" fill="${tint}">${secondary}</text>` : ''}
+      </g></g>`;
+  }
+  const stars = [[133, 506, 12], [534, 505, 9], [795, 627, 16], [316, 874, 9], [489, 979, 14], [978, 930, 8]];
+  return '<defs>' + inks + '</defs>' +
+    `<g aria-hidden="true" transform="translate(0 ${offset - 126})">` +
+    bubble(366, 640, false) + bubble(719, 857, true) +
+    stars.map(([x, y, r]) =>
+      `<path transform="translate(${x} ${y}) scale(${r / 12})" fill="#d8eaff" d="M0 -16Q1 -1 12 0Q1 1 0 16Q-1 1 -12 0Q-1 -1 0 -16Z"/>`
+    ).join('') + '</g>';
+}
+function sky(page, d, offset = 0) {
+  return defs +
     `<image width="1080" height="1440" xlink:href="optics:${page}"/>` +
-    (page === 9 ? figure() : page === 5 ? clock(d.hourly) : '')
-  );
+    (page === 15 ? dialogue(d.en, offset) : page === 9 ? figure() : page === 5 ? clock(d.hourly) : '');
 }
 module.exports = { sky, stroke, glow, repeat, heat };

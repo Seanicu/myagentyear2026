@@ -1,5 +1,5 @@
 // Tell one story. The same words can be frequent without changing over time.
-function courtesyCard({ annualCourtesy: year, trend }, tools, en) {
+function courtesyCard({ annualCourtesy: year, trend }, tools, en, paper) {
   const say = (zh, eng) => (en ? eng : zh);
   const fmt = (n) => n.toLocaleString('en-US');
   if (trend?.clear) {
@@ -26,7 +26,7 @@ function courtesyCard({ annualCourtesy: year, trend }, tools, en) {
     return { mode: more ? 'rise' : 'fall', title, caption, ...trend };
   }
   // With no usable language labels there is no evidence for a zero.
-  if (!year || year.n < 30 || year.n < year.total * 0.8) return null;
+  if (!year || year.n < 30 || (paper && year.n < year.total * 0.8)) return null;
   const { rate, hits, n, thanks } = year;
   const base = { annual: year };
   const frequency = say(
@@ -52,7 +52,7 @@ function courtesyCard({ annualCourtesy: year, trend }, tools, en) {
   if (rate <= 0.05) {
     if (thanks / n <= 0.01) {
       // The line belongs to the narrator. Don't claim to know how often an AI replied.
-      const work = tools?.n >= 100 ? tools.n : null;
+      const work = paper && tools?.n >= 100 ? tools.n : null;
       const evidence = say(
         '翻了 ' +
           fmt(n) +
@@ -75,7 +75,7 @@ function courtesyCard({ annualCourtesy: year, trend }, tools, en) {
         ...base,
         mode: 'dry',
         ...(work ? { calls: work } : {}),
-        title: say('你的 Agent 有句话想说。', 'Your Agent saved this line for the yearbook.'),
+        title: paper ? say('你的 Agent 有句话想说。', 'Your Agent saved this line for the yearbook.') : require('./deck.cjs').courtesyTitle(en),
         punchline: say('不客气。', 'You’re welcome.'),
         lines,
         caption: lines.join(en ? ' ' : ''),

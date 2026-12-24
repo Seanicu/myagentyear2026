@@ -108,7 +108,7 @@ function summarize(data, options) {
   const models = rank(users.map((e) => e.model).filter(Boolean));
   const known = models.reduce((a, b) => a + b[1], 0);
   const winner =
-    known > 0 && known >= users.length * 0.8 && models[0][1] - (models[1]?.[1] || 0) > users.length - known;
+    known > 0 && models[0][1] > (models[1]?.[1] || 0);
   const frequency = rank(users.map((e) => e.source));
   const sessions = new Set(users.map((e) => e.session)).size;
   const textCount = users.filter((e) => e.analyzed).length;
@@ -227,8 +227,9 @@ function summarize(data, options) {
     usage,
     events.filter((e) => e.kind === 'tool'),
     local,
+    options.theme,
   );
-  summary.posterPlan = require('./report/plan.cjs').plan(summary, options.lang === 'en');
+  summary.posterPlan = require('./report/plan.cjs').plan(summary, options.lang === 'en', options.theme);
   return summary;
 }
 module.exports = { summarize, rank };

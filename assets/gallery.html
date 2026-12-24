@@ -42,6 +42,16 @@ output{white-space:nowrap;flex-shrink:0;font:600 13px Menlo,monospace;font-varia
 #board button:hover img,#board button[aria-current=true] img{outline:2px solid currentColor;outline-offset:1px}
 #board button[aria-current=true] span{opacity:1;font-weight:650}
 #board button[aria-current=true] span:before{content:"● ";font-size:10px}
+body[data-space=true] #board{gap:24px 16px;padding:8px 0 24px}
+body[data-space=true] #board button{min-width:0;gap:10px;padding:0;align-content:start}
+body[data-space=true] #board img{aspect-ratio:3/4;outline:1px solid #afcaf91f;outline-offset:0}
+body[data-space=true] #board button:is(:hover,[aria-current=true]) img{outline:2px solid #a3e4fd}
+body[data-space=true] #board button span{font:500 13px/1.5 system-ui;font-variant-numeric:tabular-nums;color:#b2c4db;opacity:1}
+body[data-space=true] #board button[aria-current=true] span{color:#a3e4fd}
+body[data-space=true] #board button[aria-current=true] span:before{content:none}
+@media(min-width:681px) and (max-width:960px){
+ body[data-space=true] #board{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 @media(max-width:370px){header nav{gap:10px}header nav svg{display:none}header h1{font-size:13px}}
 
 @media(max-width:680px){
@@ -50,6 +60,7 @@ output{white-space:nowrap;flex-shrink:0;font:600 13px Menlo,monospace;font-varia
  #deck{width:min(100vw,(100svh - 126px) * .75)}
  .move{display:none}footer{height:68px;gap:12px}
  #pages button{width:min(calc((100vw - 102px) / var(--count)),30px)}
+ body[data-space=true] #board{gap:16px 8px}
  #board{gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}nav{gap:10px}
 }
 @media(max-height:520px) and (orientation:landscape){header{height:44px}footer{height:46px}#deck{width:calc((100svh - 90px) * .75)}}
@@ -60,7 +71,7 @@ output{white-space:nowrap;flex-shrink:0;font:600 13px Menlo,monospace;font-varia
 .move:hover:enabled{background:color-mix(in srgb,currentColor 14%,transparent);color:inherit}
 </style>
 </head>
-<body>
+<body data-space="{{space}}">
 <div id="wrap">
 <header>
 <h1>{{title}} {{year}}<small>{{subtitle}}</small></h1>

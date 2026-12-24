@@ -1,7 +1,6 @@
-const { pad, clients } = require('../core.cjs');
+const { pad } = require('../core.cjs');
 const { fmt } = require('./story.cjs');
 const { stroke, glow, repeat: R } = require('./light.cjs');
-const { client } = require('../en.cjs');
 
 const icons = {
   version:
@@ -24,16 +23,15 @@ function compose(d, p, item, draw) {
     { en } = d;
   const { label, left, mid, rect, dot, percent } = draw;
   const say = (a, b) => (en ? b : a);
-  const source = (id) => (en ? client(id) : clients[id]);
   const color = space ? 'url(#aurora)' : accent,
     gold = space ? '#ffd59d' : p.red;
   const head = (title, narrow = false) =>
-    left(space ? 197 : 224, title, 46, fg, narrow || !space ? 565 : 920);
-  const hero = (title, size = 106, w = 920) => left(353, title, size, color, w);
+    space ? draw.heading(title, narrow ? 565 : 920) : left(224, title, 46, fg, 565);
+  const hero = (title, size = 106, w = 920) => space ? draw.highlight(title, w) : left(353, title, size, color, w);
   const right = (y, str, size, w = 340, c = fg) => label(1000, y, str, size, w, c, 'end', 'mono');
   const center = (x, y, str, size, w, c = fg) => label(x, y, str, size, w, c, 'middle');
   const date = (t) => t.slice(5).replace('-', '.');
-  const threadCount = (n) => fmt(n) + say(' 段对话', ' threads');
+  const threadCount = (n) => fmt(n) + say(space ? ' 个会话' : ' 段对话', ' threads');
   const beam = (x, y, w, f, j) =>
     rect(x, y, w, 14, track, 6) +
     (f
@@ -43,9 +41,12 @@ function compose(d, p, item, draw) {
   const list = (rows, kind) =>
     rows
       .map(([name, n], i) => {
-        const y = space ? 932 + i * 139 + (3 - rows.length) * 60 : 904 + i * 124 + (3 - rows.length) * 51;
+        const bottom = 1210;
+        const y = space
+          ? bottom - (rows.length - 1 - i) * 130 - (3 - rows.length) * 65
+          : 904 + i * 124 + (3 - rows.length) * 51;
         return (
-          left(y, name, 46, fg, 532) +
+          left(y, name, space ? draw.scale.body : 46, fg, 532) +
           right(y, kind(n), 40, 365, accent) +
           beam(80, y + 28, 920, n / rows[0][1], i)
         );
@@ -53,37 +54,43 @@ function compose(d, p, item, draw) {
       .join('');
   switch (item.id) {
     case 'models': {
-      const { annual, legend, months, changes } = d.models;
+      const { annual, legend, changes } = d.models;
+      const paper = d.theme === 'paper';
+      const other = paper ? 3 : 4;
+      // Use the same identified records for shares and leaders outside the frozen paper theme.
+      const months = paper ? d.models.months : d.models.months.map((m) => ({ ...m, total: m.known }));
       const active = months.filter((m) => m.total);
       const single = active.length === 1;
       const colors = space
-        ? ['#54eaff', '#a983ff', '#ff9d5e', '#f85db3', '#8c9bb2']
+        ? ['#54eaff', '#a983ff', '#ff9d5e', '#f85db3', '#b2c4db']
         : [accent, '#82adff', p.red, '#db8ef7', '#787784'];
-      const keys = legend.map((name, i) => [name, i]);
-      if (annual.other) keys.push([say('其他', 'Other'), 3]);
-      if (annual.unknown) keys.push([say('未知', 'Unknown'), 4]);
+      const modelLabel = (name) =>
+        !paper && name === 'Gemini' ? say('Gemini 系列', 'Gemini family') : name;
+      const keys = legend.map((name, i) => [modelLabel(name), i]);
+      if (annual.other) keys.push([say('其他', 'Other'), other]);
+      if (paper && annual.unknown) keys.push([say('未知', 'Unknown'), 4]);
       const block = (x, y, w, h, i) =>
         rect(x, y, w, h, colors[i]) +
-        (i === 4
+        (paper && i === 4
           ? R(Math.floor(h / 10), (k) =>
               stroke('M' + x + ' ' + (y + k * 10 + 9) + 'l' + w + ' -9', fg, 2, 0.65),
             )
           : '');
       const unit = item.unit === 'messages' ? say('本人消息', 'your messages') : say('Token 用量', 'tokens');
       const title =
-        item.lead ||
+        modelLabel(item.lead) ||
         (annual.status === 'tie'
           ? say('并列第一', 'A tie')
           : single
             ? say('模型构成', 'Model mix')
             : say('逐月看', 'Month by month'));
-      let art = head(item.title) + left(space ? 319 : 376, title, 104, color);
+      let art = head(item.title) + (space ? hero(title) : left(376, title, 104, color));
       if (single) {
         const m = active[0];
         art += left(626, pad(m.month) + say(' 月 · ', ' / ' + d.year + ' · ') + unit, 34, muted);
         const values = [...m.values];
-        values[3] = m.other;
-        values[4] = m.unknown;
+        values[other] = m.other;
+        if (paper) values[4] = m.unknown;
         return (
           art +
           keys
@@ -99,13 +106,9 @@ function compose(d, p, item, draw) {
             .join('')
         );
       }
-      if (space) art += require('./spectrum.cjs').spectrum(d.models, keys, colors, label, dot);
-      else {
-        art +=
-          left(605, say('每柱为当月' + unit + '的 100%', 'Monthly share of ' + unit), 30, muted, 535) +
-          (active.some((m) => m.leader)
-            ? right(605, say('圆点标出当月主力', 'Dots mark leaders'), 27, 345, muted)
-            : '');
+      if (space) {
+        art += require('./spectrum.cjs').spectrum({ ...d.models, months }, keys, colors, label, dot);
+      } else {
         art += months
           .map((m, i) => {
             const x = 118 + i * 76.7;
@@ -114,8 +117,8 @@ function compose(d, p, item, draw) {
             if (!m.total)
               return '<g opacity=".43">' + bars + stroke('M' + (x - 18) + ' 999h36', muted, 2) + '</g>';
             const values = [...m.values];
-            values[3] = m.other;
-            values[4] = m.unknown;
+            values[other] = m.other;
+            if (paper) values[4] = m.unknown;
             values.forEach((v, j) => {
               if (v) {
                 const h = (307 * v) / m.total;
@@ -125,7 +128,7 @@ function compose(d, p, item, draw) {
             });
             if (m.leader) {
               const index = legend.indexOf(m.leader),
-                c = colors[index < 0 ? 3 : index];
+                c = colors[index < 0 ? other : index];
               const changed = changes.some((change) => change.month === m.month);
               if (changed || index < 0)
                 bars += stroke('M' + (x - 15) + ' 667a15 15 0 1 1 30 0a15 15 0 1 1 -30 0', c, 2);
@@ -135,26 +138,6 @@ function compose(d, p, item, draw) {
           })
           .join('');
       }
-      const last = changes.at(-1);
-      const run = d.models.runs.at(-1);
-      const off = months.find((m) => m.leader && !legend.includes(m.leader));
-      const note =
-        last || run?.end > run?.start
-          ? item.caption
-          : off
-            ? pad(off.month) + say(' 月主力 · ', ' / ') + off.leader
-            : say(
-                '有记录的 ' +
-                  active.length +
-                  ' 个月里，共有 ' +
-                  fmt(annual.total) +
-                  (item.unit === 'messages' ? ' 条消息。' : ' 个 Token。'),
-                fmt(annual.total) +
-                  (item.unit === 'messages' ? ' messages' : ' tokens') +
-                  ' across ' +
-                  active.length +
-                  ' months.',
-              );
       if (!space)
         art += keys
           .map(([name, i], k) => {
@@ -163,22 +146,14 @@ function compose(d, p, item, draw) {
             return block(x, y - 25, 26, 26, i) + label(x + 43, y, name, 33, 255, fg);
           })
           .join('');
-      return art + left(1280, note, 38, accent);
+      return paper && item.caption ? art + left(1280, item.caption, 38, accent) : art;
     }
     case 'work': {
       if (item.unit === 'calls')
         return (
           head(item.title) +
           hero(fmt(item.n) + say(' 次工具调用', item.n === 1 ? ' tool call' : ' tool calls')) +
-          list(item.rows, (n) => fmt(n) + say(' 次', n === 1 ? ' call' : ' calls')) +
-          (space
-            ? ''
-            : left(
-                1292,
-                item.sources.map(([id]) => source(id)).join(' / ') + '  ·  ' + item.caption,
-                28,
-                muted,
-              ))
+          list(item.rows, (n) => fmt(n) + say(' 次', n === 1 ? ' call' : ' calls'))
         );
       return (
         head(item.title) +
@@ -191,48 +166,33 @@ function compose(d, p, item, draw) {
       );
     }
     case 'typing': {
-      const bins = ['1–10', '11–50', '51–200', '201+'];
+      const bins = d.theme === 'paper' ? ['1–10', '11–50', '51–200', '201+'] : ['1–10', '11–100', '101–299', '300+'];
       return (
         head(item.title) +
         hero(fmt(item.characters) + say(' 个字符', ' characters'), 119) +
+        (d.theme === 'paper' ? left(884, say(
+          '至少一半的消息不超过 ' + fmt(Math.ceil(item.median)) + ' 个字符。',
+          'At least half your messages fit in ' + fmt(Math.ceil(item.median)) + ' characters or less.',
+        ), 49) : '') +
         left(
-          884,
-          say(
-            '至少一半的消息不超过 ' + fmt(Math.ceil(item.median)) + ' 个字符。',
-            'At least half your messages fit in ' + fmt(Math.ceil(item.median)) + ' characters or less.',
-          ),
-          49,
-        ) +
-        left(
-          964,
+          d.theme === 'paper' ? 964 : 939,
           say(
             '最长一条有 ' + fmt(item.max) + ' 个字符。',
             'The longest had ' + fmt(item.max) + ' characters.',
           ),
-          39,
+          space ? draw.scale.body : 39,
           accent,
         ) +
         item.bins
           .map((n, j) => {
             const x = 81 + j * 235;
             return (
-              label(x, 1089, fmt(n) + say(' 条', n === 1 ? ' msg' : ' msgs'), 39, 208, fg) +
+              label(x, 1089, fmt(n) + say(' 条', n === 1 ? ' msg' : ' msgs'), space ? draw.scale.body : 39, 208, fg) +
               beam(x, 1121, 207, n / item.n, j) +
-              label(x, 1191, bins[j], 31, 190, muted, 'start', 'mono')
+              label(x, 1191, bins[j], space ? draw.scale.label : 31, 190, muted, 'start', 'mono')
             );
           })
-          .join('') +
-        (space
-          ? ''
-          : left(
-              1292,
-              say(
-                '按每条消息的字符数分组 · 共 ' + fmt(item.n) + ' 条，含粘贴内容',
-                'By length in characters · ' + fmt(item.n) + ' messages including pasted text',
-              ),
-              28,
-              muted,
-            ))
+          .join('')
       );
     }
     case 'thread': {
@@ -304,19 +264,11 @@ function compose(d, p, item, draw) {
               (cols === 1
                 ? label(x + 103, y + 16, name, 52, 482, fg) +
                   right(y + 15, threadCount(sessions), 38, 280, muted)
-                : label(x + 103, y - 2, name, 41, 343, fg) +
-                  label(x + 103, y + 44, threadCount(sessions), 30, 331, muted))
+                : label(x + 103, y - 2, name, space ? draw.scale.body : 41, 343, fg) +
+                  label(x + 103, y + 44, threadCount(sessions), space ? draw.scale.label : 30, 331, muted))
             );
           })
-          .join('') +
-        (space
-          ? ''
-          : left(
-              1290,
-              say('同一段对话，可以有好几种用法。', 'One thread can count in several categories.'),
-              29,
-              muted,
-            ))
+          .join('')
       );
     }
     case 'direction': {
@@ -327,25 +279,31 @@ function compose(d, p, item, draw) {
         list(
           item.rows.map((x) => [x.label, x.sessions]),
           threadCount,
-        ) +
-        (space
-          ? ''
-          : left(
-              1288,
-              say(
-                '在 ' + fmt(item.sessions) + ' 段对话里，这些话你的 Agent 听得最多。',
-                'Your recurring requests across ' + fmt(item.sessions) + ' threads.',
-              ),
-              35,
-              accent,
-            ))
+        )
       );
     }
     case 'courtesy': {
+      const paper = d.theme === 'paper';
       const a = item.annual;
-      const art = head(say('年度礼貌指数', 'A year of pleasantries')) + hero(item.title, 76);
+      const heading = head(paper ? say('年度礼貌指数', 'A year of pleasantries') : require('./deck.cjs').courtesyTitle(en));
+      if (!paper && item.mode === 'dry') {
+        const quote = '“' + item.punchline + '”';
+        const rate = percent(a.hits, a.n);
+        const y = space ? 1160 : 1070;
+        // Three independent labels share a baseline so the rate remains selectable.
+        const suffix = say('的消息用了礼貌用语。', 'of your messages used polite words this year.');
+        const half = Math.ceil(rate.length * (en ? 19 : 23));
+        const x = en ? 540 - 333 : 540 - 88;
+        const headline = left(space ? 368 : 375, quote, space ? 132 : 122, color);
+        // Tighten the full-width stop before the closing quote without splitting the text node.
+        const quoted = en ? headline : headline.replace('<text ', '<text dx="0 0 0 0 0 -0.5em" ');
+        return heading + quoted +
+          (en ? '' : label(x - half - 12, y, '今年，你有', 44, 225, fg, 'end')) +
+          label(x, y, rate, en ? 60 : 72, half * 2, accent, 'middle') +
+          label(x + half + 12, y, suffix, en ? 32 : 44, en ? 665 : 455, fg);
+      }
+      const art = heading + hero(item.title, 76);
       if (item.windows) {
-        const onlyThanks = item.windows.every((x) => x.hits === x.thanks);
         return (
           art +
           item.windows
@@ -354,21 +312,11 @@ function compose(d, p, item, draw) {
               return (
                 center(x, 1001, percent(w.hits, w.n), 82, 388, color) +
                 center(x, 1080, date(w.start) + ' – ' + date(w.end), 34, 406) +
-                center(x, 1142, fmt(w.hits) + ' / ' + fmt(w.n) + say(' 条', ' messages'), 31, 400, muted)
+                (paper ? center(x, 1142, fmt(w.hits) + ' / ' + fmt(w.n) + say(' 条', ' messages'), 31, 400, muted) : '')
               );
             })
             .join('') +
-          stroke('M486 975h108m-20 -20l20 20l-20 20', accent, 4) +
-          mid(
-            1272,
-            source(item.source) +
-              say(
-                onlyThanks ? ' · 道谢消息占比' : ' · 含礼貌用语的消息占比',
-                onlyThanks ? ' · Messages with thanks' : ' · Messages with polite expressions',
-              ),
-            32,
-            muted,
-          )
+          stroke('M486 975h108m-20 -20l20 20l-20 20', accent, 4)
         );
       }
       if (item.mode === 'dry') {
@@ -387,8 +335,7 @@ function compose(d, p, item, draw) {
           say('的消息里，带着礼貌用语。', 'of your messages included a polite expression.'),
           38,
           muted,
-        ) +
-        mid(1251, item.caption, 40)
+        )
       );
     }
     case 'style': {
@@ -399,14 +346,6 @@ function compose(d, p, item, draw) {
         Math.abs(best.hits / best.n - 0.5) < 0.05
           ? say('不偏不倚', 'A close split')
           : best.labels[+(2 * best.hits > best.n)];
-      const has = (id) => item.rows.some((x) => x.id === id);
-      const note = [
-        say('数字为右侧占比', 'Percentages show the right side'),
-        has('return') ? say('旧聊指跨日对话', 'Returning means across days') : '',
-        has('loyal') ? say('主力按已知模型统计', 'Top model among known messages') : '',
-      ]
-        .filter(Boolean)
-        .join(' · ');
       return (
         head(item.title, true) +
         hero(title, 97, 548) +
@@ -416,7 +355,7 @@ function compose(d, p, item, draw) {
               y = 501 + Math.round((space ? 878 : 756) / item.rows.length) * i,
               x = 101 + 878 * f;
             return (
-              left(y, labels[0], 40, f < 0.5 ? accent : fg, 356) +
+              left(y, labels[0], space ? draw.scale.body : 40, f < 0.5 ? accent : fg, 356) +
               right(
                 y,
                 space ? labels[1] + '   ' + percent(hits, n) : labels[1],
@@ -434,16 +373,7 @@ function compose(d, p, item, draw) {
               (space ? '' : center(540, y, percent(hits, n), 40, 195, fg))
             );
           })
-          .join('') +
-        (space
-          ? ''
-          : mid(1237, note, 28, muted) +
-            mid(
-              1291,
-              has('short') ? item.caption : say('夜间为 20 点至次日 6 点。', 'Night runs from 8 pm to 6 am.'),
-              29,
-              muted,
-            ))
+          .join('')
       );
     }
   }

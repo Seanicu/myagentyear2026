@@ -169,13 +169,13 @@ test('three machines: 5 messages, 3 days, 19 minutes, import order independent',
   const merged = merge([mac, laptop, pc]);
   assert.deepEqual(merged.events, merge([pc, laptop, mac, pc]).events);
   const s = summarize(merged, opts);
-  assert.deepEqual([s.users, s.days, s.longest, s.minutes[1], s.known, s.winner], [5, 3, 3, 19, 3, false]);
+  assert.deepEqual([s.users, s.days, s.longest, s.minutes[1], s.known, s.winner], [5, 3, 3, 19, 3, true]);
   assert.deepEqual(s.firstHours, [
     [6, 2],
     [18, 1],
   ]);
   assert.equal(s.duplicates, 2);
-  assert.equal(story(s).favorite, false);
+  assert.equal(story(s).favorite, true);
   assert.deepEqual(story(s).rankings,[['GPT-5.4',3]]);
 });
 test('conflicting timestamps with a shared id are quarantined', () => {

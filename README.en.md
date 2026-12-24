@@ -16,7 +16,7 @@ You get up to 16 1080 × 1440 PNGs, an offline gallery and a ZIP. The gallery sk
 
 ## Multiple computers
 
-Ask your agent to export selected apps into one .aar file. Transfer it privately and ask the destination agent to combine it with local records and show the merge check. Request term statistics explicitly for cross-device word charts. Terms may reveal names, so use encryption. Experimental WorkBuddy support covers user messages and threads only.
+Ask your agent to export selected apps into one .aar file. The source device computes fixed category labels by default, without including message text. Ask to skip text analysis for counts only. Transfer it privately and ask the destination agent to combine it with local records and show the merge check. Request term statistics explicitly for cross-device word charts. Terms may reveal names, so use encryption. Experimental WorkBuddy support covers user messages and threads only.
 
 ## Optional AI reading
 

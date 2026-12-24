@@ -29,14 +29,15 @@ const poles = {
     ['Mix it up', 'One favorite'],
   ],
 };
-function plan(s, en) {
+function plan(s, en, theme) {
+  const paper = theme === 'paper';
   const list = [],
     say = (zh, eng) => (en ? eng : zh),
     i = +en;
   const { models, peaks, typing, longest: t, tools, subagent, axes, language: l } = s.yearbook;
   const uses = l.uses.filter((x) => x.sessions >= 2),
     controls = l.controls.filter((x) => x.sessions >= 2);
-  const courtesy = courtesyCard(l, tools, en);
+  const courtesy = courtesyCard(l, tools, en, paper);
   const count = (n) => n.toLocaleString('en-US');
   const month = (n) =>
     ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][n - 1];
@@ -87,9 +88,10 @@ function plan(s, en) {
   else if (!s.users && Object.keys(s.audits).length) add('usage', 'CC Switch');
   if (models) {
     const { annual, months, changes, unit } = models;
-    const single = months.filter((m) => m.total).length === 1;
+    const active = months.filter((m) => (paper ? m.total : m.known));
+    const single = active.length === 1;
     const last = changes.at(-1);
-    const lead = single ? months.find((m) => m.total).leader : annual.leader;
+    const lead = single ? active[0].leader : annual.leader;
     const run = models.runs.at(-1);
     const title = single
       ? say('这个月用过的模型', 'Models this month')
@@ -101,19 +103,17 @@ function plan(s, en) {
     add('models', single && lead ? say('这个月的主力', 'This month’s leader') : title, {
       unit,
       ...(lead ? { lead } : {}),
-      caption: last
-        ? say(
-            last.month + ' 月，' + last.to + ' 接过了 ' + last.from + ' 的位置。',
-            month(last.month) + ' saw ' + last.to + ' take over from ' + last.from + '.',
-          )
-        : run && run.end > run.start
+      ...(paper && (last || run?.end > run?.start) ? {
+        caption: last
           ? say(
+              last.month + ' 月，' + last.to + ' 接过了 ' + last.from + ' 的位置。',
+              month(last.month) + ' saw ' + last.to + ' take over from ' + last.from + '.',
+            )
+          : say(
               run.start + ' 月到 ' + run.end + ' 月，排第一的都是 ' + run.model + '。',
               run.model + ' led from ' + month(run.start) + ' to ' + month(run.end) + '.',
-            )
-          : unit === 'messages'
-            ? say('按每月本人消息数统计', 'Monthly share of your messages')
-            : say('按每月 Token 用量统计', 'Monthly token share'),
+            ),
+      } : {}),
     });
   }
   if (tools)
@@ -186,7 +186,7 @@ function plan(s, en) {
       rows: uses.map((x) => ({ ...x, label: tasks[x.id][i] })),
     });
   if (controls.length)
-    add('direction', say('和你搭档，得记住什么？', 'Working with you'), {
+    add('direction', say(paper ? '和你搭档，得记住什么？' : '和你搭档，Agent 要记住什么？', 'Working with you'), {
       sessions: l.sessions,
       reminder: say(
         reminders[controls[0].id],
@@ -218,7 +218,7 @@ function plan(s, en) {
   if (courtesy) add('courtesy', courtesy.title, courtesy);
   if (axes.length >= 3)
     add('style', say('你是哪一派？', 'Which side are you on?'), {
-      rows: axes.map((x) => ({ ...x, labels: poles[x.id][i] })),
+      rows: axes.map((x) => ({ ...x, labels: !paper && !en && x.id === 'return' ? ['只聊一天', '跨天接着聊'] : poles[x.id][i] })),
       caption: say(
         '短句最多 20 个字符，夜间为 20 点至次日 6 点。',
         'Short ≤ 20 characters. Night runs from 8 pm to 6 am.',

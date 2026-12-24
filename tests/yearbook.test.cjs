@@ -81,6 +81,7 @@ test('monthly attribution respects gaps, ties, sparse rows, unknown and tiny ann
     [b, 5, 3, 2],
     ['claude-opus-4-6', 11],
     ['claude-sonnet-4-6', 10],
+    ['gemini-2.5-pro', 12],
   ];
   for (const [m, r] of months.entries())
     if (r) {
@@ -91,11 +92,11 @@ test('monthly attribution respects gaps, ties, sparse rows, unknown and tiny ann
   const { models } = summary(c).yearbook;
   assert.deepEqual(
     models.months.slice(0, 8).map((m) => m.status),
-    ['clear', 'clear', 'empty', 'clear', 'tie', 'uncertain', 'sparse', 'uncertain'],
+    ['clear', 'clear', 'empty', 'clear', 'tie', 'sparse', 'sparse', 'sparse'],
   );
   assert.deepEqual(
     models.changes.map((x) => x.month),
-    [2, 10],
+    [2, 10, 11],
   );
   assert.equal(models.months[9].other, 10);
   assert.ok(models.months[9].leader.includes('Sonnet'));
@@ -398,9 +399,9 @@ test('annual courtesy supports one period and skips unobserved messages rather t
   c.tool({ key: 'one', sid: 's', at: start, name: 'exec' });
   for (let i = 0; i < 100; i++) c.tool({ key: 'tool' + i, sid: 's', at: start, name: 'exec' });
   const card = summary(c).posterPlan.find((p) => p.id === 'courtesy');
-  assert.equal(card.calls, 101);
+  assert.equal(card.calls, undefined);
   assert.equal(card.annual.thanks, 0);
-  assert.match(card.caption, /101/);
+  assert.doesNotMatch(card.caption, /101|工具/);
   for (const e of c.events.slice(0, 25)) delete e.signals;
   assert.ok(!ids(summary(c)).includes('courtesy'));
   for (const e of c.events.slice(25, 50)) delete e.signals;
@@ -428,4 +429,98 @@ test('gratitude recognizes natural variants, not word mentions or thanks to as a
     '翻译谢谢你',
   ])
     assert.ok(!signals(text, habits).signals.courtesy.includes('thanks'), text);
+});
+
+test('message length boundaries are disjoint and paper retains the original bins', () => {
+  const c = collector('codex', opts);
+  for (const n of [1, 10, 11, 50, 51, 100, 101, 200, 201, 299, 300, 301])
+    user(c, '字'.repeat(n));
+  assert.deepEqual(summary(c).yearbook.typing.bins, [2, 4, 4, 2]);
+  const paper = summarize(merge([segment(c)]), { ...opts, theme: 'paper' });
+  assert.deepEqual(paper.yearbook.typing.bins, [2, 2, 4, 4]);
+});
+
+test('visual requests count distinct labeled sessions, excluding quoted or negated edits', () => {
+  const c = collector('codex', opts);
+  user(c, '把按钮移到右边', start, 'a');
+  user(c, '卡片间距太挤了', start + 1, 'a');
+  user(c, 'Align the buttons', start, 'b');
+  user(c, '不要把按钮移到右边', start, 'c');
+  user(c, '“把按钮移到右边”是什么意思', start, 'd');
+  const missing = collector('antigravity', { ...opts, local: false });
+  user(missing, '把按钮移到右边');
+  const s = summary(c, missing);
+  assert.equal(s.sessions, 5);
+  assert.equal(s.yearbook.language.sessions, 4);
+  assert.deepEqual(s.yearbook.language.uses.find(x => x.id === 'design'),
+    { id: 'design', messages: 3, sessions: 2 });
+});
+
+test('unpriced Gemini versions survive transfer without accepting aliases or inventing prices', (t) => {
+  const c = collector('antigravity', opts);
+  user(c, 'hi', start, 'a', 'Gemini-3-Flash');
+  user(c, 'hi', start, 'b', 'gemini-3-flash-private-alias');
+  assert.deepEqual(summary(c).yearbook.models.legend.sort(), ['Gemini', 'Gemini 3 Flash']);
+  assert.equal(c.events[0].sku, undefined);
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'aar-model-')), 'models.aar');
+  t.after(() => fs.rmSync(path.dirname(file), { recursive: true, force: true }));
+  fs.writeFileSync(file, pack(segment(c)));
+  const data = merge(unpack(file));
+  assert.deepEqual(summarize(data, opts).yearbook.models, summary(c).yearbook.models);
+  assert.doesNotMatch(JSON.stringify(data), /private-alias/);
+  c.events[0].variant = 'gemini-3-flash-private-alias';
+  assert.throws(() => pack(segment(c)));
+});
+
+test('Antigravity model codenames stay distinct across reasoning levels without inventing rates', () => {
+  const c = collector('antigravity', opts);
+  for (const model of ['gemini-4-neon-high', 'gemini-4-neon-medium', 'gemini-4-carbon-medium',
+    'gemini-4-hydrogen-tiered-high', 'gemini-4-hydrogen-low', 'gemini-helium-medium'])
+    user(c, 'hello', start, 'a', model);
+  const { legend, annual } = summary(c).yearbook.models;
+  assert.deepEqual(legend, ['Gemini 4 Hydrogen', 'Gemini 4 Neon', 'Gemini 4 Carbon', 'Gemini Helium']);
+  assert.deepEqual(annual.values, [2, 2, 1, 1]);
+  assert.ok(c.events.every(e => !e.sku));
+  assert.doesNotThrow(() => pack(segment(c)));
+});
+
+test('unlabeled months neither shift courtesy windows nor dilute their rates', () => {
+  const c = collector('codex', opts);
+  for (const month of [0, 3, 8, 11]) {
+    for (let i = 0; i < 100; i++) {
+      const e = user(c, month === 8 && i < 10 ? '谢谢' : '继续', Date.UTC(2026, month, 1) + i);
+      if (i >= 20 || month === 0 || month === 11) delete e.signals;
+    }
+  }
+  const trend = summary(c).yearbook.language.trend;
+  assert.equal(trend.clear, true);
+  assert.deepEqual(trend.windows.map((w) => [w.n, w.total, w.rate]), [[20, 100, 0], [20, 100, 0.5]]);
+});
+
+test('a device with unattributed messages cannot erase a token-only model chart', () => {
+  const c = collector('codex', opts);
+  const d = collector('claude-code', opts);
+  for (let i = 0; i < 10; i++)
+    c.usage({ sid: 's', key: String(i), at: start + i, tokens: 50, model: 'gpt-5.4' });
+  c.usage({ sid: 's', key: 'u', at: start, tokens: 5000 });
+  for (let i = 0; i < 100; i++) user(d, '继续', start + i);
+  const models = summary(c, d).yearbook.models;
+  assert.deepEqual(models, summary(c).yearbook.models);
+  assert.equal(models.unit, 'tokens');
+  assert.equal(models.months[0].leader, 'GPT-5.4');
+  assert.equal(models.annual.known, 500);
+  user(d, '继续', start + 100, 's', 'gpt-5.5');
+  assert.equal(summary(c, d).yearbook.models.unit, 'messages');
+});
+
+test('unmeasured lengths do not count as terse messages', () => {
+  const c = collector('codex', opts);
+  for (let i = 0; i < 20; i++) {
+    const e = user(c, '好', start + i);
+    if (i >= 3) e.chars = 0;
+  }
+  const s = summary(c);
+  assert.equal(s.rhythm.short, 3);
+  assert.equal(s.yearbook.typing.n, 3);
+  assert.ok(require('../src/report/story.cjs').moments(s).some((m) => m.topic === '惜字如金'));
 });

@@ -1,4 +1,4 @@
-const { sku } = require('../value.cjs');
+const { sku, geminiVariant } = require('../value.cjs');
 const { validSplit } = require('../usage.cjs');
 const { redact, excerpt } = require('../redact.cjs');
 const { terms, tokenize } = require('../vocabulary.cjs');
@@ -159,6 +159,10 @@ function identify(e, model) {
   e.model = modelName(model);
   const id = sku(model);
   if (id) e.sku = id;
+  else if (e.model === 'Gemini') {
+    const variant = geminiVariant(model);
+    if (variant) e.variant = variant;
+  }
 }
 function collector(source, options) {
   const { from, to, local, quotes } = options;
@@ -206,7 +210,7 @@ function collector(source, options) {
         // Derive allowlisted flags before masking so counts match the local report.
         const { partsOf, signals } = require('../signals.cjs');
         const clauses = partsOf(text);
-        Object.assign(e, signals(clauses, habits));
+        Object.assign(e, signals(clauses, habits, options.theme === 'paper'));
         const visible = options.redact ? partsOf(sample) : clauses;
         e.words = classify(visible);
         e.keywords = require('../keywords.cjs').keywords(visible.join(' '));

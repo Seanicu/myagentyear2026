@@ -192,7 +192,7 @@ function draw() {
     letter,
     arrival,
     motor,
-    ribbon,
+    asciiPlane,
     orbit,
     prism,
     compass,

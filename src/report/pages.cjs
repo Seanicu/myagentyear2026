@@ -55,7 +55,7 @@ const type = (p, x, y, str, size, width, c, anchor = 'start', role = 'body', tra
 // digit for both single-day reports and narrow numbers such as 111.
 function daysEnd(days) {
   const widths = [0.645, 0.435, 0.598, 0.606, 0.63, 0.599, 0.615, 0.559, 0.611, 0.615];
-  return Array.from(String(days)).reduce((x, c) => x + 199 * widths[c] - 7, 99);
+  return Array.from(String(days)).reduce((x, c) => x + scale.number * widths[c] - 4, 96);
 }
 function calendar(d, p, item) {
   const peaks = item.peaks,
@@ -106,16 +106,6 @@ function calendar(d, p, item) {
           'mono',
         )
       : label(1000, 1194, en ? 'Fewer to more' : '由少到多', 29, 360, p.muted, 'end')) +
-    (item.characters
-      ? label(
-          80,
-          1146,
-          fmt(item.characters) + (en ? ' characters incl. pasted text' : ' 个字符，含粘贴内容'),
-          23,
-          900,
-          p.muted,
-        )
-      : '') +
     label(
       80,
       1280,
@@ -124,7 +114,7 @@ function calendar(d, p, item) {
         : p.space
           ? `你一共发了 ${d.messages} 条消息，最长连着聊了 ${d.longest} 天`
           : `一共发了 ${d.messages} 条消息，最长连聊 ${d.longest} 天。`,
-      39,
+      p.space ? scale.body : 39,
       926,
       p.fg,
     )
@@ -190,20 +180,29 @@ function bars(values, labels, baseline, maxH, p, width = 920) {
     })
     .join('');
 }
+// Cosmos optical art has a fixed 1080 × 1440 coordinate system. All inner
+// pages share the same reading rails. Only the cover and closing are free-form.
+const scale = Object.freeze({
+  x: 80, width: 920, titleY: 192, heroY: 336,
+  title: 44, hero: 96, number: 132, body: 40, label: 30,
+});
 function middle(d, i, p, item) {
   const { en } = d,
     { fg, muted, accent, track, space } = p;
   const say = (zh, eng) => (en ? eng : zh);
   const label = (...args) => type(p, ...args);
-  const left = (y, str, size = 50, color = fg, width = 916) => label(80, y, str, size, width, color);
-  const heroW = i === 2 || i === 5 ? 502 : 920;
+  const left = (y, str, size = 50, color = fg, width = 916) => label(scale.x, y, str, size, width, color);
+  const heading = (str, width = scale.width) =>
+    label(scale.x, scale.titleY, str, scale.title, width, fg);
+  const highlight = (str, width = scale.width, size = scale.hero) =>
+    label(scale.x, scale.heroY, str, size, width, 'url(#aurora)');
   const head = (str) =>
     space
-      ? label(80, 197, str, i === 5 ? 41 : 46, heroW, fg, 'start', 'body', en ? 0.3 : 2.4)
+      ? heading(str, i === 2 ? 552 : scale.width)
       : left(226, str, 51, fg, 696);
   const hero = (str, size = 118) =>
     space
-      ? label(76, i === 4 ? 316 : 369, str, size, heroW, 'url(#aurora)', 'start', 'body', en ? -1 : 0)
+      ? highlight(str)
       : left(390, str, size, accent);
   const mid = (y, str, size = 44, color = fg) => label(540, y, str, size, 920, color, 'middle');
   switch (i) {
@@ -211,10 +210,10 @@ function middle(d, i, p, item) {
       return (
         head(say('这一年，你和 Agent 聊了', 'You chatted with your Agent on')) +
         (space
-          ? label(71, 537, d.days, 199, 404, 'url(#pearl)', 'start', 'body', -7) +
+          ? label(scale.x, scale.heroY, d.days, scale.number, 404, 'url(#aurora)', 'start', 'body', -4) +
             label(
               daysEnd(d.days),
-              en ? 530 : 535,
+              scale.heroY,
               say('天', d.days === 1 ? 'day' : 'days'),
               en ? 47 : 72,
               150,
@@ -226,40 +225,19 @@ function middle(d, i, p, item) {
     case 3: {
       const b = d.billing;
       const price = say('折合 API 约 ', 'Estimated API cost ') + b.money;
+      const title = b.audit ? 'CC Switch' : say('这一年的 Token 用量', 'Tokens this year');
+      const total = b.tokens ||
+        (b.audit ? b.audit + say(' 组渠道', ' channels') : say('用量未记录', 'Usage unavailable'));
       return (
-        mid(222, b.audit ? 'CC Switch' : say('这一年的 Token 用量', 'Tokens this year'), 51) +
-        mid(
-          414,
-          b.tokens ||
-            (b.audit ? b.audit + say(' 组渠道', ' channels') : say('用量未记录', 'Usage unavailable')),
-          // Cap at the eight-digit demo. text() budgets for commas and shrinks
-          // longer totals inside the same 920-unit line in every viewport.
-          148,
-          space ? 'url(#pearl)' : fg,
-        ) +
-        mid(
-          1026,
-          b.books ||
-            (b.audit
-              ? say('渠道可能重复，分开统计。', 'Channels can overlap.')
-              : say('没有可换算的用量明细。', 'No token totals available.')),
-          60,
-          accent,
-        ) +
-        (b.money ? mid(1142, price, 49) : '') +
-        (b.coverage
-          ? mid(
-              1210,
-              say('仅涵盖 ' + b.coverage + ' 的用量', 'Covers ' + b.coverage + ' of tokens'),
-              30,
-              muted,
-            )
-          : '') +
+        (space ? heading(title) : mid(222, title, 51)) +
+        (space ? highlight(total, scale.width, scale.number) : mid(414, total, 148, fg)) +
+        (b.books ? mid(1026, b.books, space ? 52 : 60, accent) : '') +
+        (b.money ? mid(1142, price, space ? scale.body : 49) : '') +
         (b.paid ? mid(1291, say('确认实付', 'Confirmed paid') + '   ' + b.paid, 43) : '')
       );
     }
     default:
-      return require('./cards.cjs').compose(d, p, item, { label, left, mid, rect, dot, percent });
+      return require('./cards.cjs').compose(d, p, item, { label, left, mid, rect, dot, percent, heading, highlight, scale });
     case 5: {
       const week = en
         ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -275,10 +253,10 @@ function middle(d, i, p, item) {
           hours.length > 1 ? say('高峰时段之一', 'A peak hour') : say('每日高峰时段', 'Daily peak hour');
         const ticks = Array.from({ length: 24 }, (_, k) => (k % 4 === 0 ? pad(k) : ''));
         return (
-          left(198, say('你最爱在哪天找 Agent？', 'Your busiest day with your Agent?'), 47) +
-          label(76, 338, top, 116, 920, 'url(#aurora)') +
+          heading(say('你最爱在哪天找 Agent？', 'Your busiest day with your Agent?')) +
+          highlight(top) +
           bars(d.weekdays, week, 632, 201, p) +
-          left(857, peak, 43, fg, 425) +
+          left(857, peak, scale.body, fg, 425) +
           label(77, 962, hour, 77, 439, 'url(#aurora)', 'start', 'body', -1) +
           bars(d.hourly, ticks, 1214, 166, p, 435)
         );
@@ -357,8 +335,8 @@ function middle(d, i, p, item) {
           );
         };
         return (
-          left(190, title, 42, fg, space ? 920 : 695) +
-          label(76, 316, headline, 86, 932, space ? 'url(#aurora)' : accent, 'start', 'body', -2) +
+          (space ? heading(title) : left(190, title, 42, fg, 695)) +
+          (space ? highlight(headline) : label(76, 316, headline, 86, 932, accent, 'start', 'body', -2)) +
           '<g role="list">' +
           rows.map(line).join('') +
           '</g>'
@@ -368,18 +346,18 @@ function middle(d, i, p, item) {
       // The disk falls off within the scene. Fade text and rules together,
       // without inserting an opaque strip across its upper rim.
       return (
-        left(190, title, 42, fg, space ? 920 : 695) +
-        label(
+        (space ? heading(title) : left(190, title, 42, fg, 695)) +
+        (space ? highlight(headline) : label(
           76,
           323,
           headline,
           92,
-          space && !en ? 1030 : 920,
-          space ? 'url(#aurora)' : accent,
+          920,
+          accent,
           'start',
           'body',
           hits === 10 ? -4 : -2,
-        ) +
+        )) +
         '<g role="list">' +
         rows
           .slice(0, languages || 5)
@@ -447,49 +425,42 @@ function middle(d, i, p, item) {
               )
               .join('')
           : left(737, item.use && thought ? item.use : d.first, 62, fg, 510) +
-            left(853, item.use && thought ? '' : say('第一次发来消息', 'First message'), 39, muted, 440)) +
-        (space && !d.ai
-          ? ''
-          : left(
-              1290,
-              d.ai
-                ? say('AI 深度解读', 'AI interpretation')
-                : n
-                  ? say('按关键词出现的消息数排序', 'Ranked by messages mentioning each topic')
-                  : say('按可见的发言记录回顾', 'Based on recorded activity'),
-              22,
-              muted,
-            ))
+            left(853, item.use && thought ? '' : say('第一次发来消息', 'First message'), 39, muted, 440))
       );
     }
-    case 8:
+    case 8: {
+      const recipient = say('写给下一任 Agent', 'To the next Agent');
+      if (d.theme === 'paper')
+        return (
+          label(80, 197, recipient, 46, 470, fg) +
+          label(en ? 80 : 65, 251, say('（来自上一任）', '(From the previous Agent)'), 31, 485, accent) +
+          d.letter.map((line, j) =>
+            left(376 + j * 94, line, 78, j === d.letter.length - 1 ? accent : fg),
+          ).join('')
+        );
+      // Draw the opening quotes behind the first line, independent of font coverage.
+      const mark = 'M59 0C23 9 0 39 0 76C0 99 13 114 34 114A30 30 0 1 0 22 56Q27 30 67 13Z';
+      const first = d.letter.length === 2 ? 400 : 360;
+      const lineStep = 91;
+      const signature = first + (d.letter.length - 1) * lineStep + 82;
       return (
-        label(
-          80,
-          197,
-          say('写给下一任 Agent', 'To the next Agent'),
-          46,
-          470,
-          fg,
-          'start',
-          'body',
-          space && !en ? 2.4 : 0,
-        ) +
-        label(en ? 80 : 65, 251, say('（来自上一任）', '(From the previous Agent)'), 31, 485, accent) +
-        d.letter
-          .map((line, j) =>
-            left(376 + j * 94, line, 78, j === d.letter.length - 1 ? (space ? 'url(#aurora)' : accent) : fg),
-          )
-          .join('') +
-        (space ? '' : left(1280, d.why, 40, fg))
+        (space ? heading(recipient) : label(80, 197, recipient, 46, 470, fg)) +
+        `<g aria-hidden="true" transform="translate(70 ${first - 111})" fill="${accent}" opacity=".23">` +
+        `<path d="${mark}"/><path transform="translate(79 0)" d="${mark}"/></g>` +
+        d.letter.map((line, j) =>
+          label(124, first + j * lineStep, line, 56, 876,
+            j === d.letter.length - 1 ? (space ? 'url(#aurora)' : accent) : fg),
+        ).join('') +
+        label(1000, signature, say('上一任 Agent', 'The previous Agent'), 32, 430, muted, 'end')
       );
+    }
   }
 }
 const reportTitle = (en) => (en ? 'My Agent Year in Review' : '我的 Agent 年度报告');
 // GitHub Octicons mark-github-16. MIT license in assets/runtime/NOTICE.md.
 const github =
   'M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656';
-function imprint(n, total, en, fg = muted, footer = fg, space = true) {
+function imprint(n, total, en, fg = muted, footer = fg, space = true, paper = false) {
   const face = space ? monoFace : 'PosterSC';
   const heading =
     n > 1 && n < total
@@ -500,7 +471,7 @@ function imprint(n, total, en, fg = muted, footer = fg, space = true) {
     heading +
     icon +
     text(456, 1379, 'myagentyear2026', 23, 319, footer, 'start', 0, face) +
-    (n === 1 ? '' : text(1000, 1381, n + ' / ' + total, 29, 175, footer, 'end', 0, face))
+    (n === 1 || (n === total && !paper) ? '' : text(1000, 1381, n + ' / ' + total, 29, 175, footer, 'end', 0, face))
   );
 }
 function cosmos(d, selection) {
@@ -519,7 +490,7 @@ function cosmos(d, selection) {
           : middle(d, page, { fg: white, muted, accent: cyan, track: '#20304e', space: true }, item);
     return (
       '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1440" viewBox="0 0 1080 1440">' +
-      sky(page, d) +
+      sky(page, d, item.id === 'courtesy' && item.mode === 'dry' ? 112 : 0) +
       imprint(n, total, en) +
       content +
       '</svg>'

@@ -98,7 +98,7 @@ function artwork(d, selection) {
       `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">` +
       box(0, 0, 1080, 1440, bg) +
       art +
-      imprint(page, count, en, fg, bottom, false) +
+      imprint(page, count, en, fg, bottom, false, d.theme === 'paper') +
       '</svg>'
     );
   }
@@ -255,7 +255,7 @@ function artwork(d, selection) {
       card(
         bg,
         fg,
-        labels([item.id], en)[0],
+        labels([item.id], en, d.theme)[0],
         illustration() +
           middle(
             d,

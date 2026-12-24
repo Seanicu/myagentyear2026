@@ -33,12 +33,13 @@ function moments(s) {
       `${md(r.widest.day)}，你在 ${fmt(r.widest.sessions)} 段对话里发了 ${fmt(r.widest.count)} 条消息。`,
       r.widest.sessions / 12,
     );
-  if (r.short >= 3 && r.short * 3 >= s.users)
+  const lengths = s.yearbook.typing?.n || 0;
+  if (r.short >= 3 && r.short * 3 >= lengths)
     add(
       '惜字如金',
       '长话短说',
-      `${fmt(s.users)} 条消息里，${fmt(r.short)} 条不超过 5 个字符。`,
-      r.short / s.users,
+      `${fmt(lengths)} 条消息里，${fmt(r.short)} 条不超过 5 个字符。`,
+      r.short / lengths,
     );
   if (r.late && r.late * 4 >= s.users)
     add('深夜场', '夜还长', `晚上 11 点到清晨 5 点，你发了 ${fmt(r.late)} 条消息。`, r.late / s.users);
@@ -58,24 +59,16 @@ function story(s, opts = {}) {
   const day = (d) => d.slice(5).replace('-', '.');
   const range = [...new Set([day(s.rangeStart), day(s.rangeEnd)])].join(' – ');
   const scenes = en ? require('./story-en.cjs').scenes(s) : moments(s);
-  const { covered, usd } = s.estimate;
+  const { usd } = s.estimate;
   const paid = sharePaid && s.paid ? '¥' + fmt(+(s.paid.subscription + s.paid.api).toFixed(2)) : null;
   const book = equivalent(s.tokens, lang);
   const money = usd == null ? null : usd < 0.01 ? '< $0.01' : '$' + fmt(+usd.toFixed(2));
-  const coverage =
-    !covered || covered === s.tokens
-      ? ''
-      : ((covered / s.tokens) * 100)
-          .toFixed(1)
-          .replace(/^100\.0$/, '>99.9')
-          .replace(/^0\.0$/, '<0.1') + '%';
   const copies = book && fmt(+book.copies.toFixed(book.copies < 1 ? 2 : book.copies < 10 ? 1 : 0));
   const tiny = book?.copies < 0.01;
   const billing = {
     tokens: s.tokens ? fmt(s.tokens) : null,
     money,
     paid,
-    coverage,
     books:
       book &&
       (en
@@ -120,7 +113,7 @@ function story(s, opts = {}) {
     top = models[0],
     unknown = s.users - s.known;
   const tied = top && models[1]?.[1] === top[1];
-  const favorite = top && s.known >= s.users * 0.8 && top[1] - (models[1]?.[1] || 0) > unknown;
+  const favorite = !!top && !tied;
   const rankings = models.length
     ? models
     : s.frequency.map(([id, n]) => [en ? english.client(id) : clients[id], n]);

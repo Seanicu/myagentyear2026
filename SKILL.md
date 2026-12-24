@@ -40,7 +40,7 @@ description: Generate local Agent Yearbook reports in English or Chinese, with o
 
 ## 其他意图
 
-只导出时用 `node agent.cjs --export`，已指定范围就加 `--sources codex,antigravity` 等，明确所有客户端才加 `--all`。WorkBuddy 用 workbuddy，目前只统计本人发言和会话，不含用量。遇到 export_scope 只问哪些来源放入一个包。普通导出不带词表，要求语言习惯时加 `--text local`。仅当用户明确要求跨设备词频、共现或季度词汇分析时加 `--with-terms`，说明无词序的逐条词表仍可能含专名，建议加密。仅交付返回的 file，说明包含与缺失来源、是否加密和私下传输，不走出图和 AI 流程。
+只导出时用 `node agent.cjs --export`，已指定范围就加 `--sources codex,antigravity` 等，明确所有客户端才加 `--all`。WorkBuddy 用 workbuddy，目前只统计本人发言和会话，不含用量。遇到 export_scope 只问哪些来源放入一个包。普通导出在来源设备本地计算固定分类标签，不带原文和自由词表。明确不要文字分析时加 `--text off`。仅当用户明确要求跨设备词频、共现或季度词汇分析时加 `--with-terms`，说明无词序的逐条词表仍可能含专名，建议加密。仅交付返回的 file，说明包含与缺失来源、是否加密和私下传输，不走出图和 AI 流程。
 
 汇总时根据 reconciliation 简述各包新增会话、发言和 Token、重复与冲突、标签与分词覆盖。按导入顺序对应用户提供的包，usage 为 0 时说明没有新增用量记录。用户要求跨设备词频或核对详情时加 `--details` 并交付私版入口。合并包无法提供 AI 节选。
 
@@ -50,7 +50,7 @@ description: Generate local Agent Yearbook reports in English or Chinese, with o
 
 Use the user's language unless they ask otherwise. Pass `--lang en` for English or `--lang zh` for Chinese. The report language does not restrict the input language. Use the local project with Node.js 22.15+ and no dependency installation. Run commands yourself. For development and reviews, use only synthetic fixtures. Never open raw logs, private output, merge packs or passwords in model context.
 
-For an export use `node agent.cjs --export --lang en` with the requested sources. Ask which apps to include if prompted. WorkBuddy supports user messages only. Add `--text local` for fixed labels. Only add `--with-terms` when the user requests cross-device term statistics. Unordered terms may reveal names, so recommend encryption and private transfer. Deliver file and source warnings instead of posters. On merge summarize reconciliation by input, duplicates, conflicts and coverage. For requested term charts or merge details use `--details`.
+For an export use `node agent.cjs --export --lang en` with the requested sources. Ask which apps to include if prompted. WorkBuddy supports user messages only. Export computes fixed labels locally by default. Use `--text off` to omit them. Only add `--with-terms` when the user requests cross-device term statistics. Unordered terms may reveal names, so recommend encryption and private transfer. Deliver file and source warnings instead of posters. On merge summarize reconciliation by input, duplicates, conflicts and coverage. For requested term charts or merge details use `--details`.
 
 1. For a personal report, run `node agent.cjs --current codex --lang en` with the actual client. If the user already specified the scope, use `--sources codex`, a comma-separated list or explicit `--source app=path`. Use `--all` only when requested. For multiple sources, confirm combined versus `--separate` when necessary. Add explicitly supplied packs with `--include path`. On needs_input ask the returned question and preserve the user's choices. Never scan for packs.
 2. Local text analysis runs by default. For explicitly local-only use `--text local`, for numbers only `--text off`. Only create private quote candidates on request with `--text local --quotes`. Never expose actual spend without a supplied bill and explicit permission. Deliver the PNG ZIP, image gallery and poster count, including partial results and missing sources. Use the optional report link only for explicit --details or --quotes requests. Default to --theme cosmos. Use paper or mint for the cartoon styles on request.

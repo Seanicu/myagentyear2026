@@ -195,7 +195,7 @@ function arrival() {
 function letter() {
   stars(8200);
   field(`
- vec2 q=p-vec2(540.,899.);
+ vec2 q=p-vec2(540.,969.);
  vec3 jade=vec3(.12,.67,.59), pearl=vec3(.88,1.,.94);
  float n=clouds(p/190.);
  float mist=clouds(q/vec2(216.,106.)+n*1.83);
@@ -204,11 +204,11 @@ function letter() {
  float drift=atan(q.y,q.x);
  c+=jade*pow(noise(vec2(193.*drift,length(q)*.006)),6.)*light*.24;
  // A narrow pool of reflected light.
- float h=y-1176.+sq(q.x)*.000055;
+ float h=y-1246.+sq(q.x)*.000055;
  c+=jade*bell(q.x/247.)*bell(h/25.)*(.19+.19*noise(vec2(x*.004,h*.74)));
  c+=pearl*bell(q.x/165.)*bell(h/3.)*.19;
  // Fine bands of luminous dust drift away behind the open flap.
- float lift=(y-898.+q.x*.29+63.*sin(x*.008))/(1.+.002*abs(q.x));
+ float lift=(y-968.+q.x*.29+63.*sin(x*.008))/(1.+.002*abs(q.x));
  float haze=bell(lift/59.)*(.37+.63*mist);
  float threads=pow(noise(vec2(.003*x,lift*.48)),6.);
  c+=jade*haze*(.064+.47*threads+.14*pow(noise(vec2(x*.65,lift*.41)),6.));
@@ -220,7 +220,7 @@ function letter() {
     (u, v) => {
       const x = (u - 0.5) * 662,
         y = (v - 0.5) * 608;
-      return [528 + x + 0.115 * y, 886 + y - 0.105 * x, 30 + x * 0.31 - y * 0.074];
+      return [528 + x + 0.115 * y, 956 + y - 0.105 * x, 30 + x * 0.31 - y * 0.074];
     },
     `
  vec2 q=(coord-.5)*vec2(662.,608.);
@@ -249,28 +249,8 @@ function letter() {
     float lines=stroke(v-.5,.065)*smoothstep(-157.,-146.,y)*step(x,191.-78.*hash(vec2(floor((y+158.)/11.),0.)));
     float edgeGlow=exp(letter/14.);
     c=paper*(.056+.074*shimmer+.034*grain+.36*edgeGlow+.36*shine);
-    c+=paper*(bell(letter/1.4)+(.31*lines+.11*digits)*smoothstep(74.,108.,x));
+    c+=paper*(bell(letter/1.4)+.31*lines+.11*digits);
     c+=mint*(.32*shine+.056);
-    // A continuous loop passes the light from one agent to the next.
-    vec2 seal=q+vec2(0.,76.);
-    float radius=length(seal);
-    float teeth=pow(.5+.5*cos(atan(seal.y,seal.x)*80.),6.);
-    c*=.26+.74*smoothstep(58.,61.,radius);
-    c+=paper*(.8*bell((radius-60.)/1.2)+.49*bell((radius-55.)/1.)+.68*teeth*bell((radius-65.)/3.));
-    if(radius<53.){
-       vec2 prev=vec2(36.,0.);
-       float loop=100.;
-       for(int i=1;i<=64;i++){
-          float t=tau*float(i)/64.;
-          vec2 next=vec2(36.*cos(t),17.*sin(2.*t));
-          loop=min(loop,line(seal,prev,next));
-          prev=next;
-       }
-       vec3 foil=mix(mint,paper,smoothstep(-26.,24.,seal.x));
-       c+=foil*(1.9*bell(loop/1.85)+.18*bell(loop/5.));
-       float node=length(abs(seal)-vec2(24.,16.89));
-       c+=paper*(2.25*bell(node/2.9)+.38*bell(node/6.));
-    }
     c+=paper*bell((y+169.)/1.)*step(x,196.)*.38;
  }
  if(edge<=0. && fold>0.){

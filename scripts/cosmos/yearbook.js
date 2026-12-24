@@ -20,34 +20,43 @@ function motor() {
   c+=ice*(3.*bell(r/19.)+.65*stroke(r-33.,1.)+.32*bell(q.y/1.3)*bell(q.x/356.));
   `);
 }
-function ribbon() {
+// A single flat sheet. The camera projects the glyphs as well as the grid.
+function asciiPlane() {
   stars();
-  for (let k = 0; k < 3; k++)
-    sheet(
-      320,
-      40,
-      (u, v) => {
-        const a = TAU * u + 1.2 + k * 0.46,
-          w = (v - 0.5) * 150;
-        return [
-          u * 1370 - 145,
-          605 + sin(a) * 86 + w * cos(a + 0.8) + 45 * (k - 1),
-          -130 + 105 * cos(a) + w * sin(a + 0.8) - k * 45,
-        ];
-      },
-      `
-    vec2 g=vec2(u*102.,v*12.);
-    float h=hash(floor(g));
-    vec3 tint=mix(vec3(.14,.78,1.),vec3(.96,.38,.72),u);
-    c=tint*(.11+.75*pow(rim,3.)+1.55*stroke(abs(v-.5)-.492,.004));
-    c+=mix(ice,tint,h)*bit(g,h)*(.68+1.9*pow(h,6.));
-    c*=smoothstep(.01,.24,u)*smoothstep(.01,.22,1.-u);
-    c+=ice*(stroke(fract(v*12.),.021)*.085+.32*pow(noise(g*4.),5.));
-    c*=1.7;
-    alpha=.86;
-  `,
-      3 - k,
-    );
+  const canvas = document.createElement('canvas');
+  const cols = 78, rows = 24;
+  canvas.width = cols * 32;
+  canvas.height = rows * 48;
+  const ctx = canvas.getContext('2d');
+  ctx.font = 'bold 44px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const ramp = ' .:;-=+*xX%#@';
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const x = (i + 0.5) / cols - 0.5, y = (j + 0.5) / rows - 0.5;
+      const r = Math.hypot(2 * x, y), theta = Math.atan2(y, 2 * x);
+      const arms = 0.5 + 0.5 * cos(3 * theta + 21 * r);
+      const core = exp(-r * r * 75);
+      const light = min(1, core + pow(arms, 3) * exp(-r * r * 6) + 0.24 * random());
+      const rim = !j || !i || i === cols - 1 || j === rows - 1;
+      const glyph = rim ? (i % 7 === 0 || j % 6 === 0 ? '+' : !j || j === rows - 1 ? '-' : '|')
+        : light < 0.21 && random() < 0.24 ? '01/<>:;{}[]'[Math.floor(random() * 11)]
+        : ramp[Math.round(1 + light * (ramp.length - 2))];
+      const t = x + 0.5;
+      ctx.fillStyle = 'rgb(' + (52 + 225 * t + core * 148) + ',' +
+        (238 - 107 * t + core * 145) + ',255)';
+      ctx.globalAlpha = rim ? 0.93 : min(1, 0.38 + light);
+      ctx.fillText(glyph, (i + 0.5) * 32, (j + 0.5) * 48);
+    }
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.anisotropy = 8;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(928, 442),
+    new THREE.MeshBasicMaterial({ map, transparent: true, color: new THREE.Color(2.1, 2.1, 2.1) }));
+  plane.rotation.set(-0.96, -0.23, 0.14, 'ZYX');
+  plane.position.set(-30, 115, 0);
+  scene.add(plane);
 }
 function orbit() {
   stars(13500);
@@ -107,26 +116,8 @@ function compass() {
   `);
 }
 function dialogue() {
+  // The contour lines and localized dialogue are composed as vectors in light.cjs.
   stars();
-  field(`
-  for(int i=0;i<2;i++){
-    float k=float(i), signX=1.-2.*k;
-    vec2 q=p-vec2(407.+k*285.,610.+k*110.);
-    q.x*=signX;
-    vec3 tint=mix(vec3(.19,.82,1.),vec3(1.,.43,.53),k);
-    float r=length(q*vec2(.79,1.));
-    float d=r-165.+k*27.;
-    float tail=max(max(q.y-209.+k*29.,90.-q.y),abs(q.x+85.+(q.y-128.)*.65)-.46*(209.-k*29.-q.y));
-    d=min(d,tail);
-    float n=clouds(p*.026);
-    c+=tint*(.25*n*bell(d/68.)+.39*bell(d/9.)+1.2*stroke(d,1.2));
-    if(d<0.)c+=tint*(.35*exp(d/51.)*n+.16*bell((d+15.)/22.)*pow(.5+.5*sin(d*1.84),3.));
-    for(int j=-1;j<2;j++){
-      float b=length(q-vec2(float(j)*51.,0.));
-      c+=tint*(1.4*bell(b/13.)+.35*bell(b/29.))+ice*stroke(b-10.,.8);
-    }
-  }
-  `);
 }
 function twins() {
   stars();

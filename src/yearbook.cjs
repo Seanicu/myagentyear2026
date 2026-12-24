@@ -9,13 +9,15 @@ function tally(rows, key, weight = () => 1) {
   }
   return [...map].sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
 }
-function migration(users, usage, local) {
+function migration(users, usage, local, paper) {
   // Never switch the denominator midway through a timeline.
-  const rows = users.length ? users : usage;
-  const weight = users.length ? () => 1 : (e) => e.tokens;
-  const annual = tally(rows, display, weight);
+  const label = paper ? (e) => e.sku ? display(e) : e.model : display;
+  const byMessage = paper ? users.length > 0 : users.some((e) => label(e));
+  const rows = byMessage ? users : usage;
+  const weight = byMessage ? () => 1 : (e) => e.tokens;
+  const annual = tally(rows, label, weight);
   if (!annual.length) return null;
-  const legend = annual.slice(0, 3).map(([id]) => id);
+  const legend = annual.slice(0, paper ? 3 : 4).map(([id]) => id);
   const buckets = Array.from({ length: 12 }, () => []);
   for (const e of rows) buckets[+local(e.at).day.slice(5, 7) - 1].push(e);
   function breakdown(group, rank, monthly) {
@@ -24,15 +26,16 @@ function migration(users, usage, local) {
       unknown = total - known;
     const leader = rank[0]?.[0],
       gap = rank[0]?.[1] - (rank[1]?.[1] || 0);
+    const observations = paper ? group.length : byMessage ? known : group.filter((e) => e.tokens && label(e)).length;
     const status = !total
       ? 'empty'
       : !known
         ? 'unknown'
-        : monthly && group.length < 10
+        : monthly && observations < 10
           ? 'sparse'
           : !gap
             ? 'tie'
-            : known < total * 0.8 || gap <= unknown
+            : paper && (known < total * 0.8 || gap <= unknown)
               ? 'uncertain'
               : 'clear';
     const counts = new Map(rank),
@@ -47,7 +50,7 @@ function migration(users, usage, local) {
       leader: status === 'clear' ? leader : null,
     };
   }
-  const months = buckets.map((g, i) => ({ month: i + 1, ...breakdown(g, tally(g, display, weight), true) }));
+  const months = buckets.map((g, i) => ({ month: i + 1, ...breakdown(g, tally(g, label, weight), true) }));
   const runs = [],
     changes = [];
   for (const m of months) {
@@ -60,7 +63,7 @@ function migration(users, usage, local) {
     }
   }
   return {
-    unit: users.length ? 'messages' : 'tokens',
+    unit: byMessage ? 'messages' : 'tokens',
     legend,
     annual: breakdown(rows, annual, false),
     months,
@@ -69,7 +72,8 @@ function migration(users, usage, local) {
   };
 }
 
-function threads(users, local) {
+function threads(users, local, paper) {
+  const limits = paper ? [10, 50, 200] : [10, 100, 299];
   const groups = new Map(),
     calendar = new Map(),
     lengths = [],
@@ -93,7 +97,7 @@ function threads(users, local) {
     if (e.chars > 0) {
       lengths.push(e.chars);
       total += e.chars;
-      bins[e.chars <= 10 ? 0 : e.chars <= 50 ? 1 : e.chars <= 200 ? 2 : 3]++;
+      bins[limits.filter((max) => e.chars > max).length]++;
     }
   }
   let longest = null,
@@ -169,8 +173,9 @@ function sequences(rows) {
 }
 // One message may contain both a request and a thank-you. Count it once
 // in the overall rate but keep both facets available for writing the card.
+const hasCourtesy = (e) => e.analyzed && e.signals && e.signals.lang !== 'other';
 function courtesyStats(rows) {
-  const sample = rows.filter((e) => e.analyzed && e.signals && e.signals.lang !== 'other');
+  const sample = rows.filter(hasCourtesy);
   const n = sample.length;
   if (!n) return null;
   const hits = sample.filter((e) => e.signals.courtesy.length).length;
@@ -185,12 +190,15 @@ function courtesyStats(rows) {
     zh: sample.filter((e) => e.signals.lang === 'zh').length / n,
   };
 }
-function politeness(users, local) {
+function politeness(users, local, paper) {
   const candidates = [];
   for (const source of new Set(users.map((e) => e.source))) {
     const rows = users.filter((e) => e.source === source);
-    const first = Date.parse(local(rows[0].at).day),
-      last = Date.parse(local(rows.at(-1).at).day);
+    // Unlabeled imports must not move the comparison windows.
+    const sample = paper ? rows : rows.filter(hasCourtesy);
+    if (!sample.length) continue;
+    const first = Date.parse(local(sample[0].at).day),
+      last = Date.parse(local(sample.at(-1).at).day);
     if (last - first < 89 * day) continue;
     const windows = [first, last - 29 * day].map((at) => {
       const start = isoDay(at),
@@ -202,7 +210,7 @@ function politeness(users, local) {
       return { start, end, ...courtesyStats(all) };
     });
     const [a, b] = windows;
-    if (windows.some((x) => !x.n || x.n < 20 || x.n < x.total * 0.8) || Math.abs(a.zh - b.zh) > 0.3) continue;
+    if (windows.some((x) => !x.n || x.n < 20 || (paper && x.n < x.total * 0.8)) || Math.abs(a.zh - b.zh) > 0.3) continue;
     // Editorial filter. Messages from a single conversation aren't independent.
     const hits = a.hits + b.hits;
     const pooled = hits / (a.n + b.n);
@@ -220,15 +228,18 @@ function politeness(users, local) {
     )[0] || null
   );
 }
-function yearbook(s, users, usage, calls, local) {
-  const models = migration(users, usage, local);
-  const { typing, longest, peaks, night, crossDay, short } = threads(users, local);
+function yearbook(s, users, usage, calls, local, theme) {
+  const paper = theme === 'paper';
+  const models = migration(users, usage, local, paper);
+  const { typing, longest, peaks, night, crossDay, short } = threads(users, local, paper);
   const axes = [];
   if (users.length >= 20) {
     if (s.sessions >= 5) axes.push({ id: 'return', hits: crossDay, n: s.sessions });
     if (typing?.n >= 20) axes.push({ id: 'short', hits: short, n: typing.n });
     axes.push({ id: 'night', hits: night, n: users.length });
-    if (s.known >= users.length * 0.8) axes.push({ id: 'loyal', hits: s.modelRanking[0][1], n: s.known });
+    // Preserve the original minimum of 16 known messages even when other devices are added.
+    if (paper ? s.known >= users.length * 0.8 : s.known >= 16)
+      axes.push({ id: 'loyal', hits: s.modelRanking[0][1], n: s.known });
   }
   const rows = users.filter((e) => e.analyzed && e.signals);
   const language = {
@@ -239,7 +250,7 @@ function yearbook(s, users, usage, calls, local) {
     controls: repeated(rows, 'controls'),
     courtesy: repeated(rows, 'courtesy'),
     annualCourtesy: courtesyStats(users),
-    trend: rows.length ? politeness(users, local) : null,
+    trend: rows.length ? politeness(users, local, paper) : null,
   };
   const tools = calls.length
     ? {

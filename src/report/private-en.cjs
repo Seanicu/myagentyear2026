@@ -57,7 +57,7 @@ function panel(s,variants,demo,ticket,table) {
   ${s.users?`<section><h2>Your rhythm</h2><p>Peak hour starting at ${leaders(s.hours,h=>pad(h)+':00')}.</p>
   <details><summary>Estimated interaction time · ${fmt(s.minutes[1])} minutes</summary>
   <p>Overlapping five-minute windows after each message count once. Two- and ten-minute windows give ${fmt(s.minutes[0])} and ${fmt(s.minutes[2])} minutes. Actual work time may differ.</p></details></section>
-  <section><h2>Models you worked with</h2><p>${fmt(s.known)} of ${fmt(s.users)} messages have a known model. We name a leader only with at least 80% coverage and a lead larger than the unknown count.</p>
+  <section><h2>Models you worked with</h2><p>${fmt(s.known)} of ${fmt(s.users)} messages have a known model. Only identified models enter the ranking. Ties have no single leader.</p>
   ${s.models.length?table(['Model family','Messages','Share of known'],s.models.map(([m,n])=>`<tr><td>${esc(m)}</td><td>${fmt(n)}</td><td>${(100*n/s.known).toFixed(1)}%</td></tr>`).join('')):''}</section>`:''}
   ${s.behaviors.length?`<section><h2>How you collaborate</h2>${table(['Pattern','Messages','Threads','Days','Examples'],s.behaviors.map(b=>`<tr><td>${label(b.label)}</td><td>${b.count}</td><td>${b.sessions}</td><td>${b.days}</td><td>${b.dates.join(', ')}</td></tr>`).join(''))}
   ${tips.length?'<h3>Preferences to take to your next agent</h3><ul>'+tips.map(b=>'<li>'+preferences[b.id]+'</li>').join('')+'</ul><small>Suggested wording only. No settings have changed.</small>':''}

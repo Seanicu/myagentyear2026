@@ -149,7 +149,7 @@ function options(argv, guided = false) {
     textMode: v.text,
     ai: v.text === 'ai' && v['allow-ai-summary'] === true,
     withTerms: !!v['with-terms'],
-    local: v['with-terms'] || (v.text ? v.text !== 'off' : command !== 'export'),
+    local: v.text !== 'off',
     quotes: !!v.quotes,
     sharePaid: !!v['share-paid'],
     encrypted: v.encrypt,

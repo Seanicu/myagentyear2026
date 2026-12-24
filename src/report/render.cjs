@@ -129,7 +129,7 @@ function publish(share, s, opts, ids, buffers) {
       : opts.demo
         ? '演示 · 虚构数据'
         : '可见记录 · ' + s.rangeStart + ' 至 ' + s.rangeEnd,
-    titles: JSON.stringify(titles(ids, en)),
+    titles: JSON.stringify(titles(ids, en, opts.theme)),
     scenes: JSON.stringify(ids.map((id) => scenes[id][0])),
     images: JSON.stringify(images),
   };

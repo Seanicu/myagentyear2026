@@ -37,20 +37,46 @@ body{margin:0}section{min-height:100svh;scroll-snap-align:center;display:grid;pl
 svg{width:min(calc((100svh - 24px)*.75),calc(100vw - 116px),1080px);height:auto;display:block;box-shadow:0 8px 38px #03040885}
 nav{position:fixed;right:12px;top:50%;transform:translateY(-50%);display:grid;gap:2px}
 a{display:grid;place-items:center;width:34px;height:clamp(23px,5vh,38px);color:#8694ae;font:14px PosterMono,monospace;text-decoration:none}
+#overview{position:fixed;top:12px;left:12px;z-index:2;font:14px system-ui;color:#eaf5ff;background:#1a2438;border:1px solid #35405a;border-radius:8px;padding:8px 14px;cursor:pointer}
+html.overview{scroll-snap-type:none}
+.overview main{max-width:1200px;margin:auto;padding:64px 16px 24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.overview nav{display:none}
+.overview section{display:block;min-height:0;padding:0;cursor:zoom-in}
+.overview svg{width:100%}
+.overview section:hover{outline:2px solid #a3e4fd}
+@media(max-width:960px){.overview main{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){.overview main{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-inline:8px}}
 a[aria-current=true],a:hover{color:#fff;background:#263147;border-radius:6px}
 @media(max-width:580px){nav{display:none}svg{width:min(100vw,calc((100svh - 24px)*.75))}}
 </style>
-<main>${posters}</main><nav aria-label="海报导航">${titles.map((t, i) => `<a title="${t}" href="#poster-${i + 1}">${i + 1}</a>`).join('')}</nav>
+<button id="overview" aria-pressed="false">总览</button><main>${posters}</main><nav aria-label="海报导航">${titles.map((t, i) => `<a title="${t}" href="#poster-${i + 1}">${i + 1}</a>`).join('')}</nav>
 <script>
 const links=[...document.links],sections=[...document.querySelectorAll('section')];
 let active=0;
-const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.intersectionRatio>.51){
+const toggle=document.querySelector('#overview');
+function overview(on){
+ document.documentElement.classList.toggle('overview',on);
+ toggle.setAttribute('aria-pressed',String(on));
+ toggle.textContent=on?'逐页查看':'总览';
+ if(on) window.scrollTo(0,0);
+ else sections[active].scrollIntoView({block:'center'});
+}
+toggle.onclick=()=>overview(!document.documentElement.classList.contains('overview'));
+sections.forEach((section,i)=>section.onclick=()=>{
+ if(document.documentElement.classList.contains('overview')){active=i;overview(false)}
+});
+if(location.hash==='#overview')overview(true);
+const observer=new IntersectionObserver(entries=>{for(const e of entries)if(!document.documentElement.classList.contains('overview')&&e.intersectionRatio>.51){
 active=sections.indexOf(e.target);
 links.forEach((a,i)=>a.setAttribute('aria-current',i===active));
 }},{threshold:.51});
 sections.forEach(s=>observer.observe(s));
 document.addEventListener('keydown',e=>{
 if(e.altKey||e.ctrlKey||e.metaKey||e.target.isContentEditable)return;
+if(document.documentElement.classList.contains('overview')){
+ if(e.key==='Escape')overview(false);
+ return;
+}
 const step={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];
 if(step){e.preventDefault();sections[active+step]?.scrollIntoView()}
 });

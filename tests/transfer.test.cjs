@@ -41,9 +41,9 @@ test('guided cross-device export, WorkBuddy, encrypted terms and repeated import
     {type:'event_msg',timestamp:'2024-04-03T10:00:00Z',payload:{type:'user_message',message:'blueberry zebracorn'}}];
   write('codex/sessions/rollout-a.jsonl',codex('a'));
   assert.equal(invoke('--export').reason,'export_scope');
-  const plain = invoke('--export','--sources','workbuddy','--text','local');
+  const plain = invoke('--export','--sources','workbuddy');
   assert.equal(plain.termMessages,0);
-  assert.ok(unpack(plain.file)[0].events.every(e=>!e.termBag));
+  assert.ok(unpack(plain.file)[0].events.every(e=>e.signals && !e.termBag));
   const rich = invoke('--export','--all','--with-terms','--encrypt');
   assert.equal(rich.status,'done');
   assert.equal(rich.encrypted,true);
@@ -96,4 +96,31 @@ test('reconciliation excludes conflicts, distinguishes missing and inconsistent 
   assert.equal(audit.duplicates,0);
   assert.equal(audit.users,0);
   assert.throws(()=>options(['export','--sources','codex','--text','off','--with-terms']));
+});
+
+test('default exports classify on the source, merge by session and keep words opt-in', async t => {
+  const { generate } = require('../src/cli.cjs');
+  const { summarize } = require('../src/metrics.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aar-flags-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const file = path.join(root, 'fixture.jsonl');
+  const rows = ['a', 'a', 'b'].map((session, i) => ({
+    time: '2026-01-04T12:00:00Z', id: 'msg-' + i, kind: 'user', session,
+    text: '把按钮移到右边，验证结果 ZebraPrivate',
+  }));
+  fs.writeFileSync(file, rows.map(row => JSON.stringify(row)).join('\n'));
+  const args = ['export', '--source', 'other=' + file, '--year', '2026'];
+  const regular = options([...args, '--out', path.join(root, 'normal.aar')]);
+  const old = options([...args, '--text', 'off', '--out', path.join(root, 'off.aar')]);
+  const a = unpack((await generate(regular)).file);
+  const b = unpack((await generate(old)).file);
+  assert.ok(a[0].events.every(e => e.signals.uses.includes('design') && !e.termBag));
+  assert.doesNotMatch(JSON.stringify(a), /ZebraPrivate|按钮|验证结果/i);
+  assert.ok(b[0].events.every(e => !e.analyzed && !e.signals && !e.words && !e.termBag));
+  for (const groups of [[...a, ...a], [...b, ...a], [...a, ...b]]) {
+    const s = summarize(merge(groups), regular);
+    assert.equal(s.users, 3);
+    assert.deepEqual(s.yearbook.language.uses.find(x => x.id === 'design'),
+      { id: 'design', messages: 3, sessions: 2 });
+  }
 });

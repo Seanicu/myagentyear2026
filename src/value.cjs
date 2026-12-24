@@ -11,19 +11,32 @@ function sku(raw) {
     .replace(/-20\d\d-?\d\d-?\d\d$/, '');
   if (Object.hasOwn(rates, id)) return id;
 }
+// Public display identifiers are independent of the much smaller price table.
+// Never retain an arbitrary provider suffix or user-defined alias in a pack.
+function geminiVariant(raw) {
+  if (typeof raw !== 'string') return;
+  const id = raw.toLowerCase().split('/').pop().replace(/[ _]+/g, '-')
+    .replace(/-\((?:low|medium|high|thinking)\)$/, '');
+  // Antigravity reports model codenames with a separate reasoning level.
+  const codename = id.match(/^gemini-(4-(?:carbon|hydrogen|neon)|helium)(?:-tiered)?(?:-(?:low|medium|high))?$/);
+  if (codename) return 'gemini-' + codename[1];
+  if (/^gemini-[1-9](?:\.\d{1,2})?-(?:pro|flash(?:-lite)?|ultra)(?:-preview)?$/.test(id)) return id;
+}
 function display(e) {
-  if (!e.sku) return e.model;
-  return e.sku
+  const id = e.sku || e.variant;
+  if (!id) return e.model;
+  return id
     .replace(/^gpt-/, 'GPT-')
     .replace(
       /^claude-(\w+)-(\d+)-?(\d*)$/,
       (_, family, v, minor) =>
         'Claude ' + family[0].toUpperCase() + family.slice(1) + ' ' + v + (minor ? '.' + minor : ''),
     )
+    .replace(/^gemini-helium$/, 'Gemini Helium')
     .replace(/^gemini-/, 'Gemini ')
     .replace(/^deepseek-/, 'DeepSeek ')
     .replace(
-      /-(mini|nano|codex|pro|flash|lite|preview|max|sol|luna|terra|astra)/g,
+      /-(mini|nano|codex|pro|flash|lite|preview|max|carbon|hydrogen|neon|sol|luna|terra|astra)/g,
       (_, word) =>
         ' ' + (['mini', 'nano', 'preview'].includes(word) ? word : word[0].toUpperCase() + word.slice(1)),
     );
@@ -62,4 +75,4 @@ function equivalent(tokens, lang) {
   const [book, length] = books[lang].findLast(([, n]) => units >= n) || books[lang][0];
   return { book, copies: units / length };
 }
-module.exports = { sku, display, estimate, equivalent };
+module.exports = { geminiVariant, sku, display, estimate, equivalent };

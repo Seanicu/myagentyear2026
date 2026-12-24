@@ -101,7 +101,7 @@ function detail(s, variants, demo, ticket, lang) {
  <p>最常发言的时段为 ${head(s.hours, (k) => pad(k) + ':00–' + pad((k + 1) % 24) + ':00')}。共涉及 ${fmt(s.sessions)} 段对话。</p>
  <details><summary>估算互动时间 · ${fmt(s.minutes[1])} 分钟</summary>
  <p>每次发言后假设互动 5 分钟，跨设备、跨客户端取并集。改按 2 分钟或 10 分钟，分别约 ${fmt(s.minutes[0])} 和 ${fmt(s.minutes[2])} 分钟。这个估计只反映发言密度，不能代表真实工作时长。</p></details></section>
- <section><h2>常用搭档</h2><p>能归属模型的发言有 ${fmt(s.known)} / ${fmt(s.users)} 条。按记录中的主模型统计，客户端配置与实际路由可能不同。可识别不足 80% 或领先不足以排除未知项影响时，标为未定。</p>
+ <section><h2>常用搭档</h2><p>能归属模型的发言有 ${fmt(s.known)} / ${fmt(s.users)} 条。按记录中的主模型统计，客户端配置与实际路由可能不同。仅在已识别的模型中排名，并列第一时不指定唯一主力。</p>
  ${s.models.length ? table(['模型族', '关联发言', '占已知比例'], s.models.map(([m, n]) => `<tr><td>${esc(m)}</td><td>${fmt(n)}</td><td>${((100 * n) / s.known).toFixed(1)}%</td></tr>`).join('')) : ''}</section>
  ${s.textCount ? `<section><h2>有哪些协作习惯？</h2>
  <p>在 ${fmt(s.textCount)} 条发言上以本机规则识别。一条可能匹配多种意图，也可能误判。</p>

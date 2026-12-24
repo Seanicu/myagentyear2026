@@ -17,10 +17,13 @@ const scenes = {
   letter: [8, '写给下一任 Agent', 'To the next Agent'],
   closing: [9, '尾声', 'Until next time'],
 };
-const titles = (ids, en) => ids.map((id) => scenes[id][en ? 2 : 1]);
+const courtesyTitle = (en) => en ? 'A word from your Agent' : '你的 Agent 有句话想说';
+const titles = (ids, en, theme) => ids.map((id) =>
+  id === 'courtesy' && theme !== 'paper' ? courtesyTitle(en) : scenes[id][en ? 2 : 1],
+);
 function entries(d, selection) {
   return d.plan
     .map((item, i) => ({ ...item, scene: scenes[item.id][0], number: i + 1, total: d.plan.length }))
     .filter((item) => !selection || selection.includes(item.id));
 }
-module.exports = { entries, scenes, titles };
+module.exports = { entries, scenes, titles, courtesyTitle };
