@@ -1,3 +1,4 @@
+const { translator } = require('./presets.cjs');
 const { pad } = require('../core.cjs');
 const { fmt } = require('./story.cjs');
 const { stroke, glow, repeat: R } = require('./light.cjs');
@@ -23,6 +24,7 @@ function compose(d, p, item, draw) {
     { en } = d;
   const { label, left, mid, rect, dot, percent } = draw;
   const say = (a, b) => (en ? b : a);
+  const tCopy = translator(d);
   const color = space ? 'url(#aurora)' : accent,
     gold = space ? '#ffd59d' : p.red;
   const head = (title, narrow = false) =>
@@ -31,7 +33,7 @@ function compose(d, p, item, draw) {
   const right = (y, str, size, w = 340, c = fg) => label(1000, y, str, size, w, c, 'end', 'mono');
   const center = (x, y, str, size, w, c = fg) => label(x, y, str, size, w, c, 'middle');
   const date = (t) => t.slice(5).replace('-', '.');
-  const threadCount = (n) => fmt(n) + say(space ? ' 个会话' : ' 段对话', ' threads');
+  const threadCount = (n) => fmt(n) + tCopy(item.id + (space ? '.threads' : '.mintThreads'));
   const beam = (x, y, w, f, j) =>
     rect(x, y, w, 14, track, 6) +
     (f
@@ -65,9 +67,9 @@ function compose(d, p, item, draw) {
         ? ['#54eaff', '#a983ff', '#ff9d5e', '#f85db3', '#b2c4db']
         : [accent, '#82adff', p.red, '#db8ef7', '#787784'];
       const modelLabel = (name) =>
-        !paper && name === 'Gemini' ? say('Gemini 系列', 'Gemini family') : name;
+        !paper && name === 'Gemini' ? tCopy('models.geminiFamily') : name;
       const keys = legend.map((name, i) => [modelLabel(name), i]);
-      if (annual.other) keys.push([say('其他', 'Other'), other]);
+      if (annual.other) keys.push([tCopy('models.other'), other]);
       if (paper && annual.unknown) keys.push([say('未知', 'Unknown'), 4]);
       const block = (x, y, w, h, i) =>
         rect(x, y, w, h, colors[i]) +
@@ -76,18 +78,18 @@ function compose(d, p, item, draw) {
               stroke('M' + x + ' ' + (y + k * 10 + 9) + 'l' + w + ' -9', fg, 2, 0.65),
             )
           : '');
-      const unit = item.unit === 'messages' ? say('本人消息', 'your messages') : say('Token 用量', 'tokens');
+      const unit = item.unit === 'messages' ? tCopy('models.yourMessages') : tCopy('models.tokens');
       const title =
         modelLabel(item.lead) ||
         (annual.status === 'tie'
-          ? say('并列第一', 'A tie')
+          ? tCopy('models.aTie')
           : single
-            ? say('模型构成', 'Model mix')
-            : say('逐月看', 'Month by month'));
+            ? tCopy('models.modelMix')
+            : tCopy('models.monthByMonth'));
       let art = head(item.title) + (space ? hero(title) : left(376, title, 104, color));
       if (single) {
         const m = active[0];
-        art += left(626, pad(m.month) + say(' 月 · ', ' / ' + d.year + ' · ') + unit, 34, muted);
+        art += left(626, pad(m.month) + tCopy('models.unit', { year: d.year }) + unit, 34, muted);
         const values = [...m.values];
         values[other] = m.other;
         if (paper) values[4] = m.unknown;
@@ -152,34 +154,31 @@ function compose(d, p, item, draw) {
       if (item.unit === 'calls')
         return (
           head(item.title) +
-          hero(fmt(item.n) + say(' 次工具调用', item.n === 1 ? ' tool call' : ' tool calls')) +
-          list(item.rows, (n) => fmt(n) + say(' 次', n === 1 ? ' call' : ' calls'))
+          hero(fmt(item.n) + tCopy('work.calls', { plural: item.n === 1 ? '' : 's' })) +
+          list(item.rows, (n) => fmt(n) + tCopy('work.times', { plural: n === 1 ? '' : 's' }))
         );
       return (
         head(item.title) +
         hero(fmt(item.tokens) + ' Tokens') +
-        left(977, say('已标明角色的 Token', 'Tokens with a recorded role'), 40, muted, 490) +
+        left(977, tCopy('work.tokensWithARecordedRole'), 40, muted, 490) +
         right(977, fmt(item.known), 42, 394) +
         beam(80, 1041, 920, item.tokens / item.known, 0) +
-        left(1208, say('其中，子 Agent 用了', 'Subagents used'), 48, fg, 482) +
+        left(1208, tCopy('work.subagentsUsed'), 48, fg, 482) +
         right(1208, percent(item.tokens, item.known), 88, 404, accent)
       );
     }
     case 'typing': {
-      const bins = d.theme === 'paper' ? ['1–10', '11–50', '51–200', '201+'] : ['1–10', '11–100', '101–299', '300+'];
+      const bins = d.theme === 'paper' ? ['1–10', '11–50', '51–200', '201+'] : Object.values(require('./presets.cjs').catalog(d.theme, d.presets).typing.bins).map(pair => pair[+en]);
       return (
         head(item.title) +
-        hero(fmt(item.characters) + say(' 个字符', ' characters'), 119) +
+        hero(fmt(item.characters) + tCopy('typing.characters'), 119) +
         (d.theme === 'paper' ? left(884, say(
           '至少一半的消息不超过 ' + fmt(Math.ceil(item.median)) + ' 个字符。',
           'At least half your messages fit in ' + fmt(Math.ceil(item.median)) + ' characters or less.',
         ), 49) : '') +
         left(
           d.theme === 'paper' ? 964 : 939,
-          say(
-            '最长一条有 ' + fmt(item.max) + ' 个字符。',
-            'The longest had ' + fmt(item.max) + ' characters.',
-          ),
+          tCopy('typing.theLongestHadCharacters', { max: fmt(item.max) }),
           space ? draw.scale.body : 39,
           accent,
         ) +
@@ -187,7 +186,7 @@ function compose(d, p, item, draw) {
           .map((n, j) => {
             const x = 81 + j * 235;
             return (
-              label(x, 1089, fmt(n) + say(' 条', n === 1 ? ' msg' : ' msgs'), space ? draw.scale.body : 39, 208, fg) +
+              label(x, 1089, fmt(n) + tCopy('typing.count', { plural: n === 1 ? '' : 's' }), space ? draw.scale.body : 39, 208, fg) +
               beam(x, 1121, 207, n / item.n, j) +
               label(x, 1191, bins[j], space ? draw.scale.label : 31, 190, muted, 'start', 'mono')
             );
@@ -212,8 +211,8 @@ function compose(d, p, item, draw) {
       return (
         head(
           days
-            ? say('时间跨度最长的一场对话', 'Your longest thread by time span')
-            : say('你发消息最多的一场对话', 'Your thread with the most messages'),
+            ? tCopy('thread.yourLongestThreadByTime')
+            : tCopy('thread.yourThreadWithTheMost'),
         ) +
         (!space ? stroke('M231 694a309 309 0 1 0 618 0a309 309 0 1 0 -618 0', accent, 5) : '') +
         (days
@@ -222,19 +221,16 @@ function compose(d, p, item, draw) {
           : stroke('M' + polar(0).join(' ') + 'A339 339 0 1 1 ' + polar(1).join(' '), accent, 3)) +
         point(0, 13, gold) +
         point(1, 13, gold) +
-        mid(568, days ? say('前后跨了', 'Over the course of') : date(t.first), 39, muted) +
+        mid(568, days ? tCopy('thread.overTheCourseOf') : date(t.first), 39, muted) +
         center(540, 746, fmt(days ? t.span : t.messages), 170, 472, color) +
-        mid(838, days ? say('天', 'days') : say('条消息', 'messages'), 52) +
+        mid(838, days ? tCopy('thread.days') : tCopy('thread.messages'), 52) +
         center(300, 1047, first, 43, 250, fg) +
         center(780, 1047, last, 43, 250, fg) +
         mid(
           1215,
           days
-            ? say(
-                '其中 ' + t.days.length + ' 天，你发来了 ' + fmt(t.messages) + ' 条消息。',
-                fmt(t.messages) + ' messages on ' + t.days.length + ' different days.',
-              )
-            : say('从第一条到最后一条，都在这一天。', 'From the first message to the last, all in one day.'),
+            ? tCopy('thread.messagesOnDifferentDays', { length: t.days.length, messages: fmt(t.messages) })
+            : tCopy('thread.fromTheFirstMessageTo'),
           45,
         )
       );
@@ -245,8 +241,8 @@ function compose(d, p, item, draw) {
         lines = Math.ceil(n / cols),
         dy = Math.min(242, 770 / lines);
       return (
-        head(say('这一年，你和 Agent 一起', 'This year, you found'), true) +
-        hero(say('做过 ' + n + ' 种事', n + ' uses for AI'), 104, 547) +
+        head(tCopy('uses.thisYearYouFound'), true) +
+        hero(tCopy('uses.usesForAI', { n }), 104, 547) +
         item.rows
           .map(({ id, label: name, sessions }, i) => {
             const x = 80 + (i % cols) * 472,
@@ -275,7 +271,7 @@ function compose(d, p, item, draw) {
       const tie = item.rows[0].sessions === item.rows[1]?.sessions;
       return (
         head(item.title) +
-        hero(tie ? say('这几件事', 'A few things') : item.reminder, 84) +
+        hero(tie ? tCopy('direction.aFewThings') : item.reminder, 84) +
         list(
           item.rows.map((x) => [x.label, x.sessions]),
           threadCount,
@@ -285,20 +281,20 @@ function compose(d, p, item, draw) {
     case 'courtesy': {
       const paper = d.theme === 'paper';
       const a = item.annual;
-      const heading = head(paper ? say('年度礼貌指数', 'A year of pleasantries') : require('./deck.cjs').courtesyTitle(en));
+      const heading = head(paper ? say('年度礼貌指数', 'A year of pleasantries') : tCopy('courtesy.heading'));
       if (!paper && item.mode === 'dry') {
         const quote = '“' + item.punchline + '”';
         const rate = percent(a.hits, a.n);
         const y = space ? 1160 : 1070;
         // Three independent labels share a baseline so the rate remains selectable.
-        const suffix = say('的消息用了礼貌用语。', 'of your messages used polite words this year.');
+        const suffix = tCopy('courtesy.ofYourMessagesUsedPolite');
         const half = Math.ceil(rate.length * (en ? 19 : 23));
         const x = en ? 540 - 333 : 540 - 88;
         const headline = left(space ? 368 : 375, quote, space ? 132 : 122, color);
         // Tighten the full-width stop before the closing quote without splitting the text node.
         const quoted = en ? headline : headline.replace('<text ', '<text dx="0 0 0 0 0 -0.5em" ');
         return heading + quoted +
-          (en ? '' : label(x - half - 12, y, '今年，你有', 44, 225, fg, 'end')) +
+          (en ? '' : label(x - half - 12, y, tCopy('courtesy.prefix'), 44, 225, fg, 'end')) +
           label(x, y, rate, en ? 60 : 72, half * 2, accent, 'middle') +
           label(x + half + 12, y, suffix, en ? 32 : 44, en ? 665 : 455, fg);
       }
@@ -312,7 +308,7 @@ function compose(d, p, item, draw) {
               return (
                 center(x, 1001, percent(w.hits, w.n), 82, 388, color) +
                 center(x, 1080, date(w.start) + ' – ' + date(w.end), 34, 406) +
-                (paper ? center(x, 1142, fmt(w.hits) + ' / ' + fmt(w.n) + say(' 条', ' messages'), 31, 400, muted) : '')
+                (paper ? center(x, 1142, fmt(w.hits) + ' / ' + fmt(w.n) + tCopy('courtesy.messages'), 31, 400, muted) : '')
               );
             })
             .join('') +
@@ -332,7 +328,7 @@ function compose(d, p, item, draw) {
         mid(1042, percent(a.hits, a.n), 111, color) +
         mid(
           1117,
-          say('的消息里，带着礼貌用语。', 'of your messages included a polite expression.'),
+          tCopy('courtesy.ofYourMessagesIncludedA'),
           38,
           muted,
         )
@@ -344,7 +340,7 @@ function compose(d, p, item, draw) {
       );
       const title =
         Math.abs(best.hits / best.n - 0.5) < 0.05
-          ? say('不偏不倚', 'A close split')
+          ? tCopy('style.aCloseSplit')
           : best.labels[+(2 * best.hits > best.n)];
       return (
         head(item.title, true) +

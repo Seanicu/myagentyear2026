@@ -63,7 +63,7 @@ node src/cli.cjs run --sources codex,claude-code,opencode --text local --quotes
 node src/cli.cjs run --sources codex,cc-switch --year 2026 --tz Asia/Shanghai --theme mint --name 阿澈
 ```
 
-主目录下的 `Agent-Annual-Reports` 每次会新增一份结果。CLI 返回各文件位置。可加 `--out` 指定一个新目录。默认主题为深空光谱 `--theme cosmos`，卡通撞色用 `--theme paper`，薄荷卡通用 `--theme mint`。默认不署个人名字。每张海报均为 1080 × 1440 PNG。
+主目录下的 `Agent-Annual-Reports` 每次会新增一份结果。CLI 返回各文件位置。可加 `--out` 指定一个新目录。默认主题为深空光谱 `--theme cosmos`，70s 胶印打样用 `--theme proof`，卡通撞色用 `--theme paper`，薄荷卡通用 `--theme mint`。默认不署个人名字。每张海报均为 1080 × 1440 PNG。
 
 | 文件 | 用途 |
 | --- | --- |

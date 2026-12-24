@@ -1,35 +1,11 @@
-const { tasks, directions } = require('../signals.cjs');
-const { tools: toolNames } = require('../tools.cjs');
+const { catalog, translator } = require('./presets.cjs');
 const { courtesyCard } = require('./courtesy.cjs');
 const { voice } = require('./voice.cjs');
-const reminders = {
-  plan: '先讲讲你打算怎么做。',
-  verify: '做完了，记得再查一遍。',
-  source: '把出处也一起带上。',
-  compare: '有几种选择，就摆在一起看。',
-  shorter: '说到点上就好。',
-  scope: '说好改哪儿，就改哪儿。',
-  autonomy: '这回，交给你来定。',
-};
-const poles = {
-  return: [
-    ['另开一聊', '旧聊续杯'],
-    ['Fresh starts', 'Back to old threads'],
-  ],
-  short: [
-    ['慢慢说', '短句派'],
-    ['Long messages', 'Short notes'],
-  ],
-  night: [
-    ['白天见', '夜里聊'],
-    ['Daytime', 'After dark'],
-  ],
-  loyal: [
-    ['轮流上场', '主力常驻'],
-    ['Mix it up', 'One favorite'],
-  ],
-};
-function plan(s, en, theme) {
+function plan(s, en, theme, draft) {
+  const presets = catalog(theme, draft);
+  const tCopy = translator({ en, presets });
+  const { tasks } = presets.uses, { tools: toolNames } = presets.work;
+  const { labels: directions, reminders } = presets.direction;
   const paper = theme === 'paper';
   const list = [],
     say = (zh, eng) => (en ? eng : zh),
@@ -37,7 +13,7 @@ function plan(s, en, theme) {
   const { models, peaks, typing, longest: t, tools, subagent, axes, language: l } = s.yearbook;
   const uses = l.uses.filter((x) => x.sessions >= 2),
     controls = l.controls.filter((x) => x.sessions >= 2);
-  const courtesy = courtesyCard(l, tools, en, paper);
+  const courtesy = courtesyCard(l, tools, en, paper, presets);
   const count = (n) => n.toLocaleString('en-US');
   const month = (n) =>
     ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][n - 1];
@@ -46,7 +22,7 @@ function plan(s, en, theme) {
   function add(id, title, fields = {}) {
     list.push({ id, title, ...fields });
   }
-  const v = s.users ? voice(s, en) : null;
+  const v = s.users ? voice(s, en, presets) : null;
   const p = peaks[0];
   if (s.users)
     add('days', say('你和 Agent 见面的日子', 'Days together'), {
@@ -94,13 +70,13 @@ function plan(s, en, theme) {
     const lead = single ? active[0].leader : annual.leader;
     const run = models.runs.at(-1);
     const title = single
-      ? say('这个月用过的模型', 'Models this month')
+      ? tCopy('models.modelsThisMonth')
       : lead
         ? unit === 'messages'
-          ? say('今年，你最爱的模型是：', 'Your favorite model this year')
-          : say('今年，用量最多的模型是：', 'Your most used model by tokens')
-        : say('这一年用过的模型', 'Models this year');
-    add('models', single && lead ? say('这个月的主力', 'This month’s leader') : title, {
+          ? tCopy('models.yourFavoriteModelThisYear')
+          : tCopy('models.yourMostUsedModelBy')
+        : tCopy('models.modelsThisYear');
+    add('models', single && lead ? tCopy('models.thisMonthSLeader') : title, {
       unit,
       ...(lead ? { lead } : {}),
       ...(paper && (last || run?.end > run?.start) ? {
@@ -117,18 +93,18 @@ function plan(s, en, theme) {
     });
   }
   if (tools)
-    add('work', say('这一年，你的 Agent 动手进行了', 'This year, your Agent made'), {
+    add('work', tCopy('work.thisYearYourAgentMade'), {
       unit: 'calls',
       n: tools.n,
       sources: tools.bySource,
       rows: tools.categories.slice(0, 3).map(([key, n]) => [toolNames[key][i], n]),
-      caption: say('按记录到的工具调用计，含重试。', 'Recorded tool calls, including retries.'),
+      caption: tCopy('work.recordedToolCallsIncludingRetries'),
     });
   else if (subagent)
-    add('work', say('子 Agent 也来帮忙了', 'A little help from subagents'), {
+    add('work', tCopy('work.aLittleHelpFromSubagents'), {
       unit: 'tokens',
       ...subagent,
-      caption: say('占已标明角色的用量', 'Share of tokens with known roles'),
+      caption: tCopy('work.shareOfTokensWithKnown'),
     });
   if (s.users)
     add('rhythm', say('你常在什么时候来？', 'When did you stop by?'), {
@@ -136,7 +112,7 @@ function plan(s, en, theme) {
       hourly: s.rhythm.hourly,
     });
   if (typing?.n > 1)
-    add('typing', say('你发给 AI 的文字', 'What you wrote to AI'), {
+    add('typing', tCopy('typing.whatYouWroteToAI'), {
       characters: typing.total,
       n: typing.n,
       max: typing.max,
@@ -186,52 +162,39 @@ function plan(s, en, theme) {
       rows: uses.map((x) => ({ ...x, label: tasks[x.id][i] })),
     });
   if (controls.length)
-    add('direction', say(paper ? '和你搭档，得记住什么？' : '和你搭档，Agent 要记住什么？', 'Working with you'), {
+    add('direction', tCopy('direction.title'), {
       sessions: l.sessions,
-      reminder: say(
-        reminders[controls[0].id],
-        {
-          plan: 'Let’s see the plan first.',
-          verify: 'Check it one more time.',
-          source: 'Bring the sources, too.',
-          compare: 'Show me the options.',
-          shorter: 'Keep it short.',
-          scope: 'Stick to the brief.',
-          autonomy: 'Your call this time.',
-        }[controls[0].id],
-      ),
+      reminder: reminders[controls[0].id][i],
       rows: controls.slice(0, 3).map((x) => ({ ...x, label: directions[x.id][i] })),
       caption:
         controls.length === 1 || controls[0].sessions > controls[1].sessions
-          ? say(
-              reminders[controls[0].id] + '这样的叮嘱，出现在 ' + controls[0].sessions + ' 段对话里。',
-              directions[controls[0].id][1] + ' came up in ' + controls[0].sessions + ' threads.',
-            )
-          : say('这些要求，常常能见到。', 'A few recurring requests.'),
+          ? tCopy('direction.caption', {
+              reminder: reminders[controls[0].id][i],
+              label: directions[controls[0].id][i],
+              sessions: controls[0].sessions,
+            })
+          : tCopy('direction.tiedCaption'),
     });
   const thanks = !courtesy && l.courtesy.find((x) => x.id === 'thanks' && x.messages >= 2);
   if (v && (v.dialects.some(([, n]) => n) || v.actions.length || thanks))
-    add('phrases', say('你的「编程语言」', 'Your programming language'), {
+    add('phrases', tCopy('phrases.yourProgrammingLanguage'), {
       rows: v.dialects.some(([, n]) => n) ? v.dialects.filter(([, n]) => n) : v.actions,
       ...(thanks ? { thanks: thanks.messages } : {}),
     });
   if (courtesy) add('courtesy', courtesy.title, courtesy);
   if (axes.length >= 3)
-    add('style', say('你是哪一派？', 'Which side are you on?'), {
-      rows: axes.map((x) => ({ ...x, labels: !paper && !en && x.id === 'return' ? ['只聊一天', '跨天接着聊'] : poles[x.id][i] })),
-      caption: say(
-        '短句最多 20 个字符，夜间为 20 点至次日 6 点。',
-        'Short ≤ 20 characters. Night runs from 8 pm to 6 am.',
-      ),
+    add('style', tCopy('style.whichSideAreYouOn'), {
+      rows: axes.map((x) => ({ ...x, labels: presets.style.poles[x.id][i] })),
+      caption: tCopy('style.caption'),
     });
   if (v && (v.keywords.length || v.observed || uses.length === 1))
-    add('impression', say('你的 Agent 眼中的你', 'Through your Agent’s eyes'), {
+    add('impression', tCopy('impression.throughYourAgentSEyes'), {
       keywords: v.keywords,
       ...(v.observed ? { impression: v.impression } : {}),
       ...(uses.length === 1 ? { use: tasks[uses[0].id][i] } : {}),
     });
   if (v?.handoff)
-    add('letter', say('写给下一任 Agent', 'To the next Agent'), { letter: v.letter, why: v.why });
+    add('letter', tCopy('letter.toTheNextAgent'), { letter: v.letter, why: v.why });
   if (!list.length) return [];
   list.unshift({ id: 'cover', title: say('我的 Agent 年度报告', 'My Agent year') });
   add('closing', say('明年，接着聊', 'Until next year'));

@@ -10,7 +10,7 @@ The agent runs the project on your computer. No API key, browser extension or ac
 
 **For agents** — Download the complete project into a separate directory on the user's device, read [SKILL.md](SKILL.md) and run it there. Deliver the finished report directly.
 
-You get up to 16 1080 × 1440 PNGs, an offline gallery and a ZIP. The gallery skips topics without supporting data. See your busiest day, token use, monthly model shifts, tool calls, writing habits, longest thread and the note to your next AI. Choose the default space theme or ask for the original cartoon style. Details and private quote previews are opt-in. Check images before sharing.
+You get up to 16 1080 × 1440 PNGs, an offline gallery and a ZIP. The gallery skips topics without supporting data. See your busiest day, token use, monthly model shifts, tool calls, writing habits, longest thread and the note to your next AI. Choose the default space theme, the 70s offset proof style (`--theme proof`), or ask for the original cartoon style. Details and private quote previews are opt-in. Check images before sharing.
 
 ![Sixteen Cosmos posters in Chinese, generated from fictional data](assets/preview.jpg)
 

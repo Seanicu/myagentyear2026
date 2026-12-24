@@ -1,3 +1,4 @@
+const { catalog, translator } = require('./presets.cjs');
 const { clients, clock } = require('../core.cjs');
 const fmt = (n) => n.toLocaleString('en-US');
 const compact = (n) =>
@@ -55,6 +56,8 @@ function story(s, opts = {}) {
   const { lang = 'zh', nickname, theme = 'cosmos', demo = false, quote, opening, sharePaid } = opts;
   const en = lang === 'en',
     r = s.rhythm;
+  const presets = catalog(theme, opts.presets);
+  const copy = translator({ en, presets });
   const date = en ? english.md : md;
   const day = (d) => d.slice(5).replace('-', '.');
   const range = [...new Set([day(s.rangeStart), day(s.rangeEnd)])].join(' – ');
@@ -71,9 +74,10 @@ function story(s, opts = {}) {
     paid,
     books:
       book &&
-      (en
-        ? `${tiny ? '< 0.01' : '≈ ' + copies} × ${book.book}`
-        : `${tiny ? '不到 0.01' : '约等于 ' + copies} 本《${book.book}》`),
+      copy('usage.books', {
+        amount: tiny ? copy('usage.tiny') : copy('usage.approx', { copies }),
+        book: book.book,
+      }),
     audit: !s.users && !s.tokens ? Object.keys(s.audits).length : 0,
   };
   const startDate = en ? date(s.first) + ', ' + s.year : s.year + ' 年 ' + date(s.first);
@@ -85,6 +89,7 @@ function story(s, opts = {}) {
   const base = {
     en,
     theme,
+    ...(opts.presets ? { presets } : {}),
     demo,
     range,
     year: String(s.year),
@@ -95,17 +100,15 @@ function story(s, opts = {}) {
     name: nickname || (demo ? (en ? 'Alex' : '阿澈') : en ? 'My year' : '我的年度报告'),
     billing,
     messages: fmt(s.users),
-    opening: opening ? '“' + opening + '”' : en ? 'See you next year' : '明年，接着聊',
+    opening: opening ? '“' + opening + '”' : presets.closing.text.opening[+en],
     lastIntro: opening
-      ? en
-        ? 'First words on ' + startDate
-        : startDate + '，你发来的第一句话是'
+      ? copy('closing.firstWords', { date: startDate })
       : theme === 'paper'
         ? en
           ? 'It started on ' + startDate
           : startDate + '，是这份记录的起点'
         : period,
-    lastLine: en ? 'Until the next idea' : '下个想法见',
+    lastLine: presets.closing.text.lastLine[+en],
     lastTitle: en ? 'Until next time' : '尾声',
   };
   if (!s.users) return base;
@@ -120,14 +123,12 @@ function story(s, opts = {}) {
   const phrase = quote
     ? {
         title: quote.text,
-        caption: en
-          ? `${quote.count} times across ${quote.sessions} threads.`
-          : `在 ${quote.sessions} 段对话里出现了 ${quote.count} 次。`,
+        caption: copy('phrases.quote', quote),
       }
     : scenes[0];
   return {
     ...base,
-    ...voice(s, en),
+    ...voice(s, en, presets),
     phrase,
     quote: !!quote,
     days: s.days,

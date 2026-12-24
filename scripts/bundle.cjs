@@ -37,6 +37,11 @@ for (const file of [
   'scripts/optics.cjs',
   ...['studio', 'passage', 'atlas', 'signal', 'yearbook'].map((name) => 'scripts/cosmos/' + name + '.js'),
   'scripts/bundle.cjs',
+  'scripts/editor.cjs',
+  'scripts/editor.html',
+  'scripts/editor-preview.cjs',
+  'src/report/presets.json',
+  'src/report/paper-frozen.json',
   'scripts/fonts.py',
   'scripts/prices.cjs',
   ...['src', 'tests'].flatMap((dir) =>

@@ -99,7 +99,7 @@ const scenes={{scenes}};
 pages.style.setProperty('--count',titles.length);
 board.style.setProperty('--cols',titles.length<=9?3:4);
 const paper=['#ede9df','#ffdfd6','#e4def5','#191923','#f0f3d6','#dee3fe','#ffdfd6','#e4def5','#ede9df','#f0f3d6','#e4def5','#191923','#ede9df','#e4def5','#ede9df','#f0f3d6'];
-function tint(){if({{space}}){document.body.style.background="#060a12";document.body.style.color="#eaf5ff";return}document.body.style.background=board.hidden?paper[scenes[selected]-1]:'#ebeae5';document.body.style.color=[4,12].includes(scenes[selected])&&board.hidden?'#fff7e6':'#161617'}
+function tint(){if({{space}}){document.body.style.background="#060a12";document.body.style.color="#eaf5ff";return}if({{proof}}){document.body.style.background="#e6e1d5";document.body.style.color="#181715";return}document.body.style.background=board.hidden?paper[scenes[selected]-1]:'#ebeae5';document.body.style.color=[4,12].includes(scenes[selected])&&board.hidden?'#fff7e6':'#161617'}
 titles.forEach((title,i)=>{
  const img=new Image(1080,1440);img.src=images[i];img.alt=title;img.hidden=true;deck.append(img);
  const button=document.createElement('button');button.setAttribute('aria-label',title);button.title=title;button.onclick=()=>show(i);pages.append(button);

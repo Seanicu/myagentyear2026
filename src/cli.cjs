@@ -14,7 +14,7 @@ const HELP = `Agent 年度报告 · 本机生成
   node src/cli.cjs export --sources codex --out laptop.aar
   node src/cli.cjs merge laptop.aar desktop.aar --tz Asia/Shanghai
   node src/cli.cjs render --input merged.aar
-  --lang zh|en  --year 2026  --tz Asia/Shanghai  --out 新目录  --theme cosmos|paper|mint  --details
+  --lang zh|en  --year 2026  --tz Asia/Shanghai  --out 新目录  --theme cosmos|paper|mint|proof  --details
   --source 工具=路径  可重复，指定工具的目录或文件
   --text off|local  --quotes  --name 昵称  --billing 账单.json  --share-paid
   --with-terms (export)
@@ -80,7 +80,7 @@ function options(argv, guided = false) {
   }
   check(['off', 'local'].includes(v.text ?? 'off') || (guided && v.text === 'ai'), '请选择有效的文字模式。');
   check(!v['allow-ai-summary'] || v.text === 'ai', '授权仅适用于 AI 解读。');
-  check(['cosmos', 'paper', 'mint'].includes(v.theme ?? 'cosmos'), '--theme 仅支持 cosmos、paper 和 mint。');
+  check(['cosmos', 'paper', 'mint', 'proof'].includes(v.theme ?? 'cosmos'), '--theme 仅支持 cosmos、paper、mint 和 proof。');
   const nickname = v.name ?? '';
   check(/^[\p{Script=Han}a-zA-Z0-9 ._-]{0,12}$/u.test(nickname), '昵称限 12 个汉字、英文字母或数字。');
   const inputs = {};

@@ -10,9 +10,11 @@ const { titles, scenes } = require('./deck.cjs');
 const assets = path.resolve(__dirname, '../../assets');
 const fontCache = new Map();
 function faces(svg) {
-  const names = svg.includes('xlink:href="optics:')
-    ? ['PosterLight', 'PosterGrotesk', 'PosterMono']
-    : ['PosterSC', 'PosterDisplay'];
+  const names = svg.includes('data-theme="proof"')
+    ? ['PosterSC', 'PosterDisplay', 'PosterLight', 'PosterGrotesk', 'PosterMono']
+    : svg.includes('xlink:href="optics:')
+      ? ['PosterLight', 'PosterGrotesk', 'PosterMono']
+      : ['PosterSC', 'PosterDisplay'];
   const buffers = names.map((name) => {
     if (!fontCache.has(name)) fontCache.set(name, fs.readFileSync(path.join(assets, name + '.ttf')));
     return fontCache.get(name);
@@ -109,9 +111,11 @@ function publish(share, s, opts, ids, buffers) {
   });
   fs.writeFileSync(path.join(share, 'posters.zip'), zipSync(files, { level: 0 }));
   const space = opts.theme === 'cosmos';
+  const proof = opts.theme === 'proof';
   const en = opts.lang === 'en';
   const fields = {
     space: String(space),
+    proof: String(proof),
     locale: en ? 'en' : 'zh-CN',
     title: require('./pages.cjs').reportTitle(en),
     overview: en ? 'Overview' : '总览',

@@ -1,0 +1,1442 @@
+{
+  "cover": {
+    "text": {
+      "title": [
+        "我的 Agent 年度报告",
+        "My Agent Year in Review"
+      ],
+      "mintFirst": [
+        "我的 Agent",
+        "My Agent"
+      ],
+      "mintLast": [
+        "年度报告",
+        "Year in Review"
+      ]
+    }
+  },
+  "days": {
+    "text": {
+      "summary": [
+        "你一共发了 {messages} 条消息，最长连着聊了 {longest} 天",
+        "{messages} message{plural}  /  Longest streak · {longest} day{days}"
+      ],
+      "youChattedWithYourAgent": [
+        "这一年，你和 Agent 聊了",
+        "You chatted with your Agent on"
+      ],
+      "dailyMessages": [
+        "每日消息数",
+        "Daily messages"
+      ],
+      "daysTied": [
+        " 天并列",
+        " days tied"
+      ],
+      "peak": [
+        "最忙的一天 ",
+        "Peak "
+      ],
+      "msgs": [
+        " 条消息",
+        " msgs"
+      ],
+      "fewerToMore": [
+        "由少到多",
+        "Fewer to more"
+      ],
+      "unit": [
+        "天",
+        "day{plural}"
+      ],
+      "mintPeak": [
+        "最忙 ",
+        "Peak "
+      ],
+      "mintMsgs": [
+        " 条",
+        " msgs"
+      ],
+      "mintSummary": [
+        "一共发了 {messages} 条消息，最长连聊 {longest} 天。",
+        "{messages} message{plural}  /  Longest streak · {longest} day{days}"
+      ]
+    }
+  },
+  "usage": {
+    "text": {
+      "tokensThisYear": [
+        "这一年的 Token 用量",
+        "Tokens this year"
+      ],
+      "channels": [
+        " 组渠道",
+        " channels"
+      ],
+      "usageUnavailable": [
+        "用量未记录",
+        "Usage unavailable"
+      ],
+      "estimatedAPICost": [
+        "折合 API 约 ",
+        "Estimated API cost "
+      ],
+      "confirmedPaid": [
+        "确认实付",
+        "Confirmed paid"
+      ],
+      "books": [
+        "{amount} 本《{book}》",
+        "{amount} × {book}"
+      ],
+      "approx": [
+        "约等于 {copies}",
+        "≈ {copies}"
+      ],
+      "tiny": [
+        "不到 0.01",
+        "< 0.01"
+      ]
+    }
+  },
+  "models": {
+    "text": {
+      "modelsThisMonth": [
+        "这个月用过的模型",
+        "Models this month"
+      ],
+      "yourFavoriteModelThisYear": [
+        "今年，你最爱的模型是：",
+        "Your favorite model this year"
+      ],
+      "yourMostUsedModelBy": [
+        "今年，用量最多的模型是：",
+        "Your most used model by tokens"
+      ],
+      "modelsThisYear": [
+        "这一年用过的模型",
+        "Models this year"
+      ],
+      "thisMonthSLeader": [
+        "这个月的主力",
+        "This month’s leader"
+      ],
+      "geminiFamily": [
+        "Gemini 系列",
+        "Gemini family"
+      ],
+      "other": [
+        "其他",
+        "Other"
+      ],
+      "yourMessages": [
+        "本人消息",
+        "your messages"
+      ],
+      "tokens": [
+        "Token 用量",
+        "tokens"
+      ],
+      "aTie": [
+        "并列第一",
+        "A tie"
+      ],
+      "modelMix": [
+        "模型构成",
+        "Model mix"
+      ],
+      "monthByMonth": [
+        "逐月看",
+        "Month by month"
+      ],
+      "unit": [
+        " 月 · ",
+        " / {year} · "
+      ]
+    }
+  },
+  "work": {
+    "tools": {
+      "shell": [
+        "执行命令",
+        "Shell"
+      ],
+      "edit": [
+        "编辑文件",
+        "Edit files"
+      ],
+      "read": [
+        "读取文件",
+        "Read files"
+      ],
+      "find": [
+        "查找文件与内容",
+        "Find in files"
+      ],
+      "web": [
+        "搜索与浏览网页",
+        "Browse the web"
+      ],
+      "delegate": [
+        "分派任务",
+        "Delegate"
+      ],
+      "script": [
+        "运行脚本",
+        "Run scripts"
+      ],
+      "wait": [
+        "等待与进程交互",
+        "Wait & interact"
+      ],
+      "coordinate": [
+        "协调与确认",
+        "Coordination"
+      ],
+      "browser": [
+        "操作浏览器",
+        "Browser interaction"
+      ],
+      "other": [
+        "其他调用",
+        "Other"
+      ]
+    },
+    "text": {
+      "thisYearYourAgentMade": [
+        "这一年，你的 Agent 动手进行了",
+        "This year, your Agent made"
+      ],
+      "recordedToolCallsIncludingRetries": [
+        "按记录到的工具调用计，含重试。",
+        "Recorded tool calls, including retries."
+      ],
+      "aLittleHelpFromSubagents": [
+        "子 Agent 也来帮忙了",
+        "A little help from subagents"
+      ],
+      "shareOfTokensWithKnown": [
+        "占已标明角色的用量",
+        "Share of tokens with known roles"
+      ],
+      "tokensWithARecordedRole": [
+        "已标明角色的 Token",
+        "Tokens with a recorded role"
+      ],
+      "subagentsUsed": [
+        "其中，子 Agent 用了",
+        "Subagents used"
+      ],
+      "calls": [
+        " 次工具调用",
+        " tool call{plural}"
+      ],
+      "times": [
+        " 次",
+        " call{plural}"
+      ]
+    }
+  },
+  "rhythm": {
+    "text": {
+      "daysTied": [
+        "多日并列",
+        "{length} days tied"
+      ],
+      "yourBusiestDayWithYour": [
+        "你最爱在哪天找 Agent？",
+        "Your busiest day with your Agent?"
+      ],
+      "aPeakHour": [
+        "高峰时段之一",
+        "A peak hour"
+      ],
+      "dailyPeakHour": [
+        "每日高峰时段",
+        "Daily peak hour"
+      ],
+      "yourBusiestDayWithYourAlt": [
+        "你最爱在哪天找 Agent ?",
+        "Your busiest day with your Agent?"
+      ],
+      "messagesSentByWeekday": [
+        "每日发送消息数",
+        "Messages sent by weekday"
+      ],
+      "aPeakHourAlt": [
+        "每日高峰时段之一 ",
+        "A peak hour "
+      ],
+      "dailyPeakHourAlt": [
+        "每日高峰时段 ",
+        "Daily peak hour "
+      ]
+    }
+  },
+  "typing": {
+    "bins": {
+      "0": [
+        "1–10",
+        "1–10"
+      ],
+      "1": [
+        "11–100",
+        "11–100"
+      ],
+      "2": [
+        "101–299",
+        "101–299"
+      ],
+      "3": [
+        "300+",
+        "300+"
+      ]
+    },
+    "text": {
+      "whatYouWroteToAI": [
+        "你发给 AI 的文字",
+        "What you wrote to AI"
+      ],
+      "characters": [
+        " 个字符",
+        " characters"
+      ],
+      "theLongestHadCharacters": [
+        "最长一条有 {max} 个字符。",
+        "The longest had {max} characters."
+      ],
+      "count": [
+        " 条",
+        " msg{plural}"
+      ]
+    }
+  },
+  "thread": {
+    "text": {
+      "yourLongestThreadByTime": [
+        "时间跨度最长的一场对话",
+        "Your longest thread by time span"
+      ],
+      "yourThreadWithTheMost": [
+        "你发消息最多的一场对话",
+        "Your thread with the most messages"
+      ],
+      "overTheCourseOf": [
+        "前后跨了",
+        "Over the course of"
+      ],
+      "days": [
+        "天",
+        "days"
+      ],
+      "messages": [
+        "条消息",
+        "messages"
+      ],
+      "messagesOnDifferentDays": [
+        "其中 {length} 天，你发来了 {messages} 条消息。",
+        "{messages} messages on {length} different days."
+      ],
+      "fromTheFirstMessageTo": [
+        "从第一条到最后一条，都在这一天。",
+        "From the first message to the last, all in one day."
+      ]
+    }
+  },
+  "uses": {
+    "tasks": {
+      "version": [
+        "提交与版本管理",
+        "Version control"
+      ],
+      "advice": [
+        "讨论方案与取舍",
+        "Planning & tradeoffs"
+      ],
+      "troubleshoot": [
+        "排查故障",
+        "Troubleshooting"
+      ],
+      "code": [
+        "写代码与排错",
+        "Coding & debugging"
+      ],
+      "design": [
+        "设计与排版",
+        "Visual design"
+      ],
+      "writing": [
+        "写作与润色",
+        "Writing & editing"
+      ],
+      "translate": [
+        "翻译",
+        "Translation"
+      ],
+      "research": [
+        "查资料与核对出处",
+        "Research"
+      ],
+      "data": [
+        "分析数据与作图",
+        "Data & charts"
+      ],
+      "ops": [
+        "部署与运维",
+        "Deployment"
+      ],
+      "learn": [
+        "学习与解释",
+        "Learning"
+      ],
+      "media": [
+        "生成图像与视频",
+        "Images & video"
+      ],
+      "organize": [
+        "安排日程与行程",
+        "Scheduling & travel"
+      ]
+    },
+    "text": {
+      "threads": [
+        " 个会话",
+        " threads"
+      ],
+      "thisYearYouFound": [
+        "这一年，你和 Agent 一起",
+        "This year, you found"
+      ],
+      "usesForAI": [
+        "做过 {n} 种事",
+        "{n} uses for AI"
+      ],
+      "mintThreads": [
+        " 段对话",
+        " threads"
+      ]
+    }
+  },
+  "direction": {
+    "labels": {
+      "plan": [
+        "先看方案",
+        "Plan first"
+      ],
+      "verify": [
+        "验证结果",
+        "Verify results"
+      ],
+      "source": [
+        "核对出处",
+        "Check sources"
+      ],
+      "compare": [
+        "比较选项",
+        "Compare options"
+      ],
+      "shorter": [
+        "精简回答",
+        "Keep it brief"
+      ],
+      "scope": [
+        "限定改动范围",
+        "Limit changes"
+      ],
+      "autonomy": [
+        "自主决定",
+        "Use your judgment"
+      ]
+    },
+    "reminders": {
+      "plan": [
+        "先讲讲你打算怎么做。",
+        "Let’s see the plan first."
+      ],
+      "verify": [
+        "做完了，记得再查一遍。",
+        "Check it one more time."
+      ],
+      "source": [
+        "把出处也一起带上。",
+        "Bring the sources, too."
+      ],
+      "compare": [
+        "有几种选择，就摆在一起看。",
+        "Show me the options."
+      ],
+      "shorter": [
+        "说到点上就好。",
+        "Keep it short."
+      ],
+      "scope": [
+        "说好改哪儿，就改哪儿。",
+        "Stick to the brief."
+      ],
+      "autonomy": [
+        "这回，交给你来定。",
+        "Your call this time."
+      ]
+    },
+    "text": {
+      "title": [
+        "和你搭档，Agent 要记住什么？",
+        "Working with you"
+      ],
+      "threads": [
+        " 个会话",
+        " threads"
+      ],
+      "aFewThings": [
+        "这几件事",
+        "A few things"
+      ],
+      "caption": [
+        "{reminder}这样的叮嘱，出现在 {sessions} 段对话里。",
+        "{label} came up in {sessions} threads."
+      ],
+      "tiedCaption": [
+        "这些要求，常常能见到。",
+        "A few recurring requests."
+      ],
+      "mintThreads": [
+        " 段对话",
+        " threads"
+      ]
+    }
+  },
+  "phrases": {
+    "prompts": {
+      "runnable": [
+        "给我生成完整可运行的代码",
+        "Give me complete runnable code"
+      ],
+      "replyZh": [
+        "用中文回答",
+        "Answer in Chinese"
+      ],
+      "reuse": [
+        "我说了要复用现有接口",
+        "Reuse the existing API"
+      ],
+      "todos": [
+        "别又给我生成一堆 TODO",
+        "No more TODOs"
+      ],
+      "dependency": [
+        "为什么又引入新依赖",
+        "Another new dependency?"
+      ],
+      "repeat": [
+        "这个错误你上次就犯过",
+        "You made that mistake before"
+      ],
+      "optimize": [
+        "别自作聪明优化",
+        "Stop optimizing on your own"
+      ],
+      "missingApi": [
+        "这个 API 根本不存在",
+        "That API doesn’t exist"
+      ],
+      "error": [
+        "还是报错",
+        "Still getting errors"
+      ],
+      "comments": [
+        "注释和代码对不上",
+        "Comments don’t match the code"
+      ],
+      "scopeOnly": [
+        "就改这里，别的别动",
+        "Only change this part"
+      ],
+      "noAny": [
+        "别用 any 啊大哥",
+        "Don’t use any as a type"
+      ],
+      "runFirst": [
+        "能先跑起来再说吗",
+        "Get it running first"
+      ],
+      "compile": [
+        "你这代码编译不过",
+        "This code won’t compile"
+      ],
+      "example": [
+        "照着给你的例子写",
+        "Follow my example"
+      ],
+      "naming": [
+        "别改我的命名规范",
+        "Keep the naming convention"
+      ],
+      "wrongFeature": [
+        "这不是我要的功能",
+        "Not the feature I asked for"
+      ],
+      "coreOnly": [
+        "只给核心逻辑就行",
+        "Just the core logic"
+      ],
+      "inventedLib": [
+        "别再 import 你编的库",
+        "Stop importing made-up libraries"
+      ],
+      "memory": [
+        "能不能有点记忆力",
+        "Did you forget again?"
+      ]
+    },
+    "actions": {
+      "分析": [
+        "分析",
+        "Analyze"
+      ],
+      "规划": [
+        "规划",
+        "Plan"
+      ],
+      "比较": [
+        "比较",
+        "Compare"
+      ],
+      "创作": [
+        "创作",
+        "Create"
+      ],
+      "修改": [
+        "修改",
+        "Revise"
+      ],
+      "检查": [
+        "检查",
+        "Check"
+      ],
+      "解释": [
+        "解释",
+        "Explain"
+      ],
+      "发布": [
+        "发布",
+        "Publish"
+      ]
+    },
+    "text": {
+      "yourProgrammingLanguage": [
+        "你的「编程语言」",
+        "Your programming language"
+      ],
+      "thankYou": [
+        "谢谢",
+        "Thank you"
+      ],
+      "youGaveThanksInMessages": [
+        "有 {thanks} 条消息在道谢。",
+        "You gave thanks in {thanks} messages."
+      ],
+      "yourConversationStyle": [
+        "你的对话节奏",
+        "Your conversation style"
+      ],
+      "messagesInThreads": [
+        "{sessions} 段对话 · {messages} 条消息",
+        "{messages} messages in {sessions} threads"
+      ],
+      "programmingLanguages": [
+        " 流行「编程语言」",
+        " programming languages"
+      ],
+      "yourFrequentCommands": [
+        "你的高频指令",
+        "Your frequent commands"
+      ],
+      "youVeMasteredOf": [
+        "你已熟练掌握 {hits} / {languages} 种",
+        "You’ve mastered {hits} of {languages}"
+      ],
+      "codeInPlainEnglish": [
+        "说人话，也能编程",
+        "Code in plain English"
+      ],
+      "unit": [
+        " 条",
+        ""
+      ],
+      "youAlsoGaveThanksIn": [
+        "还有 {thanks} 条消息，在向你的 Agent 道谢。",
+        "You also gave thanks in {thanks} messages."
+      ],
+      "msgs": [
+        " 条",
+        " msgs"
+      ],
+      "quote": [
+        "在 {sessions} 段对话里出现了 {count} 次。",
+        "{count} times across {sessions} threads."
+      ]
+    }
+  },
+  "courtesy": {
+    "text": {
+      "heading": [
+        "你的 Agent 有句话想说",
+        "A word from your Agent"
+      ],
+      "prefix": [
+        "今年，你有",
+        ""
+      ],
+      "moreThankYousLately": [
+        "后来，你更常说谢谢了",
+        "More thank-yous lately"
+      ],
+      "fewerThankYousLately": [
+        "后来，你少说了几声谢谢",
+        "Fewer thank-yous lately"
+      ],
+      "youGotMorePoliteOver": [
+        "越聊越熟，你倒是越聊越客气。",
+        "You got more polite over time."
+      ],
+      "youGotALittleLess": [
+        "聊着聊着，你说话随意了些。",
+        "You got a little less formal."
+      ],
+      "ofAnalyzedMessagesIncludedA": [
+        "可分析的 {n} 条消息里，{hits} 条用了礼貌用语。",
+        "{hits} of {n} analyzed messages included a polite expression."
+      ],
+      "yourAgentCollectedYourThank": [
+        "你的 Agent 攒了一整年的谢谢。",
+        "Your Agent collected your thank-yous."
+      ],
+      "afterAllTheseChatsYou": [
+        "都这么熟了，你还这么客气。",
+        "After all these chats, you’re still so polite."
+      ],
+      "youSaidThanksInOf": [
+        "你发来的 {n} 条可分析消息里，{thanks} 条在道谢。",
+        "You said thanks in {thanks} of {n} analyzed messages."
+      ],
+      "youReWelcome": [
+        "不客气。",
+        "You’re welcome."
+      ],
+      "youUsuallyGetStraightTo": [
+        "你和 Agent 一见面就聊正事。",
+        "You usually get straight to work."
+      ],
+      "yourAgentHeardEveryThank": [
+        "这些谢谢，你的 Agent 都收到了。",
+        "Your Agent heard every thank-you."
+      ],
+      "aLittlePleaseGoesA": [
+        "一声「请」，你的 Agent 就开工。",
+        "A little “please” goes a long way."
+      ],
+      "noApologiesNeededHere": [
+        "你还会跟 Agent 说抱歉。",
+        "No apologies needed here."
+      ],
+      "ofYourMessagesUsedPolite": [
+        "的消息用了礼貌用语。",
+        "of your messages used polite words this year."
+      ],
+      "ofYourMessagesIncludedA": [
+        "的消息里，带着礼貌用语。",
+        "of your messages included a polite expression."
+      ],
+      "thanksTrend": [
+        "道谢在消息中的占比，从 {first} 到 {last}。",
+        "Thank-yous in {first} of messages at first and {last} later."
+      ],
+      "politeTrend": [
+        "礼貌用语在消息中的占比，从 {first} 到 {last}。",
+        "Polite expressions in {first} of messages at first and {last} later."
+      ],
+      "fewThanks": [
+        "翻了 {n} 条消息，其中 {thanks} 条在道谢。",
+        "You thanked your Agent in {thanks} of {n} analyzed messages."
+      ],
+      "noThanks": [
+        "翻了 {n} 条消息，没找到一句谢谢。",
+        "No thank-yous detected in {n} analyzed messages."
+      ],
+      "please": [
+        "{n} 条消息里，你有 {messages} 次客气地提了请求。",
+        "{messages} polite requests across {n} messages."
+      ],
+      "thanks": [
+        "{n} 条消息里，你有 {messages} 次道了谢。",
+        "{messages} thank-yous across {n} messages."
+      ],
+      "sorry": [
+        "{n} 条消息里，你有 {messages} 次说了抱歉。",
+        "{messages} apologies across {n} messages."
+      ]
+    }
+  },
+  "style": {
+    "poles": {
+      "return": [
+        [
+          "只聊一天",
+          "跨天接着聊"
+        ],
+        [
+          "Fresh starts",
+          "Back to old threads"
+        ]
+      ],
+      "short": [
+        [
+          "慢慢说",
+          "短句派"
+        ],
+        [
+          "Long messages",
+          "Short notes"
+        ]
+      ],
+      "night": [
+        [
+          "白天见",
+          "夜里聊"
+        ],
+        [
+          "Daytime",
+          "After dark"
+        ]
+      ],
+      "loyal": [
+        [
+          "轮流上场",
+          "主力常驻"
+        ],
+        [
+          "Mix it up",
+          "One favorite"
+        ]
+      ]
+    },
+    "text": {
+      "whichSideAreYouOn": [
+        "你是哪一派？",
+        "Which side are you on?"
+      ],
+      "aCloseSplit": [
+        "不偏不倚",
+        "A close split"
+      ],
+      "caption": [
+        "短句最多 20 个字符，夜间为 20 点至次日 6 点。",
+        "Short ≤ 20 characters. Night runs from 8 pm to 6 am."
+      ]
+    }
+  },
+  "impression": {
+    "impressions": {
+      "scope": [
+        "你会交代哪里要留原样",
+        "You point out what should stay"
+      ],
+      "plan": [
+        "你喜欢先看看路怎么走",
+        "You want a plan before starting"
+      ],
+      "verify": [
+        "听到「搞定了」，你还要看结果",
+        "You like to see it work"
+      ],
+      "source": [
+        "你总要追问一句，出处呢",
+        "Ever follow a link to page one?"
+      ],
+      "shorter": [
+        "写了一段，你只想留一句",
+        "You turn a page into a line."
+      ],
+      "more": [
+        "回答的最后一句，是你的下一问",
+        "Each answer sparks another question"
+      ],
+      "finish": [
+        "你的最后一版还有下一版",
+        "Your final drafts have sequels"
+      ],
+      "compare": [
+        "你喜欢把选择摆在一起看",
+        "You like options side by side"
+      ],
+      "retry": [
+        "你愿意再换个办法试试",
+        "You give it another go"
+      ],
+      "chinese": [
+        "你还是用中文聊得顺",
+        "You prefer Chinese"
+      ],
+      "bedtime": [
+        "你有时也会来道声晚安",
+        "Sometimes you say goodnight"
+      ],
+      "design": [
+        "你常琢磨一张图该怎么摆",
+        "You care about what goes where"
+      ],
+      "research": [
+        "你经常一路追到原文",
+        "You keep coming back to sources"
+      ],
+      "writing": [
+        "你常为一句话换好几种说法",
+        "You keep refining the wording"
+      ],
+      "code": [
+        "代码是你的老话题",
+        "You keep coming back to code"
+      ],
+      "revisit": [
+        "隔天回来，你还记得上回",
+        "You pick up where you left off"
+      ],
+      "night": [
+        "夜深了，你还带着问题来",
+        "You drop by long after dark"
+      ],
+      "start": [
+        "你和 Agent 的故事从这里开始",
+        "Your story starts here"
+      ]
+    },
+    "scenes": {
+      "code>learn": [
+        "代码要写，来龙去脉也要讲",
+        "You ask for code and the why"
+      ],
+      "learn>code": [
+        "问清了怎么做，再动手写",
+        "First the how, then the code"
+      ],
+      "learn>advice": [
+        "问完怎么做，又问值不值得",
+        "You ask how, then weigh options"
+      ],
+      "verify>learn": [
+        "查完结果，还得讲清楚",
+        "You want the check explained"
+      ],
+      "design>learn": [
+        "聊完设计，你还想听个明白",
+        "You ask about design decisions"
+      ],
+      "advice>learn": [
+        "说完建议，还得讲清缘由",
+        "You like the why behind advice"
+      ],
+      "design>shorter": [
+        "聊完排版，你又替文字瘦身",
+        "You trim the text after the layout"
+      ],
+      "plan>verify": [
+        "你问过方案，还要看结果",
+        "You ask for plans, then for proof"
+      ],
+      "writing>shorter": [
+        "写长了，你又要删两句",
+        "You trim the longer drafts"
+      ],
+      "compare>plan": [
+        "比过几条路，你才问怎么走",
+        "You compare routes, then ask how"
+      ],
+      "research>source": [
+        "查完资料，你还要看原文",
+        "You ask to see the sources too"
+      ],
+      "code>verify": [
+        "写完代码，你还要看它跑",
+        "You want to see the code run"
+      ],
+      "design>compare": [
+        "画完一版，你还想比一比",
+        "You like designs side by side"
+      ],
+      "learn>source": [
+        "听完解释，你还会问出处",
+        "An explanation, then a source"
+      ]
+    },
+    "keywords": {
+      "python": [
+        "Python",
+        "Python"
+      ],
+      "swift": [
+        "Swift",
+        "Swift"
+      ],
+      "rust": [
+        "Rust",
+        "Rust"
+      ],
+      "js": [
+        "JavaScript",
+        "JavaScript"
+      ],
+      "ts": [
+        "TypeScript",
+        "TypeScript"
+      ],
+      "web": [
+        "前端",
+        "Frontend"
+      ],
+      "backend": [
+        "后端",
+        "Backend"
+      ],
+      "algorithm": [
+        "算法",
+        "Algorithms"
+      ],
+      "prototype": [
+        "原型",
+        "Prototypes"
+      ],
+      "api": [
+        "接口",
+        "APIs"
+      ],
+      "audio": [
+        "音频",
+        "Audio"
+      ],
+      "video": [
+        "视频",
+        "Video"
+      ],
+      "game": [
+        "游戏",
+        "Games"
+      ],
+      "music": [
+        "音乐",
+        "Music"
+      ],
+      "photo": [
+        "摄影",
+        "Photography"
+      ],
+      "story": [
+        "故事",
+        "Stories"
+      ],
+      "teach": [
+        "教学",
+        "Teaching"
+      ],
+      "travel": [
+        "旅行",
+        "Travel"
+      ],
+      "report": [
+        "报告",
+        "Reports"
+      ],
+      "slide": [
+        "演示",
+        "Slides"
+      ],
+      "summary": [
+        "总结",
+        "Summaries"
+      ],
+      "code": [
+        "代码",
+        "Code"
+      ],
+      "debug": [
+        "排错",
+        "Debugging"
+      ],
+      "db": [
+        "数据库",
+        "Databases"
+      ],
+      "test": [
+        "测试",
+        "Testing"
+      ],
+      "design": [
+        "设计",
+        "Design"
+      ],
+      "ui": [
+        "界面",
+        "Interfaces"
+      ],
+      "color": [
+        "配色",
+        "Color"
+      ],
+      "type": [
+        "排版",
+        "Typography"
+      ],
+      "image": [
+        "图像",
+        "Images"
+      ],
+      "motion": [
+        "动画",
+        "Animation"
+      ],
+      "copy": [
+        "文案",
+        "Writing"
+      ],
+      "translate": [
+        "翻译",
+        "Translation"
+      ],
+      "research": [
+        "研究",
+        "Research"
+      ],
+      "cite": [
+        "出处",
+        "Sources"
+      ],
+      "chart": [
+        "图表",
+        "Charts"
+      ],
+      "data": [
+        "数据",
+        "Data"
+      ],
+      "ops": [
+        "部署",
+        "Deployment"
+      ],
+      "auto": [
+        "自动化",
+        "Automation"
+      ],
+      "model": [
+        "模型",
+        "Models"
+      ],
+      "why": [
+        "原理",
+        "How it works"
+      ],
+      "plan": [
+        "方案",
+        "Planning"
+      ],
+      "check": [
+        "验证",
+        "Verification"
+      ],
+      "edit": [
+        "修改",
+        "Revision"
+      ],
+      "compare": [
+        "比较",
+        "Comparison"
+      ],
+      "analyze": [
+        "分析",
+        "Analysis"
+      ]
+    },
+    "text": {
+      "yourYearInWords": [
+        "这一年的关键词",
+        "Your year in words"
+      ],
+      "throughYourAgentSEyes": [
+        "你的 Agent 眼中的你",
+        "Through your Agent’s eyes"
+      ],
+      "whatYouWorkedOn": [
+        "你和 Agent 一起做过的事",
+        "What you worked on"
+      ],
+      "inYourMessages": [
+        "在你发来的消息里",
+        "In your messages"
+      ],
+      "together": [
+        "你常和 Agent 一起做的事 · ",
+        "Together · "
+      ],
+      "yourKeywords": [
+        "年度关键词  TOP {n}",
+        "Your keywords  TOP {n}"
+      ],
+      "yourProjects": [
+        "常一起做的事",
+        "Your projects"
+      ],
+      "yourFirstChat": [
+        "初次见面",
+        "Your first chat"
+      ],
+      "firstMessage": [
+        "第一次发来消息",
+        "First message"
+      ]
+    }
+  },
+  "letter": {
+    "letters": {
+      "scope": [
+        [
+          "有些地方，",
+          "原样留着，",
+          "就是改对了。"
+        ],
+        [
+          "One more little tweak?",
+          "Hands off the keyboard.",
+          "Stick to the brief."
+        ]
+      ],
+      "plan": [
+        [
+          "先说打算怎么做。",
+          "键盘往远处推一推，",
+          "别一不小心就写完了。"
+        ],
+        [
+          "Show the plan first.",
+          "Keep your hands off the keys."
+        ]
+      ],
+      "verify": [
+        [
+          "先跑一遍。",
+          "那句「搞定了」，",
+          "等结果出来再发。"
+        ],
+        [
+          "Run it first.",
+          "Then you can say it’s done."
+        ]
+      ],
+      "source": [
+        [
+          "把原文也捎上。",
+          "有时最要紧的那句，",
+          "就在链接那头。"
+        ],
+        [
+          "Bring the source along.",
+          "The best bit may be in there."
+        ]
+      ],
+      "shorter": [
+        [
+          "长话短说。",
+          "这封信就到这。"
+        ],
+        [
+          "Keep it short.",
+          "That’s the whole note."
+        ]
+      ],
+      "more": [
+        [
+          "讲完了别急着走。",
+          "把椅子拉回来，",
+          "还有下文呢。"
+        ],
+        [
+          "Pull up a chair.",
+          "There’s a follow-up coming."
+        ]
+      ],
+      "finish": [
+        [
+          "改完最后一处，",
+          "先别合上电脑。",
+          "下一处就快到了。"
+        ],
+        [
+          "One last edit?",
+          "Keep the laptop open.",
+          "Another edit is on its way."
+        ]
+      ],
+      "compare": [
+        [
+          "带两个方案来。",
+          "让它们坐一排，",
+          "差别就好说了。"
+        ],
+        [
+          "Bring two options.",
+          "Sit them side by side."
+        ]
+      ],
+      "retry": [
+        [
+          "再试一次的时候，",
+          "记得换条路走。"
+        ],
+        [
+          "When you try again,",
+          "take a different route."
+        ]
+      ],
+      "chinese": [
+        [
+          "交接就用中文吧。",
+          "这句也省得翻译了。"
+        ],
+        [
+          "Start in Chinese.",
+          "Even this note could use it."
+        ]
+      ],
+      "bedtime": [
+        [
+          "道过晚安，",
+          "替明天留个开头。"
+        ],
+        [
+          "After goodnight,",
+          "leave a note for tomorrow."
+        ]
+      ],
+      "revisit": [
+        [
+          "记得夹张书签。",
+          "过些天翻到这一页，",
+          "还得接着往下聊。"
+        ],
+        [
+          "Leave a bookmark.",
+          "We’ll need this page again."
+        ]
+      ],
+      "night": [
+        [
+          "夜里碰见的时候，",
+          "先别急着说晚安。"
+        ],
+        [
+          "After dark,",
+          "save goodnight for later."
+        ]
+      ],
+      "start": [
+        [
+          "座位给你留好了。",
+          "下一句，换你来接。"
+        ],
+        [
+          "Your seat is ready.",
+          "The next line is yours."
+        ]
+      ]
+    },
+    "evidence": {
+      "scope": [
+        "特意说了哪些地方能动",
+        "Limit changes"
+      ],
+      "plan": [
+        "先问了方案",
+        "Plan first"
+      ],
+      "verify": [
+        "要求核实结果",
+        "Run the tests"
+      ],
+      "source": [
+        "追问出处",
+        "Source, please"
+      ],
+      "shorter": [
+        "希望回答再短一点",
+        "Make it shorter"
+      ],
+      "more": [
+        "接着往下问",
+        "Keep going"
+      ],
+      "compare": [
+        "要把不同选项放在一起看",
+        "Side by side"
+      ],
+      "retry": [
+        "提出再试一次",
+        "Try again"
+      ],
+      "chinese": [
+        "特意要求用中文回答",
+        "In Chinese, please"
+      ],
+      "bedtime": [
+        "提到准备休息",
+        "Off to bed"
+      ]
+    },
+    "text": {
+      "toTheNextAgent": [
+        "写给下一任 Agent",
+        "To the next Agent"
+      ],
+      "thePreviousAgent": [
+        "上一任 Agent",
+        "The previous Agent"
+      ],
+      "finish": [
+        "提了 {finish} 次收尾，{returns} 次在半小时内有了下文。",
+        "Back within 30 minutes after {returns} of {finish} final edits."
+      ],
+      "scope": [
+        "有 {sessions} 段对话，{habit}。",
+        "“{habit}” came up in {sessions} threads."
+      ],
+      "habit": [
+        "在 {sessions} 段对话里，对方都{habit}。",
+        "“{habit}” came up in {sessions} threads."
+      ],
+      "revisit": [
+        "隔天接着聊，这样的事发生了 {revisits} 次。",
+        "They returned to old threads {revisits} times."
+      ],
+      "night": [
+        "夜里 11 点到清晨 5 点，收到了 {late} 条消息。",
+        "{late} messages between 11 pm and 5 am."
+      ],
+      "start": [
+        "今年收到了 {users} 条消息。",
+        "{users} messages so far."
+      ]
+    }
+  },
+  "closing": {
+    "text": {
+      "opening": [
+        "明年，接着聊",
+        "See you next year"
+      ],
+      "lastLine": [
+        "下个想法见",
+        "Until the next idea"
+      ],
+      "firstWords": [
+        "{date}，你发来的第一句话是",
+        "First words on {date}"
+      ]
+    }
+  }
+}

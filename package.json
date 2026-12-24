@@ -14,10 +14,14 @@
     "start": "node agent.cjs",
     "demo": "node src/cli.cjs demo",
     "test": "node --test tests/*.test.cjs",
-    "bundle": "node scripts/bundle.cjs"
+    "bundle": "node scripts/bundle.cjs",
+    "editor": "node scripts/editor.cjs"
   },
   "files": [
     "src",
+    "scripts/editor.cjs",
+    "scripts/editor-preview.cjs",
+    "scripts/editor.html",
     "assets",
     "SKILL.md",
     "README.md",

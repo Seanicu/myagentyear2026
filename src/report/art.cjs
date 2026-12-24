@@ -2,6 +2,7 @@
 const { escapeHtml } = require('../core.cjs');
 function artwork(d, selection) {
   if (d.theme === 'cosmos') return require('./pages.cjs').cosmos(d, selection);
+  if (d.theme === 'proof') return require('./proof.cjs').proof(d, selection);
   const en = d.en;
   const { entries, titles: labels } = require('./deck.cjs');
   const pages = entries(d, selection),
@@ -88,6 +89,7 @@ function artwork(d, selection) {
   const fit = (str, size, width) => Math.min(size, width / units(str));
   const centered = (y, str, size, c = ink, w = 948) => small(540, y, str, fit(str, size, w), c, 'middle');
   const { middle, imprint } = require('./pages.cjs');
+  const tCopy = require('./presets.cjs').translator(d);
   let page = 0;
   const cards = [],
     titles = [];
@@ -98,7 +100,7 @@ function artwork(d, selection) {
       `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">` +
       box(0, 0, 1080, 1440, bg) +
       art +
-      imprint(page, count, en, fg, bottom, false, d.theme === 'paper') +
+      imprint(page, count, en, fg, bottom, false, d.theme === 'paper', d.presets) +
       '</svg>'
     );
   }
@@ -110,8 +112,8 @@ function artwork(d, selection) {
         ink,
         en ? 'Opening' : '序章',
         (en
-          ? num(52, 344, 'My Agent', 122, ink, 'start', -0.052)
-          : h(57, 344, '我的 Agent', 119, ink, 'start', 0.024)) +
+          ? num(52, 344, conf ? tCopy('cover.mintFirst') : 'My Agent', 122, ink, 'start', -0.052)
+          : h(57, 344, conf ? tCopy('cover.mintFirst') : '我的 Agent', 119, ink, 'start', 0.024)) +
           at(
             864,
             278,
@@ -120,7 +122,7 @@ function artwork(d, selection) {
               num(-6, 32, d.year, 68, ink, 'middle', -0.009) +
               star(130, -52, 37, blue),
           ) +
-          h(60, 614, en ? 'Year in Review' : '年度报告', en ? 126 : 241, ink, 'start', 0.011) +
+          h(60, 614, conf ? tCopy('cover.mintLast') : en ? 'Year in Review' : '年度报告', en ? 126 : 241, ink, 'start', 0.011) +
           at(
             530,
             1000,

@@ -9,21 +9,23 @@ const { summarize } = require('../src/metrics.cjs');
 const { story } = require('../src/report/story.cjs');
 const { artwork } = require('../src/report/art.cjs');
 
-const opts = options(['demo', '--year', '2026', '--tz', 'Asia/Shanghai']);
+const theme = process.env.PREVIEW_THEME || 'cosmos';
+const opts = options(['demo', '--year', '2026', '--tz', 'Asia/Shanghai', '--theme', theme]);
 const d = story(summarize(merge([demo(opts)]), opts), opts);
 const { cards, titles } = artwork(d);
-const fonts = ['PosterLight', 'PosterGrotesk', 'PosterMono'];
+const fonts = ['PosterSC', 'PosterDisplay', 'PosterLight', 'PosterGrotesk', 'PosterMono'];
 const files = new Map(fonts.map((name) => ['/' + name + '.ttf', 'font/ttf']));
 const posters = cards
   .map((card, i) => {
     const n = i + 1;
-    const scene=card.match(/optics:(\d+)/)[1];
-    files.set('/optics/' + scene + '.jpg', 'image/jpeg');
-    // Each SVG has its own gradient definitions in the single scrolling document.
+    const match = card.match(/optics:(\d+)/);
+    const scene = match && match[1];
+    if (scene) files.set('/optics/' + scene + '.jpg', 'image/jpeg');
+    // Each SVG has its own gradient/pattern definitions in the single scrolling document.
     const svg = card
       .replace(/id="/g, 'id="p' + n + '-')
       .replaceAll('url(#', 'url(#p' + n + '-')
-      .replace('optics:' + scene, '/optics/' + scene + '.jpg');
+      .replace(scene ? 'optics:' + scene : '', scene ? '/optics/' + scene + '.jpg' : '');
     return `<section id="poster-${n}" aria-label="${n} / ${cards.length} · ${titles[i]}">${svg}</section>`;
   })
   .join('');
@@ -32,7 +34,7 @@ const page = `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <title>我的 Agent 年度报告 · 海报预览（虚构数据）</title>
 <style>
 ${fonts.map((name) => '@font-face{font-family:' + name + ';src:url(/' + name + '.ttf)}').join('')}
-*{box-sizing:border-box}html{background:#11151e;color:#e7ecfa;scroll-snap-type:y proximity}
+*{box-sizing:border-box}html{background:${theme === 'proof' ? '#e6e1d5' : '#11151e'};color:${theme === 'proof' ? '#181715' : '#e7ecfa'};scroll-snap-type:y proximity}
 body{margin:0}section{min-height:100svh;scroll-snap-align:center;display:grid;place-items:center;padding:12px 0}
 svg{width:min(calc((100svh - 24px)*.75),calc(100vw - 116px),1080px);height:auto;display:block;box-shadow:0 8px 38px #03040885}
 nav{position:fixed;right:12px;top:50%;transform:translateY(-50%);display:grid;gap:2px}

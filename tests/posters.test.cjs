@@ -163,7 +163,7 @@ test('Cosmos keeps each optical scene paired with its data, including shorter an
 test('all poster themes use a personal running title and repository footer', () => {
   const opts = options(['demo', '--year', '2026', '--tz', 'Asia/Shanghai']);
   const d = story(summarize(merge([require('../src/demo.cjs').demo(opts)]), opts), opts);
-  for (const theme of ['cosmos', 'paper', 'mint']) {
+  for (const theme of ['cosmos', 'paper', 'mint', 'proof']) {
     for (const onlyUsage of [false, true]) {
       const { cards } = artwork({
         ...d,
@@ -175,7 +175,7 @@ test('all poster themes use a personal running title and repository footer', () 
         assert.equal(card.includes('y="77" text-anchor="middle"'), index > 0 && index < cards.length - 1);
         assert.equal(
           card.includes('我的 Agent 年度报告'),
-          (index > 0 && index < cards.length - 1) || (theme === 'cosmos' && index === 0),
+          (index > 0 && index < cards.length - 1) || ((theme === 'cosmos' || theme === 'proof') && index === 0),
         );
         assert.ok(card.includes('>myagentyear2026</text>'));
         assert.equal(card.includes('>' + (index + 1) + ' / ' + cards.length + '</text>'), index !== 0 && (theme === 'paper' || index < cards.length - 1));
@@ -344,7 +344,7 @@ test('all themes bind artwork and numbers to the same ordered plan', () => {
   for (const lang of ['zh', 'en']) {
     const opts = options(['demo', '--year', '2026', '--lang', lang, '--tz', 'Asia/Shanghai']);
     const data = merge([require('../src/demo.cjs').demo(opts)]);
-    for (const theme of ['cosmos', 'paper', 'mint']) {
+    for (const theme of ['cosmos', 'paper', 'mint', 'proof']) {
       const config = { ...opts, theme };
       const s = summarize(data, config);
       const d = story(s, config);
@@ -572,7 +572,7 @@ test('shared posters omit methodology and coverage footnotes for every theme and
   for (const lang of ['zh', 'en']) {
     const opts = options(['demo', '--lang', lang]);
     const d = story(summarize(merge([require('../src/demo.cjs').demo(opts)]), opts), opts);
-    for (const theme of ['cosmos', 'mint', 'paper']) {
+    for (const theme of ['cosmos', 'mint', 'paper', 'proof']) {
       for (const ai of [false, true]) {
         const view = { ...d, theme, ai, why: 'PRIVATE_REASON', billing: { ...d.billing, coverage: '83.9%' } };
         const svg = artwork(view).cards.join('');
@@ -597,7 +597,7 @@ test('an unlabeled second device leaves annual rates and identified leaders inta
   const file = path.join(temp(t), 'unlabeled.aar');
   fs.writeFileSync(file, pack(segment(remote)));
   const data = merge([segment(local), ...unpack(file)]);
-  for (const theme of ['cosmos', 'mint']) for (const lang of ['zh', 'en']) {
+  for (const theme of ['cosmos', 'mint', 'proof']) for (const lang of ['zh', 'en']) {
     const config = { ...opts, theme, lang };
     const s = summarize(data, config);
     const page = (id) => s.posterPlan.find((p) => p.id === id);
@@ -616,4 +616,40 @@ test('an unlabeled second device leaves annual rates and identified leaders inta
   const paper = summarize(data, { ...opts, theme: 'paper' });
   assert.equal(paper.yearbook.models.annual.status, 'uncertain');
   assert.ok(!paper.posterPlan.some((p) => p.id === 'courtesy'));
+});
+
+test('proof theme renders pure 2D SVG posters for full, sparse, single-day and Resvg fallback decks', async (t) => {
+  const out = path.join(temp(t), 'proof-demo');
+  const opts = options(['demo', '--theme', 'proof', '--out', out, '--tz', 'Asia/Shanghai']);
+  const result = verify(await generate(opts));
+  assert.equal(result.posters, 16);
+  const galleryHtml = fs.readFileSync(result.gallery, 'utf8');
+  assert.match(galleryHtml, /if\(true\)\{document\.body\.style\.background="#e6e1d5"/);
+
+  // Verify pure-2D SVG invariants and Resvg WASM rasterization on a sparse/single-day/subagent fixture
+  const utc = options(['demo', '--year', '2026', '--tz', 'UTC', '--theme', 'proof']);
+  const at = Date.UTC(2026, 2, 15);
+  const c = collector('codex', utc);
+  c.usage({ at, sid: 's', key: 'u1', model: 'gpt-5.4', tokens: 111, role: 'subagent' });
+  const s = summarize(merge([{ stats: { codex: c.stats }, events: c.events }]), utc);
+  const d = story(s, utc);
+  const { cards } = artwork(d);
+  assert.equal(cards.length, 5);
+  for (const svg of cards) {
+    assert.ok(svg.includes('data-theme="proof"'));
+    assert.doesNotMatch(svg, /optics:|NaN|undefined|Infinity/);
+  }
+  assert.match(cards[2], /03 月.*Token 用量.*GPT-5\.4.*100%/s);
+  assert.match(cards[3], /子 Agent.*100%/s);
+
+  const prevRenderer = process.env.AAR_RENDERER;
+  process.env.AAR_RENDERER = 'svg';
+  try {
+    const wasmOut = path.join(temp(t), 'proof-wasm');
+    const wasm = verify(await generate(options(['demo', '--theme', 'proof', '--lang', 'en', '--out', wasmOut])));
+    assert.equal(wasm.posters, 16);
+  } finally {
+    if (prevRenderer === undefined) delete process.env.AAR_RENDERER;
+    else process.env.AAR_RENDERER = prevRenderer;
+  }
 });

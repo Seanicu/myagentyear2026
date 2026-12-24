@@ -1,3 +1,4 @@
+const { translator } = require('./presets.cjs');
 const { pad, escapeHtml: esc } = require('../core.cjs');
 const { sky, stroke, glow, heat, repeat: R } = require('./light.cjs');
 const { months } = require('../en.cjs');
@@ -58,6 +59,7 @@ function daysEnd(days) {
   return Array.from(String(days)).reduce((x, c) => x + scale.number * widths[c] - 4, 96);
 }
 function calendar(d, p, item) {
+  const copy = translator(d);
   const peaks = item.peaks,
     peak = peaks[0];
   const gold = p.space ? '#ffce92' : p.fg;
@@ -87,33 +89,32 @@ function calendar(d, p, item) {
   }
   return (
     art +
-    label(80, 1194, en ? 'Daily messages' : '每日消息数', 29, 221, p.muted) +
+    label(80, 1194, copy('days.dailyMessages'), 29, 221, p.muted) +
     R(6, (i) => dot((p.space ? 267 : 330) + i * 35, 1184, i ? 10 : 6, colors[i])) +
     (peak
       ? label(
           1000,
           1194,
           (peaks.length > 1
-            ? peaks.length + (en ? ' days tied' : ' 天并列')
-            : (en ? 'Peak ' : p.space ? '最忙的一天 ' : '最忙 ') + peak.day.slice(5).replace('-', '.')) +
+            ? peaks.length + copy('days.daysTied')
+            : (copy(p.space ? 'days.peak' : 'days.mintPeak')) + peak.day.slice(5).replace('-', '.')) +
             '  ·  ' +
             fmt(peak.count) +
-            (en ? ' msgs' : p.space ? ' 条消息' : ' 条'),
+            (copy(p.space ? 'days.msgs' : 'days.mintMsgs')),
           32,
           p.space ? 518 : 447,
           gold,
           'end',
           'mono',
         )
-      : label(1000, 1194, en ? 'Fewer to more' : '由少到多', 29, 360, p.muted, 'end')) +
+      : label(1000, 1194, copy('days.fewerToMore'), 29, 360, p.muted, 'end')) +
     label(
       80,
       1280,
-      en
-        ? `${d.messages} message${d.total === 1 ? '' : 's'}  /  Longest streak · ${d.longest} day${d.longest === 1 ? '' : 's'}`
-        : p.space
-          ? `你一共发了 ${d.messages} 条消息，最长连着聊了 ${d.longest} 天`
-          : `一共发了 ${d.messages} 条消息，最长连聊 ${d.longest} 天。`,
+      copy(p.space ? 'days.summary' : 'days.mintSummary', {
+        messages: d.messages, longest: d.longest,
+        plural: d.total === 1 ? '' : 's', days: d.longest === 1 ? '' : 's',
+      }),
       p.space ? scale.body : 39,
       926,
       p.fg,
@@ -189,7 +190,7 @@ const scale = Object.freeze({
 function middle(d, i, p, item) {
   const { en } = d,
     { fg, muted, accent, track, space } = p;
-  const say = (zh, eng) => (en ? eng : zh);
+  const tCopy = translator(d);
   const label = (...args) => type(p, ...args);
   const left = (y, str, size = 50, color = fg, width = 916) => label(scale.x, y, str, size, width, color);
   const heading = (str, width = scale.width) =>
@@ -208,32 +209,32 @@ function middle(d, i, p, item) {
   switch (i) {
     case 2:
       return (
-        head(say('这一年，你和 Agent 聊了', 'You chatted with your Agent on')) +
+        head(tCopy('days.youChattedWithYourAgent')) +
         (space
           ? label(scale.x, scale.heroY, d.days, scale.number, 404, 'url(#aurora)', 'start', 'body', -4) +
             label(
               daysEnd(d.days),
               scale.heroY,
-              say('天', d.days === 1 ? 'day' : 'days'),
+              tCopy('days.unit', { plural: d.days === 1 ? '' : 's' }),
               en ? 47 : 72,
               150,
               fg,
             )
-          : left(415, d.days + say(' 天', d.days === 1 ? ' day' : ' days'), 188, fg)) +
+          : left(415, d.days + ' ' + tCopy('days.unit', { plural: d.days === 1 ? '' : 's' }), 188, fg)) +
         calendar(d, p, item)
       );
     case 3: {
       const b = d.billing;
-      const price = say('折合 API 约 ', 'Estimated API cost ') + b.money;
-      const title = b.audit ? 'CC Switch' : say('这一年的 Token 用量', 'Tokens this year');
+      const price = tCopy('usage.estimatedAPICost') + b.money;
+      const title = b.audit ? 'CC Switch' : tCopy('usage.tokensThisYear');
       const total = b.tokens ||
-        (b.audit ? b.audit + say(' 组渠道', ' channels') : say('用量未记录', 'Usage unavailable'));
+        (b.audit ? b.audit + tCopy('usage.channels') : tCopy('usage.usageUnavailable'));
       return (
         (space ? heading(title) : mid(222, title, 51)) +
         (space ? highlight(total, scale.width, scale.number) : mid(414, total, 148, fg)) +
         (b.books ? mid(1026, b.books, space ? 52 : 60, accent) : '') +
         (b.money ? mid(1142, price, space ? scale.body : 49) : '') +
-        (b.paid ? mid(1291, say('确认实付', 'Confirmed paid') + '   ' + b.paid, 43) : '')
+        (b.paid ? mid(1291, tCopy('usage.confirmedPaid') + '   ' + b.paid, 43) : '')
       );
     }
     default:
@@ -246,14 +247,14 @@ function middle(d, i, p, item) {
       const days = peaks(d.weekdays),
         hours = peaks(d.hourly);
       const top =
-        days.length > 3 ? say('多日并列', days.length + ' days tied') : days.map((n) => week[n]).join(' / ');
+        days.length > 3 ? tCopy('rhythm.daysTied', { length: days.length }) : days.map((n) => week[n]).join(' / ');
       const hour = pad(hours[0]) + ':00–' + pad((hours[0] + 1) % 24) + ':00';
       if (space) {
         const peak =
-          hours.length > 1 ? say('高峰时段之一', 'A peak hour') : say('每日高峰时段', 'Daily peak hour');
+          hours.length > 1 ? tCopy('rhythm.aPeakHour') : tCopy('rhythm.dailyPeakHour');
         const ticks = Array.from({ length: 24 }, (_, k) => (k % 4 === 0 ? pad(k) : ''));
         return (
-          heading(say('你最爱在哪天找 Agent？', 'Your busiest day with your Agent?')) +
+          heading(tCopy('rhythm.yourBusiestDayWithYour')) +
           highlight(top) +
           bars(d.weekdays, week, 632, 201, p) +
           left(857, peak, scale.body, fg, 425) +
@@ -262,15 +263,15 @@ function middle(d, i, p, item) {
         );
       }
       return (
-        head(say('你最爱在哪天找 Agent ?', 'Your busiest day with your Agent?')) +
+        head(tCopy('rhythm.yourBusiestDayWithYourAlt')) +
         hero(top, 127) +
-        left(561, say('每日发送消息数', 'Messages sent by weekday'), 42) +
+        left(561, tCopy('rhythm.messagesSentByWeekday'), 42) +
         bars(d.weekdays, week, 813, 170, p) +
         left(
           965,
           (hours.length > 1
-            ? say('每日高峰时段之一 ', 'A peak hour ')
-            : say('每日高峰时段 ', 'Daily peak hour ')) + hour,
+            ? tCopy('rhythm.aPeakHourAlt')
+            : tCopy('rhythm.dailyPeakHourAlt')) + hour,
           48,
         ) +
         bars(
@@ -289,34 +290,31 @@ function middle(d, i, p, item) {
       if (!d.quote && item.thanks && !rows.length)
         return (
           head(item.title) +
-          hero(say('谢谢', 'Thank you')) +
+          hero(tCopy('phrases.thankYou')) +
           mid(
             727,
-            say('有 ' + item.thanks + ' 条消息在道谢。', 'You gave thanks in ' + item.thanks + ' messages.'),
+            tCopy('phrases.youGaveThanksInMessages', { thanks: item.thanks }),
           )
         );
       if (d.quote || !rows.length)
         return (
-          head(say('你的对话节奏', 'Your conversation style')) +
+          head(tCopy('phrases.yourConversationStyle')) +
           hero(d.phrase.title) +
           mid(655, d.phrase.caption, 49) +
           mid(
             805,
-            say(
-              `${d.sessions} 段对话 · ${d.messages} 条消息`,
-              `${d.messages} messages in ${d.sessions} threads`,
-            ),
+            tCopy('phrases.messagesInThreads', { sessions: d.sessions, messages: d.messages }),
             42,
             accent,
           )
         );
       const hits = dialects.filter(([, count]) => count > 0).length;
       const title = languages
-        ? d.year + say(' 流行「编程语言」', ' programming languages')
-        : say('你的高频指令', 'Your frequent commands');
+        ? d.year + tCopy('phrases.programmingLanguages')
+        : tCopy('phrases.yourFrequentCommands');
       const headline = languages
-        ? say(`你已熟练掌握 ${hits} / ${languages} 种`, `You’ve mastered ${hits} of ${languages}`)
-        : say('说人话，也能编程', 'Code in plain English');
+        ? tCopy('phrases.youVeMasteredOf', { hits, languages })
+        : tCopy('phrases.codeInPlainEnglish');
       if (languages > 10) {
         const line = (entry, j) => {
           const [name, count] = entry;
@@ -329,7 +327,7 @@ function middle(d, i, p, item) {
             '">' +
             label(x, y, '>', 26, 20, c) +
             label(x + 29, y, name, 31, count >= 1000 ? 284 : 320, fg) +
-            label(x + 441, y, fmt(count) + say(' 条', ''), 26, count >= 1000 ? 119 : 86, c, 'end', 'mono') +
+            label(x + 441, y, fmt(count) + tCopy('phrases.unit'), 26, count >= 1000 ? 119 : 86, c, 'end', 'mono') +
             rect(x, y + 17, 441, 1.3, track) +
             '</g>'
           );
@@ -369,7 +367,7 @@ function middle(d, i, p, item) {
               '">' +
               left(y, '>', 40, accent) +
               label(143, y, name, hits > 6 ? 35 : 42, 555, fg) +
-              label(1000, y, fmt(count) + say(' 条', ' msgs'), 35, 294, accent, 'end', 'mono') +
+              label(1000, y, fmt(count) + tCopy('phrases.msgs'), 35, 294, accent, 'end', 'mono') +
               rect(80, y + 13, 920, 1.5, track) +
               '</g>'
             );
@@ -379,10 +377,7 @@ function middle(d, i, p, item) {
         (item.thanks
           ? left(
               1030,
-              say(
-                '还有 ' + item.thanks + ' 条消息，在向你的 Agent 道谢。',
-                'You also gave thanks in ' + item.thanks + ' messages.',
-              ),
+              tCopy('phrases.youAlsoGaveThanksIn', { thanks: item.thanks }),
               34,
               accent,
               space ? 900 : 385,
@@ -393,26 +388,26 @@ function middle(d, i, p, item) {
     case 7: {
       const n = d.keywords.length;
       const thought = d.ai ? d.impression : item.impression;
-      const focus = thought || item.use || say('这一年的关键词', 'Your year in words');
+      const focus = thought || item.use || tCopy('impression.yourYearInWords');
       return (
         head(
           thought
-            ? say('你的 Agent 眼中的你', 'Through your Agent’s eyes')
+            ? tCopy('impression.throughYourAgentSEyes')
             : item.use
-              ? say('你和 Agent 一起做过的事', 'What you worked on')
-              : say('在你发来的消息里', 'In your messages'),
+              ? tCopy('impression.whatYouWorkedOn')
+              : tCopy('impression.inYourMessages'),
         ) +
         hero(focus, 95) +
         (n && thought && item.use
-          ? left(457, say('你常和 Agent 一起做的事 · ', 'Together · ') + item.use, 32, muted)
+          ? left(457, tCopy('impression.together') + item.use, 32, muted)
           : '') +
         left(
           552,
           n
-            ? say('年度关键词', 'Your keywords') + '  TOP ' + n
+            ? tCopy('impression.yourKeywords', { n })
             : item.use && thought
-              ? say('常一起做的事', 'Your projects')
-              : say('初次见面', 'Your first chat'),
+              ? tCopy('impression.yourProjects')
+              : tCopy('impression.yourFirstChat'),
           41,
           accent,
         ) +
@@ -425,15 +420,15 @@ function middle(d, i, p, item) {
               )
               .join('')
           : left(737, item.use && thought ? item.use : d.first, 62, fg, 510) +
-            left(853, item.use && thought ? '' : say('第一次发来消息', 'First message'), 39, muted, 440))
+            left(853, item.use && thought ? '' : tCopy('impression.firstMessage'), 39, muted, 440))
       );
     }
     case 8: {
-      const recipient = say('写给下一任 Agent', 'To the next Agent');
+      const recipient = tCopy('letter.toTheNextAgent');
       if (d.theme === 'paper')
         return (
           label(80, 197, recipient, 46, 470, fg) +
-          label(en ? 80 : 65, 251, say('（来自上一任）', '(From the previous Agent)'), 31, 485, accent) +
+          label(en ? 80 : 65, 251, tCopy('letter.fromThePreviousAgent'), 31, 485, accent) +
           d.letter.map((line, j) =>
             left(376 + j * 94, line, 78, j === d.letter.length - 1 ? accent : fg),
           ).join('')
@@ -451,20 +446,20 @@ function middle(d, i, p, item) {
           label(124, first + j * lineStep, line, 56, 876,
             j === d.letter.length - 1 ? (space ? 'url(#aurora)' : accent) : fg),
         ).join('') +
-        label(1000, signature, say('上一任 Agent', 'The previous Agent'), 32, 430, muted, 'end')
+        label(1000, signature, tCopy('letter.thePreviousAgent'), 32, 430, muted, 'end')
       );
     }
   }
 }
-const reportTitle = (en) => (en ? 'My Agent Year in Review' : '我的 Agent 年度报告');
+const reportTitle = (en, theme, presets) => translator({ en, theme, presets })('cover.title');
 // GitHub Octicons mark-github-16. MIT license in assets/runtime/NOTICE.md.
 const github =
   'M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656';
-function imprint(n, total, en, fg = muted, footer = fg, space = true, paper = false) {
+function imprint(n, total, en, fg = muted, footer = fg, space = true, paper = false, presets) {
   const face = space ? monoFace : 'PosterSC';
   const heading =
     n > 1 && n < total
-      ? text(540, 77, reportTitle(en), 26, 800, fg, 'middle', 2, space ? bookFace : 'PosterSC')
+      ? text(540, 77, reportTitle(en, paper ? 'paper' : undefined, presets), 26, 800, fg, 'middle', 2, space ? bookFace : 'PosterSC')
       : '';
   const icon = `<path transform="translate(417 1357) scale(1.75)" fill="${footer}" d="${github}"/>`;
   return (
@@ -482,7 +477,7 @@ function cosmos(d, selection) {
     const content =
       page === 1
         ? text(72, 231, d.year, 192, 704, 'url(#pearl)', 'start', -8, bookFace) +
-          text(82, 307, reportTitle(en), 44, 474, white, 'start', en ? 0.5 : 3, bookFace)
+          text(82, 307, reportTitle(en, d.theme, d.presets), 44, 474, white, 'start', en ? 0.5 : 3, bookFace)
         : page === 9
           ? center(244, d.opening, 98, 935, 'url(#aurora)', 4) +
             center(354, d.lastLine, 50, 915, white, 6) +
@@ -491,7 +486,7 @@ function cosmos(d, selection) {
     return (
       '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1440" viewBox="0 0 1080 1440">' +
       sky(page, d, item.id === 'courtesy' && item.mode === 'dry' ? 112 : 0) +
-      imprint(n, total, en) +
+      imprint(n, total, en, muted, muted, true, false, d.presets) +
       content +
       '</svg>'
     );
