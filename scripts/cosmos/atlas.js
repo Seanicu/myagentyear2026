@@ -26,9 +26,11 @@ function sunrise() {
 function instrument() {
   stars();
   field(`
- vec2 q=p-vec2(790.,325.);
+ vec2 q=p-vec2(780.,988.);
  float r=length(q),a=atan(q.y,q.x);
- vec3 ink=mix(blue,vec3(.49,.27,1.),.45+.4*cos(a*2.));
+ vec3 ink=mix(vec3(.01,.18,1.),vec3(.95,.015,.55),.48+.46*cos(a*2.-1.));
+ ink=mix(ink,vec3(.02,1.,.76),pow(.5+.5*cos(a+.51),6.));
+ c+=ink*bell((r-157.)/53.)*(.16+.28*noise(vec2(a*122.,r*.04)));
  c+=ink*(.08*bell(r/145.)+.22*bell((r-147.)/29.));
  c+=ice*(.44*bell((r-148.)/1.)+.23*bell((r-82.)/.61));
  c+=ink*bell((r-48.)/28.)*(.044+.062*cos(r*1.95)+.078*noise(vec2(a*84.,1.)));

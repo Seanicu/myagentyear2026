@@ -17,12 +17,25 @@ function opencode(entries, ctx) {
     } else if (r.role === 'assistant' && !r.summary) {
       const parent = users.get(r.parentID);
       ctx.attach(parent, r.modelID);
+      if (Array.isArray(item.parts))
+        for (const p of item.parts)
+          if (p?.type === 'tool') ctx.tool({ sid, at, key: p.callID, name: p.tool });
       if (!r.tokens) continue;
       const u = r.tokens;
       // Older exports may not specify whether reasoning is part of output.
       const tokens = u.total ?? countTokens(u.input, u.output, u.cache?.read, u.cache?.write);
       if (u.total == null && u.reasoning > 0) ctx.issue('partial');
-      ctx.usage({ key, sid, at, model: r.modelID, tokens, parts: u.reasoning && u.total == null ? undefined : separate(tokens,u.input,u.output,u.cache?.read,u.cache?.write) });
+      ctx.usage({
+        key,
+        sid,
+        at,
+        model: r.modelID,
+        tokens,
+        parts:
+          u.reasoning && u.total == null
+            ? undefined
+            : separate(tokens, u.input, u.output, u.cache?.read, u.cache?.write),
+      });
     }
   }
 }
@@ -59,9 +72,18 @@ function gemini(data, ctx) {
       }
     } else if (r.type === 'gemini') {
       ctx.attach(pending, r.model);
+      if (Array.isArray(r.toolCalls))
+        for (const p of r.toolCalls) if (p) ctx.tool({ sid, at, key: p.id, name: p.name });
       if (r.tokens?.total != null) {
-        const {total,input,output,thoughts=0,cached} = r.tokens;
-        ctx.usage({sid,at,key,tokens:total,model:r.model,parts:{input,output:output+thoughts,cached}});
+        const { total, input, output, thoughts = 0, cached } = r.tokens;
+        ctx.usage({
+          sid,
+          at,
+          key,
+          tokens: total,
+          model: r.model,
+          parts: { input, output: output + thoughts, cached },
+        });
       }
     }
   }
@@ -116,13 +138,21 @@ function database(file, ctx) {
       const parts = db.prepare(
         "SELECT data FROM part WHERE message_id=? AND json_valid(data) AND json_extract(data,'$.type')='text' ORDER BY id",
       );
+      const tools = db.prepare(
+        "SELECT 'tool' AS type,json_extract(data,'$.callID') AS callID,json_extract(data,'$.tool') AS tool FROM part WHERE message_id=? AND json_valid(data) AND json_extract(data,'$.type')='tool'",
+      );
       function* items() {
         for (const r of q.iterate()) {
           try {
             const m = JSON.parse(r.data);
             yield {
               info: { ...m, id: r.id, sessionID: r.session_id, time: { created: r.time_created } },
-              parts: m.role === 'user' ? parts.all(r.id).map((p) => JSON.parse(p.data)) : [],
+              parts:
+                m.role === 'user'
+                  ? parts.all(r.id).map((p) => JSON.parse(p.data))
+                  : m.role === 'assistant'
+                    ? tools.all(r.id)
+                    : [],
             };
           } catch {
             ctx.issue('invalid');

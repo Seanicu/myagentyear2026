@@ -35,7 +35,7 @@ function panel(s,variants,demo,ticket,table) {
   <small>January to December. Orange marks the peak month for each word.</small>
   ${v.seasons.some(a=>a.length)?`<h3>What stood out each quarter</h3><div class="quarters">${v.seasons.map((a,i)=>`<article><b>Q${i+1}</b><p>${a.map(t=>esc(t.word)).join(' · ')||'No distinct terms'}</p></article>`).join('')}</div><small>TF-IDF highlights words concentrated in one quarter.</small>`:''}
   ${v.cooccurrence.length?'<h3>Words that travel together</h3><div class="twins">'+v.cooccurrence.map(x=>'<span>'+esc(x.word)+' · '+x.count+' messages</span>').join('')+'</div>':''}
-  <small>Based on ${fmt(v.n)} local messages. Terms may include private names. Keep this page private.</small></section>`:''}
+  <small>Based on ${fmt(v.n)} messages with term data. Terms may include private names. Keep this page private.</small></section>`:''}
   ${l.topics.length||l.verbs.length?`<section><h2>What did you ask for?</h2><div class="wordlist">${column('Topics',l.topics)}${column('Actions',l.verbs)}</div>
   ${pair?'<h3>'+esc(label(pair.label))+'</h3><p>'+pair.count+' consecutive message pairs in '+pair.sessions+' threads within 24 hours.</p>':''}
   <small>Local dictionary matches can overlap or miss context.</small></section>`:''}
@@ -65,8 +65,8 @@ function panel(s,variants,demo,ticket,table) {
   <section><details><summary>Usage and billing</summary><p>${fmt(s.usage)} usage records. Cached input and reasoning are counted once.</p><p>${s.paid?'Subscription ¥'+fmt(s.paid.subscription)+' · Metered ¥'+fmt(s.paid.api):'No confirmed payment information.'}</p>
   ${Object.entries(s.audits).map(([k,b])=>`<p>CC Switch · ${esc(k)} · ${b.calls} requests · ${fmt(b.input)} in · ${fmt(b.output)} out · USD estimate ${b.priced?b.micros/1e6:'unknown'} (separate from usage)</p>`).join('')}</details>
   <details><summary>Sources and coverage</summary>${table(['App','Date range','Days','Messages','Tokens'],Object.entries(s.bySource).map(([k,b])=>
-    `<tr><td>${client(k)}<small>${s.stats[k].files} files · ${Object.entries(s.stats[k].issues).map(([reason,n])=>esc(reason)+' × '+n).join(', ')}</small></td><td>${b.first?b.first+' to '+b.last:'—'}</td><td>${b.days}</td><td>${b.users}</td><td>${fmt(b.tokens)}</td></tr>`).join(''))}
-  ${s.devices.length>1?s.devices.map((d,i)=>'<p>Import '+(i+1)+' · '+d.sources.map(client).join(', ')+' · '+d.uniqueUsers+' messages before merging</p>').join(''):''}
+    `<tr><td>${client(k)}<small>${s.stats[k].files} files · ${Object.entries(s.stats[k].issues).map(([reason,n])=>esc(reason)+' × '+n).join(', ')}</small></td><td>${b.first?b.first+' to '+b.last:'—'}</td><td>${b.days}</td><td>${b.users}</td><td>${b.calls ? fmt(b.tokens) : '—'}</td></tr>`).join(''))}
+  ${require('../reconciliation.cjs').panel(s.reconciliation, true)}
   <p>${s.duplicates} repeated entries. ${s.conflicts} conflicting groups excluded. Only available records are included.</p></details></section>`;
 }
 module.exports={panel};

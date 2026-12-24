@@ -172,7 +172,8 @@ function summarize(data, options) {
       uniqueUsers: new Set(rows.filter((e) => e.kind === 'user').map((e) => e.id)).size,
     };
   });
-  return {
+  const reconciliation = data.groups && require('./reconciliation.cjs').reconcile(data.groups, data, inside);
+  const summary = {
     ...highlights(users, usage, local),
     language: language(users),
     recurring: require('./deep.cjs').evidence(users, local),
@@ -191,7 +192,7 @@ function summarize(data, options) {
     months,
     hours,
     firstHours,
-    keywords: rank(users.flatMap(e=>e.analyzed ? e.keywords || [] : [])).slice(0,5),
+    keywords: rank(users.flatMap((e) => (e.analyzed ? e.keywords || [] : []))).slice(0, 5),
     modelRanking: rank(users.map(require('./value.cjs').display).filter(Boolean)),
     estimate: require('./value.cjs').estimate(usage),
     models,
@@ -215,9 +216,19 @@ function summarize(data, options) {
     bySource,
     devices,
     stats: data.stats,
-    duplicates: data.duplicates,
-    conflicts: data.conflicts,
+    reconciliation,
+    duplicates: reconciliation?.duplicates ?? data.duplicates,
+    conflicts: reconciliation?.conflicts ?? data.conflicts,
     paid: options.paid ?? null,
   };
+  summary.yearbook = require('./yearbook.cjs').yearbook(
+    summary,
+    users,
+    usage,
+    events.filter((e) => e.kind === 'tool'),
+    local,
+  );
+  summary.posterPlan = require('./report/plan.cjs').plan(summary, options.lang === 'en');
+  return summary;
 }
 module.exports = { summarize, rank };

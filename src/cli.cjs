@@ -17,6 +17,7 @@ const HELP = `Agent 年度报告 · 本机生成
   --lang zh|en  --year 2026  --tz Asia/Shanghai  --out 新目录  --theme cosmos|paper|mint  --details
   --source 工具=路径  可重复，指定工具的目录或文件
   --text off|local  --quotes  --name 昵称  --billing 账单.json  --share-paid
+  --with-terms (export)
   --exclude-session ID  --encrypt（口令从 AAR_PASSWORD 读取）
 默认在本机分析文字，不公开原话与实付，不覆盖已有文件。完整说明见 GUIDE.md。`;
 function options(argv, guided = false) {
@@ -35,7 +36,7 @@ function options(argv, guided = false) {
     'exclude-session',
   ])
     config[key] = { type: 'string' };
-  for (const key of ['help', 'details', 'quotes', 'share-paid', 'encrypt']) config[key] = { type: 'boolean' };
+  for (const key of ['help', 'details', 'quotes', 'share-paid', 'encrypt', 'with-terms']) config[key] = { type: 'boolean' };
   if (guided) {
     config['allow-ai-summary'] = { type: 'boolean' };
     config.current = { type: 'string' };
@@ -63,6 +64,10 @@ function options(argv, guided = false) {
   check(!v.input || command === 'render', '--input 只适用于 render。');
   check(!(v.source || v.sources) || scan, '--source 和 --sources 只适用于 run / export。');
   check(!imports || !v.quotes, '合并包不含原话，无法生成原话候选。');
+  check(!v['with-terms'] || (command === 'export' && (!v.text || v.text === 'local')),
+    '--with-terms 仅用于导出，不能与关闭文字分析同时使用。');
+  check(command !== 'export' || (!v.include && !v.separate && v.text !== 'ai'),
+    '导出仅支持本机来源，生成一个数据包。');
   check(!v.encrypt || ['merge', 'export'].includes(command), '只有 merge / export 可生成加密合并包。');
   check(['en','zh'].includes(v.lang ?? 'zh'), 'Use --lang zh or --lang en.');
   const year = Number(v.year ?? 2026),
@@ -143,7 +148,8 @@ function options(argv, guided = false) {
     details: !!(v.details || v.quotes || v.text === 'ai'),
     textMode: v.text,
     ai: v.text === 'ai' && v['allow-ai-summary'] === true,
-    local: v.text ? v.text !== 'off' : command !== 'export',
+    withTerms: !!v['with-terms'],
+    local: v['with-terms'] || (v.text ? v.text !== 'off' : command !== 'export'),
     quotes: !!v.quotes,
     sharePaid: !!v['share-paid'],
     encrypted: v.encrypt,
@@ -176,11 +182,11 @@ async function main(argv) {
 }
 async function generate(opts) {
   const target = destination(opts);
-  const segments = opts.files.flatMap((f) => unpack(f, process.env.AAR_PASSWORD));
+  const groups = opts.files.map((f,i) => ({ input:i+1, segments:unpack(f, process.env.AAR_PASSWORD) }));
   let local;
   if (opts.demo || Object.keys(opts.inputs).length) {
     local = opts.demo ? require('./demo.cjs').demo(opts) : await collect(opts.inputs, opts);
-    segments.unshift({ stats: local.stats, events: local.events });
+    groups.unshift({ input:0, segments:[{ stats:local.stats, events:local.events }] });
     if (!local.events.length && !opts.files.length) {
       const error = new Problem('所选来源没有可用记录。请确认年份、目录权限或是否有其他设备上的记录。');
       error.code = 'NO_RECORDS';
@@ -194,18 +200,30 @@ async function generate(opts) {
   const pwd = opts.encrypted ? process.env.AAR_PASSWORD : undefined;
   if (opts.command === 'export') {
     fs.writeFileSync(target, pack(local, pwd), { flag: 'wx', mode: 0o600 });
-    return { file: target, encrypted: !!pwd, private: true };
+    const sources = [...new Set(local.events.map(e => e.source))];
+    const issues = {};
+    for (const [source, stat] of Object.entries(local.stats)) {
+      const codes = Object.keys(stat.issues).filter(k => k !== 'excluded');
+      if (!sources.includes(source)) codes.push('no_records');
+      if (codes.length) issues[source] = codes;
+    }
+    return { file: target, encrypted: !!pwd, private: true, sources, issues,
+      termMessages: opts.withTerms ? merge([local]).events.filter(e => e.termBag).length : 0 };
   }
-  const data = merge(segments);
-  data.phrases = local?.phrases;
+  const segments = groups.flatMap(g => g.segments);
   if (opts.textMode === 'off') {
-    for (const e of data.events) if (e.kind === 'user') {
+    for (const segment of segments) for (const e of segment.events) if (e.kind === 'user') {
       e.analyzed = false;
       e.tags = [];
+      delete e.termBag;
       delete e.words;
+      delete e.signals;
       delete e.keywords;
     }
   }
+  const data = merge(segments);
+  data.phrases = local?.phrases;
+  if (opts.files.length) data.groups = groups;
   const summary = summarize(data, opts);
   const profile = opts.ai && require('./language.cjs').brief(summary);
   const offer = !opts.ai && !opts.textMode && summary.users > 0 && (opts.demo || Object.keys(opts.inputs).length > 0);
@@ -234,7 +252,8 @@ async function generate(opts) {
     ...deck,
     issues: warnings,
     sources: Object.keys(summary.bySource).filter((k) => summary.bySource[k].first),
-    conflicts: data.conflicts,
+    ...(summary.reconciliation ? { reconciliation:summary.reconciliation } : {}),
+    conflicts: summary.conflicts,
   };
 }
 function safeMessage(e) {

@@ -8,8 +8,8 @@ const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { StringDecoder } = require('node:string_decoder');
-const { hash, names, features, candidate, modelName, allowedNum, readJSON, check } = require('../core.cjs');
-const { claude, codex, normalized } = require('./logs.cjs');
+const { hash, names, habits, candidate, modelName, allowedNum, readJSON, check } = require('../core.cjs');
+const { claude, codex, workbuddy, normalized } = require('./logs.cjs');
 const { deepseek, antigravity } = require('./more.cjs');
 const { database, copilot, opencodeJSON, gemini } = require('./records.cjs');
 const join = path.join,
@@ -21,6 +21,7 @@ const defaults = {
   'claude-code': [join(process.env.CLAUDE_CONFIG_DIR || join(home, '.claude'), 'projects')],
   opencode: [join(process.env.XDG_DATA_HOME || join(home, '.local', 'share'), 'opencode', 'opencode.db')],
   'cc-switch': [join(home, '.cc-switch', 'cc-switch.db')],
+  workbuddy: [join(home, '.workbuddy', 'projects')],
   qoder: [join(process.env.QODER_CONFIG_DIR || join(home, '.qoder'), 'projects')],
   deepseek: [join(process.env.DSH_HOME || join(home, '.dsh'), 'sessions')],
   antigravity: ['antigravity', 'antigravity-cli', 'antigravity-ide'].map((a) =>
@@ -91,6 +92,7 @@ async function* lines(file, ctx) {
   const decoder = new StringDecoder('utf8');
   let buffer = '',
     drop = false,
+    lineLimit = 8 * 1024 ** 2,
     total = 0;
   try {
     if (/\.zstd?$/.test(file)) input = require('./zstd.cjs').frames(stream, ctx);
@@ -108,7 +110,18 @@ async function* lines(file, ctx) {
       const parts = decoder.write(chunk).split('\n');
       for (let i = 0; i < parts.length; i++) {
         if (!drop) buffer += parts[i];
-        if (buffer.length > 8 * 1024 ** 2) {
+        // Older Codex files sometimes only have response_item messages with
+        // inline screenshots. Give those rows a bounded extension. Ignore the
+        // image blocks in userText, as for smaller rows.
+        if (buffer.length > lineLimit && ctx.source === 'codex' && lineLimit === 8 * 1024 ** 2) {
+          const prefix = buffer.slice(0, 1024);
+          if (
+            (/"type"\s*:\s*"response_item"/.test(prefix) && /"role"\s*:\s*"user"/.test(prefix)) ||
+            (/"type"\s*:\s*"event_msg"/.test(prefix) && /"type"\s*:\s*"user_message"/.test(prefix))
+          )
+            lineLimit = 64 * 1024 ** 2;
+        }
+        if (buffer.length > lineLimit) {
           ctx.issue('limit');
           buffer = '';
           drop = true;
@@ -124,6 +137,7 @@ async function* lines(file, ctx) {
           }
         }
         drop = false;
+        lineLimit = 8 * 1024 ** 2;
         buffer = '';
       }
     }
@@ -172,32 +186,48 @@ function collector(source, options) {
     // Return only the sanitized event. An adapter can attach the first model
     // later without retaining the message text while waiting for the reply.
     attach(event, model) {
-      if (event && !event.model) identify(event,model);
+      if (event && !event.model) identify(event, model);
     },
     user(r, dest = events) {
-      const text = r.text;
+      const text =
+        source === 'codex' && typeof r.text === 'string' ? require('./body.cjs').messageBody(r.text) : r.text;
       if (typeof text !== 'string' || !text.trim() || !r.sid) return;
       const e = base(r, 'user');
       if (!e) return;
       e.chars = 0;
       for (const _ of text) e.chars++;
-      e.tags = local ? features(text) : [];
+      // Pre-header-filter packs stored the full length. Match them without double counting.
+      if (text !== r.text) e.originalChars = Array.from(r.text).length;
+      e.tags = [];
       e.analyzed = !!local;
       if (local) {
         const sample = options.redact ? redact(text) : text;
-        if (options.redact) {
-          e[excerpt] = sample;
-          e.tags = features(sample);
+        if (options.redact) e[excerpt] = sample;
+        // Derive allowlisted flags before masking so counts match the local report.
+        const { partsOf, signals } = require('../signals.cjs');
+        const clauses = partsOf(text);
+        Object.assign(e, signals(clauses, habits));
+        const visible = options.redact ? partsOf(sample) : clauses;
+        e.words = classify(visible);
+        e.keywords = require('../keywords.cjs').keywords(visible.join(' '));
+        if (options.withTerms) {
+          // No sequence or excerpts travel. A rejected message has no word coverage.
+          const masked = redact(text);
+          if (masked) e.termBag = tokenize(masked).sort();
         }
-        e.words = classify(sample);
-        e.keywords = require('../keywords.cjs').keywords(sample);
-        if (options.command !== 'export' && (options.details !== false || options.redact)) e[terms] = tokenize(sample);
+        if (options.command !== 'export' && (options.details !== false || options.redact || options.files?.length))
+          e[terms] = tokenize(sample);
       }
-      identify(e,r.model);
+      identify(e, r.model);
       const q = quotes && candidate(text);
       if (q) phrases.set(e.id, q);
       dest.push(e);
       return e;
+    },
+    tool(r) {
+      if (typeof r.key !== 'string' || !r.key || typeof r.name !== 'string' || !r.name) return;
+      const e = base(r, 'tool');
+      if (e) events.push({ ...e, category: require('../tools.cjs').category(r.name) });
     },
     usage(r) {
       const e = base(r, 'usage');
@@ -207,10 +237,10 @@ function collector(source, options) {
         return;
       }
       if (r.role) e.role = r.role;
-      identify(e,r.model);
-      if (validSplit(r.parts,r.tokens)) {
+      identify(e, r.model);
+      if (validSplit(r.parts, r.tokens)) {
         e.parts = {};
-        for (const k of ['input','output','cached','created','reasoning'])
+        for (const k of ['input', 'output', 'cached', 'created', 'reasoning'])
           if (r.parts[k] !== undefined) e.parts[k] = r.parts[k];
       }
       if (r.tokens) events.push({ ...e, tokens: r.tokens });
@@ -264,7 +294,7 @@ async function collect(inputs, options) {
               ({ opencode: opencodeJSON, copilot, gemini })[source](readJSON(file), ctx);
             else if (/\.jsonl(?:\.gz|\.zst(?:d)?)?$/i.test(file) && source !== 'cc-switch') {
               const parser =
-                { codex, 'claude-code': claude, qoder: claude, antigravity, deepseek }[source] || normalized;
+                { codex, workbuddy, 'claude-code': claude, qoder: claude, antigravity, deepseek }[source] || normalized;
               await parser(lines(file, ctx), ctx, file);
             } else ctx.issue('unsupported');
           } catch {

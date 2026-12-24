@@ -28,16 +28,18 @@ function tokenize(raw) {
   }
   return result;
 }
+// Keep imported bags separate from ordered local terms used for excerpt analysis.
+const wordsOf = e => e[terms] || e.termBag;
 const rank = (a,b) => b.count - a.count || a.word.localeCompare(b.word,'zh');
 function analyze(users, local, expanded = false) {
-  const docs = users.filter(e => e.analyzed && e[terms]);
+  const docs = users.filter(e => e.analyzed && wordsOf(e));
   if (!docs.length) return;
   const totals = new Map(), months = Array(12).fill(0), sizes = [0,0,0,0];
   for (const e of docs) {
     const month = Number(local(e.at).day.slice(5,7))-1;
     months[month]++;
     const seen = new Set();
-    for (const word of e[terms]) {
+    for (const word of wordsOf(e)) {
       if (!totals.has(word)) totals.set(word, {word,count:0,messages:0,months:Array(12).fill(0)});
       const item = totals.get(word);
       item.count++;
@@ -51,7 +53,7 @@ function analyze(users, local, expanded = false) {
   const top = common.slice(0,expanded ? 100 : 48);
   const selected = new Set(top.map(t => t.word)), pairs = new Map();
   for (const e of docs) {
-    const unique = [...new Set(e[terms].filter(w => selected.has(w)))].sort();
+    const unique = [...new Set(wordsOf(e).filter(w => selected.has(w)))].sort();
     for (let i=0;i<unique.length;i++) for (let j=i+1;j<unique.length;j++) {
       const word = unique[i] + ' × ' + unique[j];
       pairs.set(word,(pairs.get(word)||0)+1);
@@ -75,4 +77,4 @@ function analyze(users, local, expanded = false) {
   return { n:docs.length, months, frequent:top.slice(0,expanded ? 100 : 10), cooccurrence,
     seasons:seasons.map(list=>list.sort((a,b)=>b.score-a.score||rank(a,b)).slice(0,expanded ? 30 : 3)) };
 }
-module.exports = { terms, tokenize, analyze };
+module.exports = { wordsOf, terms, tokenize, analyze };

@@ -72,6 +72,19 @@ async function codex(rows, ctx) {
         pending = null;
       }
     }
+    if (
+      type === 'response_item' &&
+      ['function_call', 'custom_tool_call', 'web_search_call', 'local_shell_call'].includes(p.type)
+    ) {
+      const at = timestamp(time);
+      if (!(at < forkStart))
+        ctx.tool({
+          sid,
+          at,
+          key: p.call_id || p.id,
+          name: p.type === 'web_search_call' ? p.type : p.type === 'local_shell_call' ? 'shell' : p.name,
+        });
+    }
     const canonical = type === 'event_msg' && p.type === 'user_message';
     const alt = type === 'response_item' && p.type === 'message' && p.role === 'user';
     if (role === 'main' && (canonical || alt)) {
@@ -151,6 +164,10 @@ async function claude(rows, ctx) {
       pending = { sid, event: ctx.user({ at, sid, text, key: r.uuid || hash(sid, at, text) }) };
     } else if (r.type === 'assistant' && msg.role === 'assistant' && msg.model !== '<synthetic>') {
       if (pending?.sid === sid) ctx.attach(pending.event, msg.model);
+      if (Array.isArray(msg.content))
+        for (const part of msg.content)
+          if (part?.type === 'tool_use' || part?.type === 'server_tool_use')
+            ctx.tool({ sid, at, key: part.id, name: part.name });
       if (!msg.usage) continue;
       const u = msg.usage;
       const tokens = countTokens(
@@ -161,8 +178,15 @@ async function claude(rows, ctx) {
       );
       const cached = u.cache_read_input_tokens;
       const input = countTokens(u.input_tokens, cached, u.cache_creation_input_tokens);
-      const parts = input != null && u.input_tokens != null && u.output_tokens != null
-        ? { input, output: u.output_tokens, ...(cached != null ? { cached } : {}), ...(u.cache_creation_input_tokens != null ? {created:u.cache_creation_input_tokens} : {}) } : undefined;
+      const parts =
+        input != null && u.input_tokens != null && u.output_tokens != null
+          ? {
+              input,
+              output: u.output_tokens,
+              ...(cached != null ? { cached } : {}),
+              ...(u.cache_creation_input_tokens != null ? { created: u.cache_creation_input_tokens } : {}),
+            }
+          : undefined;
       ctx.usage({ sid, at, model: msg.model, key: msg.id || r.requestId || r.uuid, tokens, parts });
     }
   }
@@ -176,7 +200,25 @@ async function normalized(rows, ctx) {
     const entry = { at: timestamp(r.time), sid: r.session, key: r.id, model: r.model };
     if (r.kind === 'user' && typeof r.text === 'string' && !injected(r.text))
       ctx.user({ ...entry, text: r.text });
-    else if (r.kind === 'usage') ctx.usage({ ...entry, tokens: r.tokens, parts:r.parts });
+    else if (r.kind === 'usage') ctx.usage({ ...entry, tokens: r.tokens, parts: r.parts });
   }
 }
-module.exports = { codex, claude, normalized, userText, injected };
+// WorkBuddy projects/<workspace>/<session>.jsonl. Ignore traces, titles and tool results.
+async function workbuddy(rows, ctx) {
+  for await (const r of rows) {
+    if (r.type !== 'message' || r.role !== 'user' || r.isMeta || r.isSidechain || r.agentId) continue;
+    const sid = r.sessionId;
+    if (typeof sid !== 'string' || !sid || typeof r.id !== 'string' || !r.id) {
+      ctx.issue('invalid');
+      continue;
+    }
+    if (sid === ctx.exclude) continue;
+    if (Array.isArray(r.content) && r.content.some(c => c?.type === 'tool_result')) continue;
+    const body = userText(r.content).replace(/<system-reminder\b[^>]*>[\s\S]*?<\/system-reminder>/gi,'').trim();
+    const queries = [...body.matchAll(/<user_query>([\s\S]*?)<\/user_query>/gi)];
+    const text = queries.length ? queries.map(m => m[1].trim()).join('\n') : body;
+    if (!text || injected(text) || /<\/?(?:user_query|system-reminder)\b/i.test(text)) continue;
+    ctx.user({ sid, key: hash(sid, r.id), at: timestamp(r.timestamp), text });
+  }
+}
+module.exports = { workbuddy, codex, claude, normalized, userText, injected };

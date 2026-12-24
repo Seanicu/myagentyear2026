@@ -91,7 +91,7 @@ test('dialects, privacy controls and evidence thresholds', () => {
     validateNote({ keywords: ['test'], impression: 'test', letter: ['a', 'b'], why: 'a@b.com' }, true),
   );
 });
-test('AI edition uses the approved profile ticket once, replacing only 07 and 08 in a new deck', async (t) => {
+test('AI edition uses the approved profile ticket once, replacing only the impression and letter in a new deck', async (t) => {
   const out = path.join(temp(t), 'sample');
   const opts = options(['demo', '--out', out, '--tz', 'Asia/Shanghai']);
   const local = verify(await generate(opts));
@@ -120,8 +120,12 @@ test('AI edition uses the approved profile ticket once, replacing only 07 and 08
   call(write, { ...note, impression: '<script>' }, false);
   const ai = verify(call(write, note));
   assert.equal(ai.status, 'attached');
-  for (let i = 0; i < 9; i++)
-    assert.equal(fs.readFileSync(local.images[i]).equals(fs.readFileSync(ai.images[i])), i !== 6 && i !== 7);
+  assert.equal(ai.posters, 16);
+  for (let i = 0; i < 16; i++)
+    assert.equal(
+      fs.readFileSync(local.images[i]).equals(fs.readFileSync(ai.images[i])),
+      i !== 13 && i !== 14,
+    );
   assert.deepEqual(fs.readFileSync(local.archive), original);
   assert.ok(!fs.readFileSync(ai.gallery, 'utf8').includes(ticket));
   call(write, note, false);
@@ -132,18 +136,23 @@ test('Cosmos keeps each optical scene paired with its data, including shorter an
   const { demo } = require('../src/demo.cjs');
   const d = story(summarize(merge([demo(optionsForYear)]), optionsForYear), optionsForYear);
   const cards = artwork(d).cards;
+  const scenes = [1, 2, 3, 4, 10, 5, 11, 12, 13, 14, 6, 15, 16, 7, 8, 9];
+  assert.equal(cards.length, scenes.length);
   for (const [i, card] of cards.entries()) {
-    const file = path.resolve(__dirname, '../assets/optics/' + (i + 1) + '.jpg');
+    const file = path.resolve(__dirname, '../assets/optics/' + scenes[i] + '.jpg');
     assert.ok(fs.statSync(file).size > 0);
-    assert.ok(card.includes('xlink:href="optics:' + (i + 1) + '"'));
+    assert.ok(card.includes('xlink:href="optics:' + scenes[i] + '"'));
     assert.match(card, /PosterMono/);
     assert.match(card, /PosterLight/);
     assert.doesNotMatch(card, /NaN|undefined|font-size="-/);
   }
-  assert.match(cards[3], /fill="url\(#band4\)"/);
-  assert.match(cards[4], /fill="url\(#peak\)"/);
-  assert.deepEqual(artwork(d, [7, 8]).cards, cards.slice(6, 8));
-  const usage = artwork({ ...d, onlyUsage: true }).cards;
+  assert.match(cards[3], /5 月，GPT-5.4 接过了 GPT-5.3 Codex/);
+  assert.match(cards[5], /fill="url\(#peak\)"/);
+  assert.deepEqual(artwork(d, ['impression', 'letter']).cards, cards.slice(13, 15));
+  const usage = artwork({
+    ...d,
+    plan: d.plan.filter((p) => ['cover', 'usage', 'closing'].includes(p.id)),
+  }).cards;
   assert.deepEqual(
     usage.map((c) => c.match(/optics:(\d)/)[1]),
     ['1', '3', '9'],
@@ -155,7 +164,12 @@ test('all poster themes use a personal running title and repository footer', () 
   const d = story(summarize(merge([require('../src/demo.cjs').demo(opts)]), opts), opts);
   for (const theme of ['cosmos', 'paper', 'mint']) {
     for (const onlyUsage of [false, true]) {
-      const { cards } = artwork({ ...d, theme, onlyUsage, name: 'OLD_FOOTER' });
+      const { cards } = artwork({
+        ...d,
+        theme,
+        plan: onlyUsage ? d.plan.filter((p) => ['cover', 'usage', 'closing'].includes(p.id)) : d.plan,
+        name: 'OLD_FOOTER',
+      });
       cards.forEach((card, index) => {
         assert.equal(card.includes('y="77" text-anchor="middle"'), index > 0 && index < cards.length - 1);
         assert.equal(
@@ -169,40 +183,83 @@ test('all poster themes use a personal running title and repository footer', () 
     }
   }
 });
+test('the model matrix leaves empty months blank and marks only confirmed leaders', () => {
+  const { spectrum } = require('../src/report/spectrum.cjs');
+  const months = [
+    { month: 1, total: 16, values: [16], leader: 'a' },
+    { month: 2, total: 0, values: [0] },
+    { month: 3, total: 4, values: [1], other: 3 },
+    { month: 4, total: 24, values: [0], other: 24, leader: 'b' },
+  ];
+  const dots = [];
+  const svg = spectrum(
+    { months, legend: ['a'], changes: [] },
+    [['a', 0], ['Other', 3]],
+    ['#abcdef', null, null, '#f85db3'],
+    (x, y, name) => '[' + name + ']',
+    (x, y, r, c) => {
+      if (c.startsWith('url')) dots.push([x, r, c]);
+      return '';
+    },
+  );
+  assert.match(svg, /\[02\]/);
+  assert.deepEqual(dots, [
+    [329, 24, 'url(#planet0)'],
+    [447, 12, 'url(#planet0)'],
+    [447, 20.78, 'url(#planet3)'],
+    [506, 24, 'url(#planet3)'],
+  ]);
+  assert.equal((svg.match(/transform="rotate\(-28 /g) || []).length, 2);
+  assert.doesNotMatch(svg, /NaN|Infinity|undefined/);
+});
+
 test('poster copy and sizes use report data and leave out redundant captions', () => {
   const opts = options(['demo', '--year', '2026', '--tz', 'Asia/Shanghai']);
   const summary = summarize(merge([require('../src/demo.cjs').demo(opts)]), opts);
   const d = story(summary, opts);
   const { cards } = artwork(d);
   assert.match(cards[1], /font-size="26"[^>]*>我的 Agent 年度报告/);
-  assert.match(cards[2], /折合 API 约 \$209.04/);
+  assert.match(cards[2], /折合 API 约 \$207.03/);
   assert.doesNotMatch(
     cards.join(''),
     /按基础单价折算|按我发出的消息数排名|均记录了模型|一天 24 小时|同一条消息也能|高峰时段 ·/,
   );
   assert.match(cards[1], /这一年，你和 Agent 聊了/);
   assert.match(cards[1], /y="537"[^>]*>164<.*y="535"[^>]*>天</s);
-  assert.doesNotMatch(cards[8], /<path [^>]*stroke=/);
-  assert.match(cards[3], /你最爱的模型/);
-  assert.match(cards[4], /你最爱在哪天找 Agent \?/);
-  assert.match(cards[4], /x="80"[^>]+>每日发送消息数/);
-  assert.match(cards[4], /font-size="48"[^>]*>每日高峰时段 08:00–09:00/);
-  assert.match(cards[5], /font-size="92"[^>]*>你已熟练掌握 4 \/ 10 种/);
-  assert.equal(d.dialects.length, 10);
-  assert.match(cards[5], /optics:6.*role="list"/s);
-  assert.doesNotMatch(cards[5], /listShade/);
-  assert.match(cards[6], /你的 Agent 这样评价你：/);
-  assert.equal((cards[5].match(/>0 条</g) || []).length, 6);
-  for (const [label] of d.dialects) assert.ok(cards[5].includes('>' + label + '</text>'));
-  assert.match(cards[6], /年度关键词  TOP 5/);
-  assert.match(cards[6], /font-size="22"[^>]*>按关键词出现的消息数排序/);
-  assert.match(cards[7], /写给下一任 Agent.*（来自上一任）/s);
-  assert.match(cards[7], /y="251"[^>]*>（来自上一任）/);
-  assert.deepEqual(d.letter, ['用户说好只改最后一次？', '先别信他。']);
-  assert.match(cards[8], /明年，接着聊<.*下个想法见<.*2026 年 2 月 15 日，是这份记录的起点</s);
+  assert.doesNotMatch(cards[15], /<path [^>]*stroke=/);
+  assert.match(cards[1], /最忙的一天 04\.29\s+·\s+66 条消息/);
+  assert.match(cards[1], /你一共发了 3,842 条消息，最长连着聊了 18 天</);
+  assert.match(cards[3], /今年，你最爱的模型是：/);
+  assert.match(cards[3], /fill="url\(#planet0\)"/);
+  assert.match(cards[3], />Claude<.*>Sonnet 4\.6</s);
+  assert.doesNotMatch(cards[3], /clipPath id="stream/);
+  assert.match(cards[4], /这一年，你的 Agent 动手进行了/);
+  assert.match(cards[7], /时间跨度最长的一场对话/);
+  assert.match(cards[8], /这一年，你和 Agent 一起/);
+  assert.match(cards[11], /你的 Agent 调用了 7,681 次工具/);
+  assert.doesNotMatch(
+    cards.join(''),
+    /每柱为|圆点标出|含重试|按每条消息的字符数|好几种用法|听得最多|短句最多|右侧占比|按关键词出现|我试过|提了 27 次收尾/,
+  );
+  assert.match(cards[5], /你最爱在哪天找 Agent？/);
+  assert.match(cards[5], /translate\(780 988\)/);
+  assert.match(cards[5], /每日高峰时段.*08:00–09:00/s);
+  assert.match(cards[10], /你已熟练掌握 4 \/ 20 种/);
+  assert.equal(d.dialects.length, 20);
+  assert.match(cards[10], /optics:6.*role="list"/s);
+  assert.doesNotMatch(cards[10], /listShade/);
+  assert.match(cards[13], /你的 Agent 眼中的你/);
+  assert.equal((cards[10].match(/>0 条</g) || []).length, 16);
+  for (const [label] of d.dialects) assert.ok(cards[10].includes('>' + label + '</text>'));
+  assert.match(cards[13], /年度关键词  TOP 5/);
+  assert.equal((cards[10].match(/role="listitem"/g) || []).length, 20);
+  assert.match(cards[14], /写给下一任 Agent.*（来自上一任）/s);
+  assert.match(cards[14], /y="251"[^>]*>（来自上一任）/);
+  assert.deepEqual(d.letter, ['改完最后一处，', '先别合上电脑。', '下一处就快到了。']);
+  assert.match(cards[15], /明年，接着聊<.*下个想法见<.*2026 年 2 月 15 日 - 12 月 \d+ 日</s);
   assert.match(story({ ...summary, year: 2024, first: '2024-02-29' }, opts).lastIntro, /2024 年 2 月 29 日/);
-  const late = artwork({ ...d, hourly: Array.from({ length: 24 }, (_, i) => +(i === 23)) }).cards[4];
-  assert.match(late, /每日高峰时段 23:00–00:00/);
+  const late = artwork({ ...d, hourly: Array.from({ length: 24 }, (_, i) => +(i === 23)) }).cards[5];
+  assert.match(late, /每日高峰时段.*23:00–00:00/s);
 });
 test('Cosmos waveform puts all 24 hours on their ticks and closes at midnight', () => {
   const { sky } = require('../src/report/light.cjs');
@@ -248,7 +305,7 @@ test('Token totals fit the same centered line from one digit to the largest safe
     previous = size;
   }
 });
-test('poster 6 matches both languages once per prompt per message and only packs approved IDs', (t) => {
+test('the 20 phrases match both languages once per prompt per message and only packs approved IDs', (t) => {
   const { classify } = require('../src/language.cjs');
   const { prompts } = require('../src/prompts.cjs');
   for (const [id, [zh, en]] of Object.entries(prompts)) {
@@ -278,4 +335,203 @@ test('poster 6 matches both languages once per prompt per message and only packs
   }
   c.events[0].words.prompts.push('arbitrary');
   assert.throws(() => pack(data));
+});
+
+test('all themes bind artwork and numbers to the same ordered plan', () => {
+  for (const lang of ['zh', 'en']) {
+    const opts = options(['demo', '--year', '2026', '--lang', lang, '--tz', 'Asia/Shanghai']);
+    const s = summarize(merge([require('../src/demo.cjs').demo(opts)]), opts);
+    const view = story(s, opts);
+    const text = s.posterPlan.find((x) => x.id === 'typing');
+    assert.equal(text.characters, s.yearbook.typing.total);
+    for (const theme of ['cosmos', 'paper', 'mint']) {
+      const d = { ...view, theme };
+      const { cards, titles } = artwork(d);
+      assert.equal(titles.length, 16);
+      assert.doesNotMatch(cards.join(''), /NaN|undefined|Infinity/);
+      if (lang === 'en') assert.doesNotMatch(cards.join(''), /\p{Script=Han}/u);
+      const card = (id) => artwork(d, [id]).cards[0];
+      for (const page of d.plan) assert.equal(card(page.id), cards[page.number - 1]);
+      assert.ok(card('typing').includes(text.characters.toLocaleString('en-US')));
+      assert.match(card('days'), /04\.29/);
+      assert.match(card('work'), /7,681/);
+      assert.match(card('thread'), />304</);
+      assert.match(card('courtesy'), /7,681.*3,842.*(不客气|welcome)/s);
+      assert.match(card('style'), lang === 'zh' ? /&gt;99\.9%/ : /85\.2%/);
+      assert.doesNotMatch(card('models'), /占全部消息/);
+    }
+  }
+});
+
+test('unpriced monthly usage, tool-only and one-day messages omit unrelated cards', () => {
+  const opts = options(['demo', '--year', '2026', '--tz', 'UTC']);
+  const at = Date.UTC(2026, 2, 15);
+  const render = (c) => {
+    const s = summarize(merge([{ stats: { codex: c.stats }, events: c.events }]), opts);
+    const view = story(s, opts);
+    const { cards } = artwork(view);
+    const ids = view.plan.map((x) => x.id);
+    assert.doesNotMatch(cards.join(''), /NaN|undefined|Infinity|资料不足/);
+    return { ids, get: (id) => cards[ids.indexOf(id)] };
+  };
+  const c = collector('codex', opts);
+  c.usage({ at, sid: 's', key: 'u1', model: 'gpt-5.4', tokens: 111, role: 'subagent' });
+  const a = render(c);
+  assert.deepEqual(a.ids, ['cover', 'usage', 'models', 'work', 'closing']);
+  assert.doesNotMatch(a.get('usage'), /API/);
+  assert.match(a.get('models'), /03 月.*Token 用量.*GPT-5.4.*100%/s);
+  assert.match(a.get('work'), /子 Agent.*100%/s);
+  const b = collector('codex', opts);
+  b.tool({ at, sid: 's', key: 'call', name: 'exec_command' });
+  assert.deepEqual(render(b).ids, ['cover', 'work', 'closing']);
+  const f = collector('codex', opts);
+  for (let j = 0; j < 2; j++) f.user({ at: at + j * 3600000, sid: 's', key: 'm' + j, text: '打开窗户' });
+  const one = render(f);
+  assert.match(one.get('thread'), /03\.15.*00:00.*01:00/s);
+  assert.doesNotMatch(one.get('days'), /最忙/);
+  assert.ok(!one.ids.includes('models') && !one.ids.includes('usage'));
+});
+
+test('courtesy compares only the two measured windows and keeps a low or high annual result', () => {
+  const opts = options(['demo', '--year', '2026', '--tz', 'UTC']);
+  for (const [before, after, mode] of [
+    [0, 12, 'rise'],
+    [12, 0, 'fall'],
+    [0, 0, 'dry'],
+    [12, 12, 'warm'],
+  ]) {
+    const c = collector('codex', opts);
+    [before, after].forEach((n, i) => {
+      for (let j = 0; j < 24; j++)
+        c.user({
+          at: Date.UTC(2026, i * 6, 1, 0, j),
+          sid: 't' + i,
+          key: i + '-' + j,
+          text: j < n ? '谢谢你' : '修改这段代码',
+        });
+    });
+    const s = summarize(merge([{ stats: { codex: c.stats }, events: c.events }]), opts);
+    assert.equal(s.posterPlan.find((x) => x.id === 'courtesy').mode, mode);
+    const card = artwork(story(s, opts), ['courtesy']).cards[0];
+    if (before !== after) {
+      assert.match(card, /01\.01.*01\.30.*06\.02.*07\.01/s);
+      assert.match(card, /12 \/ 24 条/);
+      assert.match(card, />0%</);
+      assert.match(card, />50%</);
+    } else assert.match(card, before ? />50%</ : /不客气/);
+  }
+});
+
+test('adding AI copy to a sparse deck renumbers a separate gallery and retains originals', async (t) => {
+  const dir = temp(t),
+    out = path.join(dir, 'short'),
+    input = path.join(dir, 'data.jsonl');
+  fs.writeFileSync(
+    input,
+    JSON.stringify({
+      kind: 'user',
+      session: 's',
+      id: 'u1',
+      time: '2026-03-01T08:00:00Z',
+      text: '天气晴朗，适合出门。',
+    }),
+  );
+  const opts = options([
+    'run',
+    '--source',
+    'other=' + input,
+    '--year',
+    '2026',
+    '--theme',
+    'mint',
+    '--out',
+    out,
+  ]);
+  const local = verify(await generate(opts));
+  assert.equal(local.posters, 4);
+  const original = fs.readFileSync(local.archive);
+  const meta = JSON.parse(fs.readFileSync(local.analysis));
+  assert.ok(!JSON.stringify(meta).includes('天气晴朗'));
+  const copy = validateNote(
+    {
+      keywords: ['示例'],
+      impression: '出门前先看看天',
+      letter: ['带好伞。', '我可撑不了。'],
+      why: '这是一条模拟测试。',
+    },
+    false,
+  );
+  const ai = verify(await require('../src/report/render.cjs').personalized(out, meta, copy));
+  assert.equal(ai.posters, 6);
+  assert.match(fs.readFileSync(ai.gallery, 'utf8'), /const scenes=\[1,2,5,7,8,9\]/);
+  assert.ok(!fs.readFileSync(local.images[1]).equals(fs.readFileSync(ai.images[1])));
+  assert.deepEqual(fs.readFileSync(local.archive), original);
+});
+
+test('phrase families accept paraphrases, spacing and word-order variants without counting a message twice', () => {
+  const { classify } = require('../src/language.cjs');
+  const variants = {
+    runnable: ['把整份能跑的脚本发来', 'Please send the complete script'],
+    replyZh: [
+      '以后中文回复我',
+      '请切回中文',
+      '用中文就行',
+      '麻烦你用简体中文来解释',
+      '中 文 回 答。用中文回复。',
+      'Can you reply in simplified Chinese?',
+    ],
+    reuse: ['现有的接口继续用', 'Stick with the current endpoint'],
+    todos: ['麻烦把 TODO 都清掉', 'Remove all placeholders'],
+    dependency: ['不需要额外的依赖', 'Avoid additional packages'],
+    repeat: ['你上次也是这个错误', 'You keep making the same mistake'],
+    optimize: ['别擅自重构', 'Avoid unnecessary optimizations'],
+    missingApi: ['根本就没有这个接口', 'That is a fake API'],
+    error: ['运行之后依旧出错', 'Still failing'],
+    comments: ['实现和注释完全不符', 'Comments are out of sync'],
+    scopeOnly: ['只改这一处，其他都别动', 'Change nothing else'],
+    noAny: ['不要使用 `any` 类型', 'Avoid using any as a type'],
+    runFirst: ['能不能先把程序跑通', 'First get it running'],
+    compile: ['这一版构建失败', 'Build failed'],
+    example: ['参照上面的样例来写', 'Match the provided template'],
+    naming: ['不要把命名规范改掉', 'Keep the original naming convention'],
+    wrongFeature: ['功能理解错了', 'That is not what I wanted'],
+    coreOnly: ['关键代码就够了', 'Just show the essential implementation'],
+    inventedLib: ['这个库是编的吧', 'You used a nonexistent package'],
+    memory: ['刚才说过的就忘了', 'Did you forget what we discussed?'],
+  };
+  for (const [id, phrases] of Object.entries(variants)) {
+    for (const phrase of phrases) assert.deepEqual(classify(phrase).prompts, [id], phrase);
+  }
+  assert.deepEqual(classify('请用中文回答，别改别的，只改这里，先跑通').prompts, [
+    'replyZh',
+    'scopeOnly',
+    'runFirst',
+  ]);
+});
+test('phrase counts skip quoted examples, negated requests, conditional errors and unrelated technical discussions', () => {
+  const { classify } = require('../src/language.cjs');
+  for (const phrase of [
+    '翻译这句话：用中文回答',
+    '“用中文回答”是什么意思',
+    '示例：不要用 any',
+    '请不要用中文回复',
+    '不要复用旧接口',
+    '这次不用给完整代码',
+    '中文输入法报错',
+    '检查中文文档',
+    '别只改这里',
+    '不用删除 TODO',
+    '不要卸载已有依赖',
+    '如果编译不过就回滚',
+    '现在不会再报错',
+    '这个 API 没有问题',
+    '这次没有使用接口',
+    '你可别忘了',
+    'I do not need a Chinese translation',
+    'Do not use any external files',
+    'Still no errors',
+    '> 还是报错',
+    '`先跑起来再说`',
+  ])
+    assert.deepEqual(classify(phrase).prompts, [], phrase);
 });

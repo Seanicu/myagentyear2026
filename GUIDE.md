@@ -25,13 +25,26 @@
 
 ### 本机分析与 AI 授权
 
-生成时默认在设备上分析，无需先选模式。明确只要本机分析用 `--text local`，不做文字分析用 `--text off`。导出默认不增加语言标签，显式选择 local 可携带固定类别 ID。自由词表与季度词频不进入合并包，跨设备报告只能对本次有原文的本机部分重新分词。
+生成时默认在设备上分析，无需先选模式。明确只要本机分析用 `--text local`，不做文字分析用 `--text off`。导出默认不增加语言标签，显式选择 local 可携带固定类别 ID。需要跨设备统计词频时，在导出端另选 `--with-terms`，在汇总端用 `--details` 查看私版图表。
 
 - 详细报告和授权解读使用 Node 内置 Intl.Segmenter 和补充词典，过滤常见代码、链接、停用词等。每条最多保留前 256 个有效词，按报告时区去重后统计。词频按出现次数，共现按同一条消息中同时出现计一次，考虑前 48 个高频词。展示至少命中 3 条发言的词和组合，按月绘制最高月归一化的分布。
 - 季度为文档，TF 为该季度词频除以当季有效词数，IDF 为 ln((有效季度数+1)/(含词季度数+1))。至少两个有效季度，当季至少出现两次。四季都出现的词在四季都有数据时权重为零。
-- 报告含 aiOffer 时必须说明发言节选和开放关键词的风险并取得明确同意。用 `node agent.cjs --allow-redacted-analysis "返回的 analysis 路径" --sources codex --lang zh`，对应原来源。脚本按原年份、时区、截止时间和来源重新读取，文件内容可能变化。仅合并包中没有文本，无法抽样。旧版 --allow-ai-deep 和 --allow-ai-summary 仍只返回原有聚合信息。命令行标志不代替用户授权。
+- 报告含 aiOffer 时用返回的问题确认一次。用户同意后，用 `node agent.cjs --allow-redacted-analysis "返回的 analysis 路径" --sources codex --lang zh`，对应原来源。脚本按原年份、时区、截止时间和来源重新读取，文件内容可能变化。仅合并包中没有文本，无法抽样。旧版 --allow-ai-deep 和 --allow-ai-summary 仍只返回原有聚合信息。命令行标志不代替用户授权。
 - 脱敏脚本使用格式和上下文规则，跳过疑似凭据、敏感身份、部分注入指令和过长消息，清除代码并遮盖可识别的邮箱、域名、链接、路径、数字、姓名及项目名称。仅抽取本人发言中的短句。没有识别出敏感字段的片段可能保留原措辞，不保证完全匿名。结果只返回给当前宿主，宿主可能保留工具记录。
-- 每月最多 10 个不同节选，每段对话每月最多 3 个，按高频词和用词多样性排序。对脱敏后文本重做分词、词频、共现和季度 TF-IDF，提供最多 100 个高频词、50 个词对、每季 30 个特色词及重复开头词组，同时附带活跃节奏、模型和 Token 用量。节选是抽样，不能推断全年比例。按 [SKILL.md](SKILL.md) 的创作提示用标准输入传递四个字段给 `node agent.cjs --attach-posters "analysis 路径" "ticket"`。第 7、8 张另行绘制，其他七张沿用首版 PNG，新套图在 `ai/share`。凭据用完即失效。
+- 每月最多 10 个不同节选，每段对话每月最多 3 个，先覆盖不同任务和协作要求，再按高频词和用词多样性补足。对脱敏后文本重做分词、词频、共现和季度 TF-IDF，提供最多 100 个高频词、50 个词对、每季 30 个特色词及重复开头词组，同时附带活跃节奏、模型和 Token 用量。节选是抽样，不能推断全年比例。按 [SKILL.md](SKILL.md) 的创作提示用标准输入传递四个字段给 `node agent.cjs --attach-posters "analysis 路径" "ticket"`。印象页和交接信按主题定位。原版已有这两页时，其他页沿用首版 PNG。补页时会重新绘制整套以更新页码，新套图在 `ai/share`。凭据用完即失效。
+
+### 海报选择与统计口径
+
+统计时总会计算新版内容。只有明确生成详情时才把它写入私版 summary.json。yearbook 提供年度指标，posterPlan 按稳定 id 给出入选页、文案、顺序和动态总数。三套主题按同一份清单绘制，最多 16 页。缺少数据的主题自动省略，文件名、页码、画廊与 ZIP 同步更新。
+
+- Codex 过滤工具状态、自动化心跳与插件清单，识别 IDE、文件引用、浏览器和代码批注的正文边界。选项回复只取答案，语音委托只取本次输入。旧包没有原文，无法去掉此前计入的附文，重新从原记录生成可得到新口径。含图片的 Codex 用户消息单行最多读取 64 × 1024² 个 UTF-16 码元，其他行仍限制为 8 × 1024² 个 UTF-16 码元。
+- 年历突出本人消息最多的日期。最长对话按跨越的本地自然日、活跃日、消息数依次决定。typing 按消息的 Unicode 码点计，含粘贴内容，四档为 1–10、11–50、51–200、201 以上。
+- 模型按本人消息，纯用量按 Token。前三名定图例，其他和未知分开。月度少于 10 条记录、模型可识别率低于 80%、领先不足以排除未知项或并列时都不指定主力，不跨空月统计更替。
+- 工具只使用 Codex、Claude Code、OpenCode、Gemini CLI 支持格式中有 ID 的调用，按来源和调用 ID 去重。合并包只带固定类别和散列标识等统计字段。工具返回不重复计数，不拆解命令内容。脚本、等待、进程交互和协调也算调用，不能据此推断内部命令数或任务完成数。没有调用明细时只采用明确的子 Agent 用量。
+- 本机按分句识别任务、要求与礼貌用语。任务和要求需至少两段对话，前后两种要求需在同一对话的相邻两条本人消息中出现且相隔不超过一天，并至少出现于三段对话。标签可以重叠，不能相加得总对话数。礼貌变化比较同一客户端首尾各 30 天，跨度至少 90 个自然日，每段可分析消息至少 20 条且覆盖至少八成，中文占比相差不超过 30 个百分点。两个窗口合计至少 8 条命中，变化至少 5 个百分点且达到合并比例标准误的 1.96 倍，才讲变化。这是编辑筛选条件，同一对话内的发言有关联，不据此宣称统计显著。旧包缺少 signals 时按未知处理。
+- 前后变化不明显或没有可比时间窗时，看年度可分析消息。至少 30 条且覆盖本人消息的 80% 才单列。礼貌用语占比至少 20% 写经常客气，至多 5% 写直奔主题，且道谢占比至多 1% 才开「不客气」的玩笑。工具记录至少 100 次才加这一项作对照。其余展示最常用的礼貌表达。以上均为可调整的产品阈值。只有观察过才可以报告零次。
+- 派别刻度依次为跨日会话比例、20 字符内消息比例、20 点至次日 6 点前消息比例、已识别模型中主力所占比例。至少 20 条消息、三条有效刻度。跨日轴至少 5 段对话，模型轴至少八成覆盖。
+- 新版可读取旧包。带工具事件的包需使用支持工具事件的版本打开。合并包默认不带语义标签，指定 --text local 或 --with-terms 可导出这类标签。
 
 ## 维护与诊断
 
@@ -52,14 +65,14 @@ node src/cli.cjs run --sources codex,cc-switch --year 2026 --tz Asia/Shanghai --
 
 | 文件 | 用途 |
 | --- | --- |
-| `private/analysis-scope.json` | 仅提供 AI 选项时生成的本机凭据，不包含发言。不要分享 |
+| `private/analysis-scope.json` | 仅提供 AI 选项时生成的本机凭据，保存主题顺序。需要补页时还会保留重绘所需的统计和展示文案，不含聊天原文。不要分享 |
 | `private/index.html` | 仅在请求 `--details`、原话候选或旧版 AI 统计短评时生成。在浏览器打开，查看六项共同指标、月度分布、估算时间、模型覆盖、习惯、账单与来源缺口。不要外发 |
 | `private/summary.json` | 随可选私版生成的结构化统计，含日历和对账数据 |
 | `share/index.html` | 独立离线画廊。支持滑动、方向键、总览、下载。可在预览后单独分享 |
-| `share/01.png` 等、`share/posters.zip` | 单张或整组图片，发出前先核对。只有用量记录而没有本人发言时提供三页简版 |
+| `share/01.png` 等、`share/posters.zip` | 单张或整组图片，发出前先核对。只有用量记录时，按实际数据保留用量、月度模型或子 Agent 页 |
 | `merged.aar` | 仅合并时生成，可供下次重绘。仅限个人使用 |
 
-本地生成默认分析语言习惯。程序仍须在本机解析发言，排除工具回包、计算长度和识别重复。程序识别十类中英文表达。第 6 张按命中的消息条数统计，展示前五种，短语为趣味概括。没有匹配时改用动作或对话节奏。习惯至少出现在三段对话和三个不同日期才用于个人评价。第 7 张按固定中英文概念被提到的消息数排序，同一条里的重复概念只记一次，最多五项。无匹配时回顾第一次发言。关闭文字分析后只用统计特征。不同习惯可以重叠。样本量足够时，比较同一工具首尾各 30 天的表达变化。
+本地生成默认分析语言习惯。程序仍须在本机解析发言，排除工具回包、计算长度和识别重复。程序参照[原梗榜单](https://www.ananlin.com/fun/MJ4POlQeIgtXVH25s4lbF)识别 20 类中英文表达，结合近义说法、语序、限定词和否定语境匹配。每类每条消息最多计一次。旧合并包无法补识别当时未包含的表达。「编程语言」页按命中的消息条数统计，短语为趣味概括。没有匹配时改用高频动作或道谢统计，仍无可用数据则省略。习惯至少出现在三段对话和三个不同日期才用于个人评价。年度印象页按固定中英文概念被提到的消息数排序，同一条里的重复概念只记一次，最多五项。没有关键词时，可结合常见用法或初次见面的日期。关闭文字分析后只用统计特征。不同习惯可以重叠。样本量足够时，比较同一工具首尾各 30 天的表达变化。
 
 再加 `--quotes` 会在私版生成候选图，使用经过简单筛选的 2–12 字中文短句，最多一张首句和三张重复短句。请在本机逐条核对并勾选保存。原话或敏感内容可能存在于这些私版图片中。未选中的句子、候选图以及自由模型别名均不会自动进入公开画廊。项目不含遥测、远程字体或模型调用。宿主自身可能使用云端模型，请避免将原始日志、私版或合并包输入聊天窗口。
 
@@ -77,6 +90,7 @@ node src/cli.cjs run --sources codex,cc-switch --year 2026 --tz Asia/Shanghai --
 | gemini | `~/.gemini/tmp/*/chats/session-*.json` | Gemini CLI 的 messages 数组版 JSON，未覆盖其他存储版本 |
 | qoder | `$QODER_CONFIG_DIR/projects` 或 `~/.qoder/projects` | [Claude 格式的 Qoder CLI 记录](https://github.com/hindsightai/hindsight/issues/5431)，不包含 IDE |
 | deepseek | `$DSH_HOME/sessions` 或 `~/.dsh/sessions` | [DSH 事件日志](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/persistence.md)，session.v4.jsonl 及[多帧 zstd](https://github.com/farion1231/cc-switch/issues/8769)，使用 user/message、assistant/message 和压缩摘要用量 |
+| workbuddy | `~/.workbuddy/projects/<工作区>/<会话>.jsonl` | 实验支持。[公开格式参考](https://github.com/xiyanchenrayna/workbuddy-copilot/blob/main/docs/workbuddy-file-structure.md)。读取有 sessionId、id 和时间戳的 message/user 发言，优先提取 user_query，排除系统提醒。暂不读数据库、traces、积分、模型和工具用量 |
 | antigravity | `~/.gemini/antigravity{,-cli,-ide}/brain` | [可读 transcript](https://github.com/akitaonrails/ai-memory/blob/main/docs/desktop/antigravity.md) 的 USER_INPUT 与已完成 PLANNER_RESPONSE，要求有效时间和 step_index。缺失时间或仅有原生二进制时无法统计 |
 | other | 手动传入规范化 JSONL | 每行一个用户事件或用量事件，不需要导入助手原文 |
 
@@ -96,7 +110,19 @@ other 文件示例。ID 在同一来源和事件类型内应全局稳定且唯�
 
 ## 多设备
 
-各机分别运行 export，把自己的 .aar 文件带到同一台电脑，再执行 merge。不需要登录或上传。
+想把 A 机器的 Codex、Antigravity 和 WorkBuddy 汇入 B 机器的 Codex 时，可以直接让两台机器上的 Agent 依次处理。需要词频分析时使用下例。
+
+```sh
+node agent.cjs --export --sources codex,antigravity,workbuddy --with-terms --out A.aar
+# 私下拷贝到 B 机器后
+node agent.cjs --sources codex --include A.aar --details
+```
+
+只说导出时，`node agent.cjs --export` 按已知目录发现来源，范围不明确时返回选择问题。只导出本机，不会自动查找其他包。也可在各机分别导出，最后执行 merge 保留汇总包。
+
+- `--with-terms` 包含固定标签和每条发言经脱敏分词后排序的词表，保留重复次数，去掉原始顺序。脱敏会跳过高风险记录及超过 16000 字符的输入，截取处理后的前 220 个字符。单词、专名及同条发言的词语组合仍可能透露隐私，建议配合 `--encrypt`，不要公开。旧版阅读器可能忽略词表。
+- 汇总时先去重，优先使用本机分词，重复包的词表不一致时放弃该条导入词表。按报告时区重算月度分布、共现和季度 TF-IDF。三条发言的展示门槛在汇总后应用。旧包缺少的词表无法补算。合并再导出会保留已有词表，`merge --text off` 会移除词表和语言标签。导入词表不用于生成 AI 发言节选。
+- 返回的 reconciliation 和私版「来源核对」列出本机及各文件贡献。先算本机，再按文件顺序归属新增会话、发言和用量。重复条数涵盖各类事件，冲突按组排除。语言标签和分词覆盖按最终去重后的发言计。无新增用量记录不代表实际零消耗。
 
 ```sh
 node src/cli.cjs export --sources codex --text local --out laptop.aar
@@ -123,7 +149,7 @@ node src/cli.cjs render --input combined/merged.aar --theme mint --name 阿澈
 `npm test` 使用临时合成夹具，覆盖解析、去重、隐私、时间边界、加密往返及 PNG/HTML 输出。`npm run bundle` 在 dist 生成可解压的 Skill ZIP 和 SHA-256 校验文件，含项目代码、字体和依赖锁，不含 node_modules、运行时或本机报告。
 
 绘图由前端代码生成 SVG，优先用本机 Chrome、Chromium 或 Edge 通过独立临时配置、管道和内嵌 HTML 截图。返回值 `renderer` 为 html。无可用浏览器时自动用随包的 resvg-wasm 渲染相同画面，返回 svg。维护者可用环境变量 `AAR_RENDERER=html` 或 `AAR_RENDERER=svg` 强制指定。第三方组件见 [NOTICE](assets/runtime/NOTICE.md)。默认无需 Python、浏览器或字体安装。
-深空光谱的九幅底图由 [scripts/optics.cjs](scripts/optics.cjs) 调用 Three.js 和 WebGL 2 着色器，以 2160 × 2880 渲染。封面和第 7 张保留原始分辨率，其余底图降采样到 1080 × 1440，均随包保存在 `assets/optics`。导出时再根据用户数据绘制日历、刻度、图表、年份和文字。第 5 张表盘从正上方的午夜开始顺时针排列 24 小时，整点处的外圈波高与该小时的消息总数成正比。重建底图需要支持浮点颜色缓冲的 Chrome 或 Chromium，维护者可在独立目录安装 `three@0.180.0`，从项目根目录运行 `NODE_PATH=/path/to/node_modules node scripts/optics.cjs 1 2 3 4 5 6 7 8 9`。也可以只指定需要重绘的页码。生成个人报告不需要执行此步骤。
+深空光谱的 16 幅底图由 [scripts/optics.cjs](scripts/optics.cjs) 调用 Three.js 和 WebGL 2 着色器，以 2160 × 2880 渲染。封面和年度印象页保留原始分辨率，其余底图降采样到 1080 × 1440，均随包保存在 `assets/optics`。导出时再根据用户数据绘制日历、刻度、图表、年份和文字。消息时间页的表盘从正上方的午夜开始顺时针排列 24 小时，整点处的外圈波高与该小时的消息总数成正比。重建底图需要支持浮点颜色缓冲的 Chrome 或 Chromium，维护者可在独立目录安装 `three@0.180.0`，从项目根目录运行 `NODE_PATH=/path/to/node_modules node scripts/optics.cjs 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16`。也可以只指定需要重绘的底图编号，见 [底图映射](src/report/deck.cjs)。生成个人报告不需要执行此步骤。
 
 内置的五份静态字体由 FontTools 转换并重命名。深空光谱用 Noto Sans SC 350、Space Grotesk 500 和 IBM Plex Mono 400，卡通主题用 Noto Sans SC 700 和 Archivo Black。对应的 OFL 授权见 assets 目录。维护者安装 fonttools、brotli 和以下 Fontsource 包后，可用 `python scripts/fonts.py /path/to/node_modules` 重建。少见字和 emoji 可能没有字形。
 

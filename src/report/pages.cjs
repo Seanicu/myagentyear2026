@@ -5,30 +5,7 @@ const { fmt } = require('./story.cjs');
 const white = '#f1f6ff',
   cyan = '#a3e4fd',
   muted = '#b2c4db';
-const titles = (en) =>
-  en
-    ? [
-        'Opening',
-        'Days together',
-        'Tokens & cost',
-        'Favorite models',
-        'Message times',
-        'Programming languages',
-        'Your keywords',
-        'To the next Agent',
-        'Until next time',
-      ]
-    : [
-        '序章',
-        '见面的日子',
-        '用量与费用',
-        '最爱的模型',
-        '发消息的时间',
-        '编程语言',
-        '年度关键词',
-        '写给下一任 Agent',
-        '尾声',
-      ];
+const { titles, entries } = require('./deck.cjs');
 function text(x, y, str, max, width, color = white, anchor = 'start', spacing = 0, face = 'PosterSC') {
   const isMono = face.startsWith('PosterMono');
   const units = Array.from(String(str)).reduce(
@@ -49,7 +26,7 @@ function text(x, y, str, max, width, color = white, anchor = 'start', spacing = 
   );
   spacing = Math.min(spacing, (width / Math.max(1, String(str).length)) * 0.25);
   const size = Math.min(max, (width - String(str).length * spacing) / Math.max(1, units));
-  return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${face}" font-size="${size}" letter-spacing="${spacing}" fill="${color}">${esc(str)}</text>`;
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${face}" font-size="${size}" letter-spacing="${spacing}" fill="${color}">${esc(face === 'PosterSC' ? String(str).replace(/[‘’]/g, "'") : str)}</text>`;
 }
 const center = (y, str, max, width = 920, color, space) =>
   text(540, y, str, max, width, color, 'middle', space, bookFace);
@@ -57,13 +34,15 @@ const rect = (x, y, w, h, color, r = 0) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${color}"/>`;
 const dot = (x, y, r, color) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
 const percent = (n, total) =>
-  n === total
-    ? '100%'
-    : n * 1000 < total
-      ? '<0.1%'
-      : n * 1000 > total * 999
-        ? '>99.9%'
-        : +((n * 100) / total).toFixed(1) + '%';
+  !n
+    ? '0%'
+    : n === total
+      ? '100%'
+      : n * 1000 < total
+        ? '<0.1%'
+        : n * 1000 > total * 999
+          ? '>99.9%'
+          : +((n * 100) / total).toFixed(1) + '%';
 
 const bookFace = 'PosterGrotesk, PosterLight';
 const monoFace = 'PosterMono, PosterLight';
@@ -78,7 +57,10 @@ function daysEnd(days) {
   const widths = [0.645, 0.435, 0.598, 0.606, 0.63, 0.599, 0.615, 0.559, 0.611, 0.615];
   return Array.from(String(days)).reduce((x, c) => x + 199 * widths[c] - 7, 99);
 }
-function calendar(d, p) {
+function calendar(d, p, item) {
+  const peaks = item.peaks,
+    peak = peaks[0];
+  const gold = p.space ? '#ffce92' : p.fg;
   const label = (...args) => type(p, ...args);
   const { en } = d;
   const colors = p.space ? heat : [p.track, '#a9bbed', '#719aea', '#404be0', p.accent, p.red];
@@ -98,30 +80,59 @@ function calendar(d, p) {
         if (p.space && count)
           art += glow(x(i), y, 14 + level * 2.7, 14 + level * 2.7, 'cell' + level, 0.15 + 0.08 * level);
         art += dot(x(i), y, p.space ? (count ? 4.5 + level * 1.28 : 3.8) : count ? 8.6 : 5.7, colors[level]);
+        if (peak && count === peak.count)
+          art += stroke('M' + (x(i) - 13) + ' ' + y + 'a13 13 0 1 0 26 0a13 13 0 1 0 -26 0', gold, 2.5);
       }
     }
   }
   return (
     art +
-    label(80, 1194, en ? 'Daily messages' : '每日消息数', 31, 253, p.muted) +
-    label(470, 1194, en ? 'No record' : '无记录', 27, 144, p.muted, 'end') +
-    R(6, (i) => dot(501 + i * 36, 1184, i ? 10 : 6, colors[i])) +
-    label(717, 1194, (en ? 'Peak · ' : '最高 ') + fmt(d.peak) + (en ? '' : ' 条'), 27, 280, p.fg) +
+    label(80, 1194, en ? 'Daily messages' : '每日消息数', 29, 221, p.muted) +
+    R(6, (i) => dot((p.space ? 267 : 330) + i * 35, 1184, i ? 10 : 6, colors[i])) +
+    (peak
+      ? label(
+          1000,
+          1194,
+          (peaks.length > 1
+            ? peaks.length + (en ? ' days tied' : ' 天并列')
+            : (en ? 'Peak ' : p.space ? '最忙的一天 ' : '最忙 ') + peak.day.slice(5).replace('-', '.')) +
+            '  ·  ' +
+            fmt(peak.count) +
+            (en ? ' msgs' : p.space ? ' 条消息' : ' 条'),
+          32,
+          p.space ? 518 : 447,
+          gold,
+          'end',
+          'mono',
+        )
+      : label(1000, 1194, en ? 'Fewer to more' : '由少到多', 29, 360, p.muted, 'end')) +
+    (item.characters
+      ? label(
+          80,
+          1146,
+          fmt(item.characters) + (en ? ' characters incl. pasted text' : ' 个字符，含粘贴内容'),
+          23,
+          900,
+          p.muted,
+        )
+      : '') +
     label(
       80,
       1280,
       en
         ? `${d.messages} message${d.total === 1 ? '' : 's'}  /  Longest streak · ${d.longest} day${d.longest === 1 ? '' : 's'}`
-        : `一共发了 ${d.messages} 条消息，最长连聊 ${d.longest} 天。`,
+        : p.space
+          ? `你一共发了 ${d.messages} 条消息，最长连着聊了 ${d.longest} 天`
+          : `一共发了 ${d.messages} 条消息，最长连聊 ${d.longest} 天。`,
       39,
       926,
       p.fg,
     )
   );
 }
-function bars(values, labels, baseline, maxH, p) {
+function bars(values, labels, baseline, maxH, p, width = 920) {
   const max = Math.max(...values),
-    step = 920 / values.length;
+    step = width / values.length;
   if (p.space) {
     const week = values.length === 7;
     const lines = R(
@@ -129,14 +140,16 @@ function bars(values, labels, baseline, maxH, p) {
       (k) =>
         '<path stroke="#c3dfff" stroke-dasharray="2 7" opacity=".25" d="M80 ' +
         (baseline - (maxH * k) / 3) +
-        'h920"/>',
+        'h' +
+        width +
+        '"/>',
     );
     return (
       lines +
       values
         .map((v, i) => {
           const peak = v === max,
-            w = week ? 77 : 22,
+            w = week ? 77 : width < 600 ? 11 : 22,
             x = 80 + step * (i + 0.5),
             h = max ? (v / max) * maxH : 0;
           const top = baseline - h,
@@ -177,7 +190,7 @@ function bars(values, labels, baseline, maxH, p) {
     })
     .join('');
 }
-function middle(d, i, p) {
+function middle(d, i, p, item) {
   const { en } = d,
     { fg, muted, accent, track, space } = p;
   const say = (zh, eng) => (en ? eng : zh);
@@ -199,15 +212,20 @@ function middle(d, i, p) {
         head(say('这一年，你和 Agent 聊了', 'You chatted with your Agent on')) +
         (space
           ? label(71, 537, d.days, 199, 404, 'url(#pearl)', 'start', 'body', -7) +
-            label(daysEnd(d.days), en ? 530 : 535, say('天', d.days === 1 ? 'day' : 'days'), en ? 47 : 72, 150, fg)
+            label(
+              daysEnd(d.days),
+              en ? 530 : 535,
+              say('天', d.days === 1 ? 'day' : 'days'),
+              en ? 47 : 72,
+              150,
+              fg,
+            )
           : left(415, d.days + say(' 天', d.days === 1 ? ' day' : ' days'), 188, fg)) +
-        calendar(d, p)
+        calendar(d, p, item)
       );
     case 3: {
       const b = d.billing;
-      const price = b.money
-        ? say('折合 API 约 ', 'Estimated API cost ') + b.money
-        : say('API 估价资料不足', 'API estimate unavailable');
+      const price = say('折合 API 约 ', 'Estimated API cost ') + b.money;
       return (
         mid(222, b.audit ? 'CC Switch' : say('这一年的 Token 用量', 'Tokens this year'), 51) +
         mid(
@@ -228,7 +246,7 @@ function middle(d, i, p) {
           60,
           accent,
         ) +
-        mid(1142, price, 49) +
+        (b.money ? mid(1142, price, 49) : '') +
         (b.coverage
           ? mid(
               1210,
@@ -240,46 +258,8 @@ function middle(d, i, p) {
         (b.paid ? mid(1291, say('确认实付', 'Confirmed paid') + '   ' + b.paid, 43) : '')
       );
     }
-    case 4: {
-      const t = d.favorite
-        ? say('你最爱的模型', 'Your favorite model')
-        : !d.hasModels
-          ? say('模型未知，按客户端统计', 'Apps · model unknown')
-          : d.tied
-            ? say('已识别模型并列', 'Known models tied')
-            : say('已识别的模型', 'Known models');
-      const main = d.tied ? say('并列第一', 'A tie') : d.rankings[0][0];
-      const leading = d.rankings[0][1];
-      return (
-        head(t) +
-        hero(main) +
-        label(1000, 605, say('条数   /   占全部消息', 'Count    /    Share'), 28, 366, muted, 'end') +
-        d.rankings
-          .map(([name, n], j) => {
-            const y = 695 + j * 121,
-              w = (920 * n) / leading,
-              c = space
-                ? ['#b4fff0', '#97d7ff', '#c9baff', '#edacce', '#ffd4b1'][j]
-                : n === leading
-                  ? accent
-                  : p.red;
-            return (
-              left(y, pad(d.rankings.findIndex((row) => row[1] === n) + 1), 32, c) +
-              label(153, y, name, 43, 507, fg) +
-              label(832, y, fmt(n), 38, 158, fg, 'end', 'mono') +
-              label(1000, y, percent(n, d.total), 36, 151, c, 'end', 'mono') +
-              (space
-                ? stroke('M80 ' + (y + 34) + 'H1000', track, 3) +
-                  R(47, (k) => stroke('M' + (80 + 20 * k) + ' ' + (y + 30) + 'v8', muted, 1, 0.39)) +
-                  rect(80, y + 27, w, 14, 'url(#band' + j + ')', 2) +
-                  stroke('M' + (80 + w) + ' ' + (y + 24) + 'v20', c, 2) +
-                  glow(80 + w, y + 34, 46, 27, j > 2 ? 'sun' : 'ice', 0.52)
-                : rect(80, y + 27, 920, 14, track, 7) + rect(80, y + 27, w, 14, c, 7))
-            );
-          })
-          .join('')
-      );
-    }
+    default:
+      return require('./cards.cjs').compose(d, p, item, { label, left, mid, rect, dot, percent });
     case 5: {
       const week = en
         ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -290,6 +270,19 @@ function middle(d, i, p) {
       const top =
         days.length > 3 ? say('多日并列', days.length + ' days tied') : days.map((n) => week[n]).join(' / ');
       const hour = pad(hours[0]) + ':00–' + pad((hours[0] + 1) % 24) + ':00';
+      if (space) {
+        const peak =
+          hours.length > 1 ? say('高峰时段之一', 'A peak hour') : say('每日高峰时段', 'Daily peak hour');
+        const ticks = Array.from({ length: 24 }, (_, k) => (k % 4 === 0 ? pad(k) : ''));
+        return (
+          left(198, say('你最爱在哪天找 Agent？', 'Your busiest day with your Agent?'), 47) +
+          label(76, 338, top, 116, 920, 'url(#aurora)') +
+          bars(d.weekdays, week, 632, 201, p) +
+          left(857, peak, 43, fg, 425) +
+          label(77, 962, hour, 77, 439, 'url(#aurora)', 'start', 'body', -1) +
+          bars(d.hourly, ticks, 1214, 166, p, 435)
+        );
+      }
       return (
         head(say('你最爱在哪天找 Agent ?', 'Your busiest day with your Agent?')) +
         hero(top, 127) +
@@ -312,7 +305,18 @@ function middle(d, i, p) {
       );
     }
     case 6: {
-      const rows = d.dialects.length ? d.dialects : d.actions;
+      const dialects = d.theme === 'paper' ? d.dialects.slice(0, 10) : d.dialects;
+      const languages = dialects.some(([, count]) => count) ? dialects.length : 0;
+      const rows = languages ? dialects : d.actions;
+      if (!d.quote && item.thanks && !rows.length)
+        return (
+          head(item.title) +
+          hero(say('谢谢', 'Thank you')) +
+          mid(
+            727,
+            say('有 ' + item.thanks + ' 条消息在道谢。', 'You gave thanks in ' + item.thanks + ' messages.'),
+          )
+        );
       if (d.quote || !rows.length)
         return (
           head(say('你的对话节奏', 'Your conversation style')) +
@@ -328,14 +332,38 @@ function middle(d, i, p) {
             accent,
           )
         );
-      const languages = d.dialects.length;
-      const hits = d.dialects.filter(([, count]) => count > 0).length;
+      const hits = dialects.filter(([, count]) => count > 0).length;
       const title = languages
         ? d.year + say(' 流行「编程语言」', ' programming languages')
         : say('你的高频指令', 'Your frequent commands');
       const headline = languages
         ? say(`你已熟练掌握 ${hits} / ${languages} 种`, `You’ve mastered ${hits} of ${languages}`)
         : say('说人话，也能编程', 'Code in plain English');
+      if (languages > 10) {
+        const line = (entry, j) => {
+          const [name, count] = entry;
+          const x = 80 + Math.floor(j / 10) * 475,
+            y = 406 + (j % 10) * 54;
+          const c = count ? accent : muted;
+          return (
+            '<g role="listitem" opacity="' +
+            (count ? 1 : space ? 0.55 : 0.52) +
+            '">' +
+            label(x, y, '>', 26, 20, c) +
+            label(x + 29, y, name, 31, count >= 1000 ? 284 : 320, fg) +
+            label(x + 441, y, fmt(count) + say(' 条', ''), 26, count >= 1000 ? 119 : 86, c, 'end', 'mono') +
+            rect(x, y + 17, 441, 1.3, track) +
+            '</g>'
+          );
+        };
+        return (
+          left(190, title, 42, fg, space ? 920 : 695) +
+          label(76, 316, headline, 86, 932, space ? 'url(#aurora)' : accent, 'start', 'body', -2) +
+          '<g role="list">' +
+          rows.map(line).join('') +
+          '</g>'
+        );
+      }
       const fade = [1, 1, 1, 0.77, 0.51, 0.29, 0.15, 0.088, 0.046, 0.021];
       // The disk falls off within the scene. Fade text and rules together,
       // without inserting an opaque strip across its upper rim.
@@ -356,30 +384,57 @@ function middle(d, i, p) {
         rows
           .slice(0, languages || 5)
           .map(([name, count], j) => {
-            const y = 423 + j * (space && languages ? 58 : 61);
+            const y = 423 + j * (languages && hits > 6 ? 50 : space && languages ? 58 : 61);
             return (
               '<g role="listitem" opacity="' +
-              (languages ? fade[j] : 1) +
+              (languages && !count ? fade[j] : 1) +
               '">' +
               left(y, '>', 40, accent) +
-              label(143, y, name, 42, 555, fg) +
+              label(143, y, name, hits > 6 ? 35 : 42, 555, fg) +
               label(1000, y, fmt(count) + say(' 条', ' msgs'), 35, 294, accent, 'end', 'mono') +
               rect(80, y + 13, 920, 1.5, track) +
               '</g>'
             );
           })
           .join('') +
-        '</g>'
+        '</g>' +
+        (item.thanks
+          ? left(
+              1030,
+              say(
+                '还有 ' + item.thanks + ' 条消息，在向你的 Agent 道谢。',
+                'You also gave thanks in ' + item.thanks + ' messages.',
+              ),
+              34,
+              accent,
+              space ? 900 : 385,
+            )
+          : '')
       );
     }
     case 7: {
       const n = d.keywords.length;
+      const thought = d.ai ? d.impression : item.impression;
+      const focus = thought || item.use || say('这一年的关键词', 'Your year in words');
       return (
-        head(say('你的 Agent 这样评价你：', 'How your Agent sees you')) +
-        hero(d.impression, 95) +
+        head(
+          thought
+            ? say('你的 Agent 眼中的你', 'Through your Agent’s eyes')
+            : item.use
+              ? say('你和 Agent 一起做过的事', 'What you worked on')
+              : say('在你发来的消息里', 'In your messages'),
+        ) +
+        hero(focus, 95) +
+        (n && thought && item.use
+          ? left(457, say('你常和 Agent 一起做的事 · ', 'Together · ') + item.use, 32, muted)
+          : '') +
         left(
           552,
-          n ? say('年度关键词', 'Your keywords') + '  TOP ' + n : say('这一年，记住了', 'Your first message'),
+          n
+            ? say('年度关键词', 'Your keywords') + '  TOP ' + n
+            : item.use && thought
+              ? say('常一起做的事', 'Your projects')
+              : say('初次见面', 'Your first chat'),
           41,
           accent,
         ) +
@@ -391,18 +446,20 @@ function middle(d, i, p) {
                   label(157, 680 + j * 128, word, space ? 64 : 72, 375, fg),
               )
               .join('')
-          : left(737, d.first, 62, fg, 510) +
-            left(853, say('第一次发来消息', 'First message'), 39, muted, 440)) +
-        left(
-          1290,
-          d.ai
-            ? say('AI 深度解读', 'AI interpretation')
-            : n
-              ? say('按关键词出现的消息数排序', 'Ranked by messages mentioning each topic')
-              : say('按可见的发言记录回顾', 'Based on recorded activity'),
-          22,
-          muted,
-        )
+          : left(737, item.use && thought ? item.use : d.first, 62, fg, 510) +
+            left(853, item.use && thought ? '' : say('第一次发来消息', 'First message'), 39, muted, 440)) +
+        (space && !d.ai
+          ? ''
+          : left(
+              1290,
+              d.ai
+                ? say('AI 深度解读', 'AI interpretation')
+                : n
+                  ? say('按关键词出现的消息数排序', 'Ranked by messages mentioning each topic')
+                  : say('按可见的发言记录回顾', 'Based on recorded activity'),
+              22,
+              muted,
+            ))
       );
     }
     case 8:
@@ -421,10 +478,10 @@ function middle(d, i, p) {
         label(en ? 80 : 65, 251, say('（来自上一任）', '(From the previous Agent)'), 31, 485, accent) +
         d.letter
           .map((line, j) =>
-            left(390 + j * 103, line, 81, j === d.letter.length - 1 ? (space ? 'url(#aurora)' : accent) : fg),
+            left(376 + j * 94, line, 78, j === d.letter.length - 1 ? (space ? 'url(#aurora)' : accent) : fg),
           )
           .join('') +
-        left(1280, d.why, 40, fg)
+        (space ? '' : left(1280, d.why, 40, fg))
       );
   }
 }
@@ -447,10 +504,9 @@ function imprint(n, total, en, fg = muted, footer = fg, space = true) {
   );
 }
 function cosmos(d, selection) {
-  const pages = selection || (d.onlyUsage ? [1, 3, 9] : [1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  const total = d.onlyUsage ? 3 : 9;
-  const cards = pages.map((page, j) => {
-    const n = total === 3 ? j + 1 : page;
+  const pages = entries(d, selection);
+  const cards = pages.map((item) => {
+    const { scene: page, number: n, total } = item;
     const en = d.en;
     const content =
       page === 1
@@ -460,7 +516,7 @@ function cosmos(d, selection) {
           ? center(244, d.opening, 98, 935, 'url(#aurora)', 4) +
             center(354, d.lastLine, 50, 915, white, 6) +
             center(1290, d.lastIntro, 34, 921, white)
-          : middle(d, page, { fg: white, muted, accent: cyan, track: '#20304e', space: true });
+          : middle(d, page, { fg: white, muted, accent: cyan, track: '#20304e', space: true }, item);
     return (
       '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1440" viewBox="0 0 1080 1440">' +
       sky(page, d) +
@@ -469,6 +525,12 @@ function cosmos(d, selection) {
       '</svg>'
     );
   });
-  return { cards, titles: pages.map((i) => titles(d.en)[i - 1]) };
+  return {
+    cards,
+    titles: titles(
+      pages.map((x) => x.id),
+      d.en,
+    ),
+  };
 }
-module.exports = { middle, cosmos, titles, imprint, reportTitle };
+module.exports = { middle, cosmos, imprint, reportTitle };

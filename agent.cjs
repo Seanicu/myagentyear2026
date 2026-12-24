@@ -46,6 +46,8 @@ function choose(opts, probe = detect, current = opts.current || host(process.env
         : '没有在常用位置找到本机会话。你用的是哪个客户端？如果记录在另一台设备上，也可以在那台设备上让 Agent 导出合并包。',
     };
   }
+  if (opts.command === 'export')
+    return { ...base, reason: 'export_scope', question: `发现了 ${candidates.map(c=>c.name).join('、')} 的数据目录。要把哪些工具的记录放入一个合并包？` };
   const question = ids.includes(current)
     ? `除了当前的 ${clients[current]}，还发现了 ${other} 的数据目录。只统计 ${clients[current]}、合成一份，还是分别生成？`
     : ids.length === 1
@@ -62,7 +64,7 @@ function verify(result) {
     check(stat.isFile() && stat.size > 0, '部分报告未生成。');
   };
   for (const f of [gallery, archive, ...(report?[report]:[])]) checkFile(f);
-  check([3, 9].includes(posters), '海报数量与报告不符。');
+  check(Number.isInteger(posters) && posters >= 3 && posters <= 16, '海报数量与报告不符。');
   const { unzipSync } = require('./assets/runtime/fflate.cjs');
   const contents = unzipSync(fs.readFileSync(archive));
   check(Object.keys(contents).length === posters, '海报压缩包不完整。');
@@ -119,8 +121,9 @@ async function run(argv) {
     check(argv.length === 2, '请仅指定已获本次授权的私版路径。');
     return require('./src/deep.cjs').disclose(argv[1]);
   }
-  const parsed = options(['run', ...argv], true);
-  check(parsed.command === 'run', '请按 SKILL.md 调用生成入口。');
+  const exporting = argv[0] === '--export';
+  const parsed = options(exporting ? ['export', ...argv.slice(1)] : ['run', ...argv], true);
+  check(parsed.command === (exporting ? 'export' : 'run'), '请按 SKILL.md 调用生成入口。');
   const opts = choose(parsed);
   if (opts.status) return opts;
   if (opts.textMode === 'ai' && !opts.ai) {
@@ -129,6 +132,10 @@ async function run(argv) {
   }
   check(!opts.quotes || !opts.files.length, '合并包不含原话。原话候选请在来源设备生成。');
   if (process.platform !== 'win32') process.umask(0o077);
+  if (exporting) {
+    const result = await generate(opts);
+    return { status: Object.keys(result.issues).length ? 'partial' : 'done', year: opts.year, ...result };
+  }
   const reports = [],
     unavailable = [];
   if (opts.separate) {

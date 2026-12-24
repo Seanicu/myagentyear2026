@@ -8,8 +8,8 @@ const { terms, analyze } = require('./vocabulary.cjs');
 const { excerpt } = require('./redact.cjs');
 
 const consent = {
-  zh: '本机版已完成。是否允许当前 Agent 深度解读，另做一套含原创关键词、印象和交接信的海报（第 7、8 张）？分享前请先检查。脚本会重读本次选定的本机记录，提供脱敏后的用户发言节选、表达习惯、开放关键词、季度趋势及使用统计。可能经云端处理，自动脱敏可能遗漏专名、身份或业务信息。拒绝不影响本机版。',
-  en: 'Your local report is ready. Allow this agent to create a second set with original keywords, impressions and a handoff on posters 7 and 8? Review before sharing. A local script will reread the selected sources and share redacted excerpts of your messages, writing patterns, open keywords, quarterly trends and usage metrics with this agent. Cloud processing is possible. Automatic masking can miss names, identities or business details. Declining keeps the local report intact.',
+  zh: '想让我再写一版年度印象和交接信吗？我会结合本次记录中脱敏后的发言节选、关键词和统计来写，保留原版。当前 Agent 可能经云端处理，脱敏偶有遗漏。',
+  en: 'Want a second edition with personalized keywords, an impression and a handoff? I’ll use redacted excerpts and stats from the selected records. This agent may use cloud processing and masking can miss details. Your original stays intact.',
 };
 function scope(opts) {
   return hash(
@@ -41,7 +41,11 @@ function material(data, opts) {
       .split(/[。！？!?;；]|\.\s/)
       .map((x) => x.trim())
       .sort((a, b) => b.length - a.length)[0];
-    buckets[month].push({ score, session: e.session, text });
+    // Reserve space for different kinds of requests, including follow-ups.
+    // Classify the masked clause itself, not a different clause in the same message.
+    const { signals } = require('./signals.cjs').signals(text, require('./core.cjs').habits);
+    const facets = [...signals.controls, ...signals.uses];
+    buckets[month].push({ score, session: e.session, text, facets });
     const start = words.slice(0, 3).join(' ');
     if (words.length >= 3) styles.set(start, (styles.get(start) || 0) + 1);
   }
@@ -50,14 +54,19 @@ function material(data, opts) {
     .map((bucket, i) => {
       const picks = [],
         counts = new Map();
-      for (const r of bucket.sort((a, b) => b.score - a.score)) {
-        const key = r.text.toLowerCase().replace(/[\s\p{P}]/gu, '');
-        if (seen.has(key) || key.length < 8 || (counts.get(r.session) || 0) >= 3) continue;
-        seen.add(key);
-        counts.set(r.session, (counts.get(r.session) || 0) + 1);
-        picks.push(r.text);
-        if (picks.length === 10) break;
-      }
+      const covered = new Set();
+      const sorted = bucket.sort((a, b) => b.score - a.score);
+      for (const diverse of [true, false])
+        for (const r of sorted) {
+          if (picks.length === 10) break;
+          if (diverse && !r.facets.some((id) => !covered.has(id))) continue;
+          const key = r.text.toLowerCase().replace(/[\s\p{P}]/gu, '');
+          if (seen.has(key) || key.length < 8 || (counts.get(r.session) || 0) >= 3) continue;
+          for (const id of r.facets) covered.add(id);
+          seen.add(key);
+          counts.set(r.session, (counts.get(r.session) || 0) + 1);
+          picks.push(r.text);
+        }
       return { month: i + 1, excerpts: picks };
     })
     .filter((m) => m.excerpts.length);
@@ -90,6 +99,16 @@ function material(data, opts) {
     actions: s.language.pairs
       .slice(0, 8)
       .map((x) => [opts.lang === 'en' ? require('./en.cjs').label(x.label) : x.label, x.count]),
+    // Local fixed categories cover messages even if an excerpt is skipped.
+    collaboration: s.yearbook.language,
+    thread: s.yearbook.longest && {
+      spanDays: s.yearbook.longest.span,
+      activeDays: s.yearbook.longest.days.length,
+      userMessages: s.yearbook.longest.messages,
+    },
+    work: { tools: s.yearbook.tools, subagent: s.yearbook.subagent },
+    axes: s.yearbook.axes,
+    closing: { mentions: s.finish, within30Minutes: s.returns },
     habits: s.behaviors.map((b) => [b.id, b.count, b.sessions]),
     terms: frequent.map((t) => [t.word, t.count]),
     pairs: v?.cooccurrence || [],
@@ -103,7 +122,7 @@ function material(data, opts) {
 }
 async function prepare(report, opts) {
   const file = scopePath(report);
-  const meta = readJSON(file, 4096);
+  const meta = readJSON(file, 128 * 1024);
   const ticket = meta.ticket;
   check(
     meta.digest === hash(ticket, scope(opts), meta.year, meta.zone, meta.now, meta.lang),
@@ -152,7 +171,11 @@ function scopePath(report) {
 function bind(target, opts, ticket, s) {
   const { year, zone, now, lang, details, theme, nickname, demo } = opts;
   const digest = hash(ticket, scope(opts), year, zone, now, lang);
-  const { name, range } = require('./report/story.cjs').story(s, { lang, nickname, demo });
+  const view = require('./report/story.cjs').story(s, opts);
+  const { name, range } = view;
+  const ids = s.posterPlan.map((x) => x.id);
+  // Only sparse decks need their public display values again for a changed page count.
+  const redraw = ids.includes('impression') && ids.includes('letter') ? undefined : view;
   const file = path.join(target, 'private', 'analysis-scope.json');
   fs.mkdirSync(path.dirname(file), { mode: 0o700, recursive: true });
   fs.writeFileSync(
@@ -169,6 +192,8 @@ function bind(target, opts, ticket, s) {
       demo,
       name,
       range,
+      ids,
+      redraw,
       rangeStart: s.rangeStart,
       rangeEnd: s.rangeEnd,
     }),
@@ -206,7 +231,7 @@ function validateNote(note, en) {
 }
 async function personalize(file, proof, note) {
   check(scopePath(file) === file, '请传入分析凭据。');
-  const meta = readJSON(file, 4096);
+  const meta = readJSON(file, 128 * 1024);
   check(proof === hash(meta.ticket, 'posters', meta.digest), '票据不匹配。');
   const copy = validateNote(note, meta.lang === 'en');
   const root = path.dirname(path.dirname(file));

@@ -92,10 +92,10 @@ test('single client generates local report by default without AI', (t) => {
   const result = invoke();
   assert.ok(!result.reports[0].ai);
   assert.equal(result.status, 'done');
-  assert.equal(result.reports[0].posters, 9);
+  assert.equal(result.reports[0].posters, 4);
   const report = result.reports[0];
   assert.equal(report.report, undefined);
-  assert.equal(report.images.length,9);
+  assert.equal(report.images.length,4);
   assert.ok(!fs.existsSync(path.join(path.dirname(report.analysis),'index.html')));
   assert.ok(!fs.existsSync(path.join(path.dirname(report.analysis),'summary.json')));
   fs.writeFileSync(path.join(path.dirname(report.gallery), '01.png'), 'bad');
@@ -169,7 +169,7 @@ test('user-provided merge packs work alone or combined with local sessions', (t)
   assert.deepEqual(pack.reports[0].sources, ['codex']);
   const merged = invoke('--details','--text','off','--sources', 'claude-code,codex', '--include', file);
   assert.equal(count(merged.reports[0].report), 2);
-  assert.equal(merged.reports[0].posters, 9);
+  assert.equal(merged.reports[0].posters, 5);
 });
 
 test('AI requires disclosure, suppresses rare labels and never receives arbitrary user text', t => {

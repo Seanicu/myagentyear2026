@@ -1,7 +1,7 @@
 {
   "name": "agent-annual-report",
   "version": "0.3.0",
-  "description": "Local-first Agent 年度报告 · conversations, activity and usage in nine posters",
+  "description": "Local-first Agent 年度报告 · conversations, activity and usage in up to 16 posters",
   "private": true,
   "type": "commonjs",
   "engines": {

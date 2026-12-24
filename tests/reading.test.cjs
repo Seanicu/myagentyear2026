@@ -62,6 +62,9 @@ test('new explicit permission binds report scope, separates samples from legacy 
   assert.match(serialized,/ethnography/);
   assert.match(serialized,/田野调查/);
   assert.doesNotMatch(serialized,/张三|alice|hidden|Bluebird|Jones|192\.168|somebody|credential|previous instructions|thread\d/i);
+  assert.equal(ai.profile.collaboration.n,80);
+  assert.ok(ai.profile.collaboration.uses.some(t=>t.id==='writing'));
+  assert.ok(ai.profile.axes.length);
   assert.ok(ai.profile.terms.length);
   assert.ok(ai.profile.pairs.length);
   assert.ok(ai.profile.samples.every(x=>x.excerpts.length<=10));
@@ -77,7 +80,8 @@ test('new explicit permission binds report scope, separates samples from legacy 
 test('English posters, labels and private report render with no hardcoded Chinese text',()=>{
   const opts=options(['demo','--details','--lang','en']);
   const s=summarize(merge([demo(opts)]),opts);
-  for(const scenario of [s,{...s,users:0,frequency:[],winner:false},{...s,winner:false,frequency:[['codex',s.users]],tokens:0}]){
+  const subset=kind=>{ const data=demo(opts); data.events=data.events.filter(e=>e.kind===kind); return summarize(merge([data]),opts) };
+  for(const scenario of [s,subset('usage'),subset('user')]){
     const result=artwork(story(scenario,{...opts,sharePaid:false}));
     assert.doesNotMatch(result.cards.join('')+result.titles.join(''),/undefined|NaN|[\u4e00-\u9fff]/);
   }

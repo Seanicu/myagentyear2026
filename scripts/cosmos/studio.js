@@ -181,7 +181,24 @@ function pass(target, code, tex) {
   renderer.render(quad, camera);
 }
 function draw() {
-  [send, sunrise, book, braid, instrument, well, portrait, letter, arrival][page - 1]();
+  [
+    send,
+    sunrise,
+    book,
+    braid,
+    instrument,
+    well,
+    portrait,
+    letter,
+    arrival,
+    motor,
+    ribbon,
+    orbit,
+    prism,
+    compass,
+    dialogue,
+    twins,
+  ][page - 1]();
   particles();
   const main = renderTarget(W * SS, H * SS);
   renderer.setRenderTarget(main);

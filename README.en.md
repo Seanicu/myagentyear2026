@@ -10,14 +10,16 @@ The agent runs the project on your computer. No API key, browser extension or ac
 
 **For agents** — Download the complete project into a separate directory on the user's device, read [SKILL.md](SKILL.md) and run it there. Deliver the finished report directly.
 
-You get nine 1080 × 1440 PNGs, an offline gallery and a ZIP. Usage-only records produce three posters. See your year in messages, estimated API value, favorite models, peak hours, top keywords and a note to the next AI. Choose the default space theme or ask for the original cartoon style. Details and private quote previews are opt-in. Check images before sharing.
+You get up to 16 1080 × 1440 PNGs, an offline gallery and a ZIP. The gallery skips topics without supporting data. See your busiest day, token use, monthly model shifts, tool calls, writing habits, longest thread and the note to your next AI. Choose the default space theme or ask for the original cartoon style. Details and private quote previews are opt-in. Check images before sharing.
 
-![Nine Cosmos posters in Chinese, generated from fictional data](assets/preview.jpg)
+![Sixteen Cosmos posters in Chinese, generated from fictional data](assets/preview.jpg)
+
+## Multiple computers
+
+Ask your agent to export selected apps into one .aar file. Transfer it privately and ask the destination agent to combine it with local records and show the merge check. Request term statistics explicitly for cross-device word charts. Terms may reveal names, so use encryption. Experimental WorkBuddy support covers user messages and threads only.
 
 ## Optional AI reading
 
-Your local report is ready before you decide. With your explicit permission, the agent reruns the selected sources through a local masking script. It receives examples from your messages, recurring expressions, open keywords, quarterly trends and usage figures. These may be processed in the cloud. Automatic masking can miss names and business details. A request that contains no recognized identifiers may remain recognizable. Decline if those risks are unsuitable.
-
-The script never calls an AI service itself. The agent you are already using writes original copy for posters 7 and 8 in a second set. Your local ZIP stays unchanged. A previous approval for aggregate statistics does not authorize excerpts.
+After one confirmation, your current agent can use redacted excerpts, keywords and usage statistics from the selected records to write new keywords, an impression and a handoff. You get a second set and keep the original. Your agent may use cloud processing and masking can miss details. The script does not call another AI service.
 
 Both languages support mixed Chinese and English records. Ask for Chinese or English output. To limit scope, name a client, request numbers only, or ask to keep all analysis local.

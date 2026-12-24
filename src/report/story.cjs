@@ -1,4 +1,4 @@
-const { clients } = require('../core.cjs');
+const { clients, clock } = require('../core.cjs');
 const fmt = (n) => n.toLocaleString('en-US');
 const compact = (n) =>
   n >= 1e8 ? +(n / 1e8).toFixed(2) + ' 亿' : n >= 1e4 ? +(n / 1e4).toFixed(2) + ' 万' : fmt(n);
@@ -84,6 +84,11 @@ function story(s, opts = {}) {
     audit: !s.users && !s.tokens ? Object.keys(s.audits).length : 0,
   };
   const startDate = en ? date(s.first) + ', ' + s.year : s.year + ' 年 ' + date(s.first);
+  // The demo clock includes all fixture events. Cap its displayed period at today
+  // when possible, without excluding events for a future or simulated year.
+  const today = demo ? clock(s.zone)(Date.now()).day : s.through;
+  const end = today < s.rangeEnd ? s.rangeEnd : today < s.through ? today : s.through;
+  const period = startDate + (s.first === end ? '' : ' - ' + date(end));
   const base = {
     en,
     theme,
@@ -91,6 +96,9 @@ function story(s, opts = {}) {
     range,
     year: String(s.year),
     onlyUsage: !s.users,
+    plan: s.posterPlan,
+    models: s.yearbook.models,
+    thread: s.yearbook.longest,
     name: nickname || (demo ? (en ? 'Alex' : '阿澈') : en ? 'My year' : '我的年度报告'),
     billing,
     messages: fmt(s.users),
@@ -99,9 +107,11 @@ function story(s, opts = {}) {
       ? en
         ? 'First words on ' + startDate
         : startDate + '，你发来的第一句话是'
-      : en
-        ? 'It started on ' + startDate
-        : startDate + '，是这份记录的起点',
+      : theme === 'paper'
+        ? en
+          ? 'It started on ' + startDate
+          : startDate + '，是这份记录的起点'
+        : period,
     lastLine: en ? 'Until the next idea' : '下个想法见',
     lastTitle: en ? 'Until next time' : '尾声',
   };

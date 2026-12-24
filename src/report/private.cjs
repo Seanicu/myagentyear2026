@@ -138,7 +138,7 @@ function detail(s, variants, demo, ticket, lang) {
  </details><details><summary>来源核对 · 仅统计可读取的记录</summary>
  ${table(['客户端', '可见日期', '活跃日', '本人发言', 'Token'], sourceRows)}
  <p>去重时遇到 ${fmt(s.duplicates)} 条重复记录，另有 ${fmt(s.conflicts)} 组冲突未计入。— 表示没有对应的可用数据。</p>
- ${s.devices.length > 1 ? '<h3>各导入包</h3>' + s.devices.map((d, i) => `<p>第 ${i + 1} 包 · ${d.sources.map((k) => clients[k]).join('、')} · ${d.uniqueUsers} 条发言（包内去重）</p>`).join('') : ''}
+  ${require('../reconciliation.cjs').panel(s.reconciliation, false)}
  <small>统计规则 v2 · 本页包含私人信息。公开前只挑选你希望分享的海报。</small></details></section>`}</html>`;
 }
 module.exports = { detail };

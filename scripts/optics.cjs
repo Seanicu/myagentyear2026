@@ -1,4 +1,4 @@
-// Development only. NODE_PATH=/path/to/node_modules node scripts/optics.cjs 1 2 ... 9
+// Development only. NODE_PATH=/path/to/node_modules node scripts/optics.cjs 1 2 ... 16
 // Three r180 and Chromium are only needed to bake the artwork. No report data.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -6,11 +6,12 @@ const { pathToFileURL } = require('node:url');
 const { spawnSync } = require('node:child_process');
 const { browser } = require('../src/report/capture.cjs');
 const pages = process.argv.slice(2);
-if (!pages.length || pages.some((p) => !/^[1-9]$/.test(p))) throw Error('Specify page numbers from 1 to 9');
+if (!pages.length || pages.some((p) => !/^(?:[1-9]|1[0-6])$/.test(p)))
+  throw Error('Specify scene numbers from 1 to 16');
 const chrome = browser();
 if (!chrome) throw Error('Chromium required for the art pass');
 const three = fs.readFileSync(require.resolve('three'), 'utf8');
-const source = ['studio', 'passage', 'atlas', 'signal']
+const source = ['studio', 'passage', 'atlas', 'signal', 'yearbook']
   .map((name) => fs.readFileSync(path.join(__dirname, 'cosmos', name + '.js'), 'utf8'))
   .join('\n');
 const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'cosmos-'));

@@ -50,15 +50,15 @@ function clock(values) {
     return [(r * Math.sin(angle(h))).toFixed(2), (-r * Math.cos(angle(h))).toFixed(2)];
   }
   const color = [
-    '#7198ff',
-    '#58ddff',
-    '#7dfae0',
-    '#fff1b7',
-    '#ffa985',
-    '#ffada9',
-    '#cd9eff',
-    '#9d94ff',
-    '#7198ff',
+    '#4b6bff',
+    '#00caff',
+    '#00ffb2',
+    '#ffde27',
+    '#ff581c',
+    '#ff2168',
+    '#ec29ff',
+    '#8844ff',
+    '#4b6bff',
   ];
   const layers = repeat(
     8,
@@ -80,8 +80,14 @@ function clock(values) {
           });
         const ink = 'url(#phase' + j + ')';
         return (
-          stroke(path(1), ink, 8, 0.09) +
-          repeat(18, (k) => stroke(path((k + 1) / 18), ink, k === 17 ? 2.4 : 1.1, k === 17 ? 1 : 0.38))
+          stroke(path(1), ink, 24, 0.09) +
+          stroke(path(1), ink, 9, 0.24) +
+          repeat(30, (k) => {
+            const h = j * 3 + (k + 0.5) / 10;
+            const [x, y] = polar(h, 149 + radius(h));
+            return '<circle cx="' + x + '" cy="' + y + '" r="1.15" fill="#fff" opacity=".85"/>';
+          }) +
+          repeat(18, (k) => stroke(path((k + 1) / 18), ink, k === 17 ? 2.4 : 1.1, k === 17 ? 1 : 0.67))
         );
       })
     : '';
@@ -109,7 +115,7 @@ function clock(values) {
         '</g>'
       : '';
   return (
-    `<defs>${layers}</defs><g transform="translate(790 325)">` +
+    `<defs>${layers}</defs><g transform="translate(780 988)">` +
     waves +
     ticks +
     labels +

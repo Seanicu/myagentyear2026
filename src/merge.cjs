@@ -28,6 +28,14 @@ function validateEvent(r) {
   );
   const { source, id, session, at, kind } = r;
   const e = { source, id, session, at, kind };
+  if (kind === 'tool') {
+    requireField(
+      ['codex', 'claude-code', 'opencode', 'gemini'].includes(source) &&
+        typeof r.category === 'string' &&
+        Object.hasOwn(require('./tools.cjs').tools, r.category),
+    );
+    return { ...e, category: r.category };
+  }
   if (kind === 'audit') {
     requireField(
       source === 'cc-switch' &&
@@ -44,7 +52,11 @@ function validateEvent(r) {
   );
   e.model = r.model;
   if (r.sku !== undefined) {
-    requireField(typeof r.sku === 'string' && Object.hasOwn(require('./rates.cjs'),r.sku) && modelName(r.sku) === r.model);
+    requireField(
+      typeof r.sku === 'string' &&
+        Object.hasOwn(require('./rates.cjs'), r.sku) &&
+        modelName(r.sku) === r.model,
+    );
     e.sku = r.sku;
   }
   if (kind === 'usage') {
@@ -68,9 +80,35 @@ function validateEvent(r) {
       Array.isArray(r.tags) &&
       r.tags.every((t) => typeof t === 'string' && Object.hasOwn(habits, t)),
   );
+  if (r.termBag !== undefined) {
+    requireField(r.analyzed && Array.isArray(r.termBag) && r.termBag.length <= 256 &&
+      r.termBag.every(w => typeof w === 'string' && /^(?:[a-z]{2,20}|\p{Script=Han}{2,10})$/u.test(w)));
+    e.termBag = [...r.termBag].sort();
+  }
+  if (r.originalChars !== undefined) {
+    requireField(allowedNum(r.originalChars) && r.originalChars > r.chars);
+    e.originalChars = r.originalChars;
+  }
+  if (r.signals !== undefined) {
+    const { tasks, manners, directions } = require('./signals.cjs');
+    requireField(r.analyzed && ['zh', 'en', 'other'].includes(r.signals?.lang));
+    e.signals = { lang: r.signals.lang };
+    for (const [key, dict] of Object.entries({ uses: tasks, courtesy: manners, controls: directions })) {
+      const ids = r.signals[key];
+      requireField(
+        Array.isArray(ids) && ids.every((id) => typeof id === 'string' && Object.hasOwn(dict, id)),
+      );
+      e.signals[key] = [...new Set(ids)].sort();
+    }
+  }
   if (r.keywords !== undefined) {
-    requireField(r.analyzed && Array.isArray(r.keywords) && r.keywords.every(id =>
-      typeof id === 'string' && Object.hasOwn(require('./keywords.cjs').concepts,id)));
+    requireField(
+      r.analyzed &&
+        Array.isArray(r.keywords) &&
+        r.keywords.every(
+          (id) => typeof id === 'string' && Object.hasOwn(require('./keywords.cjs').concepts, id),
+        ),
+    );
     e.keywords = [...new Set(r.keywords)].sort();
   }
   if (r.words !== undefined) {
@@ -79,7 +117,9 @@ function validateEvent(r) {
     for (const [key, dict] of Object.entries(dictionaries)) {
       const ids = r.words[key];
       if (key === 'prompts' && ids === undefined) continue; // Older exports predate poster 6.
-      requireField(Array.isArray(ids) && ids.every(id => typeof id === 'string' && Object.hasOwn(dict, id)));
+      requireField(
+        Array.isArray(ids) && ids.every((id) => typeof id === 'string' && Object.hasOwn(dict, id)),
+      );
       e.words[key] = [...new Set(ids)].sort();
     }
   }
@@ -169,14 +209,21 @@ function merge(segments) {
       const equal = (fields) => fields.every((f) => e[f] === old[f]);
       const clash =
         e.kind === 'user'
-          ? !equal(['at', 'chars'])
-          : e.kind === 'audit'
-            ? !equal(['at', 'app', 'input', 'output', 'micros', 'channel'])
-            : !equal(['tokens']);
+          ? !equal(['at']) ||
+            (!equal(['chars']) && old.originalChars !== e.chars && e.originalChars !== old.chars)
+          : e.kind === 'tool'
+            ? !equal(['category'])
+            : e.kind === 'audit'
+              ? !equal(['at', 'app', 'input', 'output', 'micros', 'channel'])
+              : !equal(['tokens']);
       if (clash) {
         records.delete(id);
         conflicts.add(id);
         continue;
+      }
+      if (e.kind === 'user' && e.originalChars && e.chars <= old.chars) {
+        old.chars = e.chars;
+        old.originalChars = e.originalChars;
       }
       if (e.kind === 'user' && e.analyzed && !old.analyzed) {
         old.tags = e.tags;
@@ -184,8 +231,22 @@ function merge(segments) {
       }
       if (e.kind === 'user' && old.analyzed && e.analyzed)
         old.tags = [...new Set([...e.tags, ...old.tags])].sort();
+      if (e.kind === 'user' && e.termBag) {
+        // Never sum two bags for the same message. Omit inconsistent readings.
+        if (old.termBag === undefined) old.termBag = e.termBag;
+        else if (old.termBag && old.termBag.join() !== e.termBag.join()) old.termBag = null;
+      }
+      if (e.kind === 'user' && e.signals) {
+        if (old.signals === undefined) old.signals = e.signals;
+        else if (
+          old.signals &&
+          (['uses', 'controls', 'courtesy'].some((k) => old.signals[k].join() !== e.signals[k].join()) ||
+            old.signals.lang !== e.signals.lang)
+        )
+          old.signals = null;
+      }
       if (e.kind === 'user' && e.keywords)
-        old.keywords = [...new Set([...(old.keywords || []),...e.keywords])].sort();
+        old.keywords = [...new Set([...(old.keywords || []), ...e.keywords])].sort();
       if (e.kind === 'user' && e.words) {
         const words = {};
         for (const key of Object.keys(dictionaries)) {

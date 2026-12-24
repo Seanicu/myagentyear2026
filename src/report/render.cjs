@@ -6,6 +6,7 @@ const { story } = require('./story.cjs');
 const { artwork } = require('./art.cjs');
 const { detail } = require('./private.cjs');
 const { pad, clock } = require('../core.cjs');
+const { titles, scenes } = require('./deck.cjs');
 const assets = path.resolve(__dirname, '../../assets');
 const fontCache = new Map();
 function faces(svg) {
@@ -21,7 +22,7 @@ function faces(svg) {
 // Only replace our own image attributes, never a string in a user's text node.
 function inlineArt(svg) {
   return svg.replace(
-    /xlink:href="optics:([1-9])"/,
+    /xlink:href="optics:([1-9]|1[0-6])"/,
     (_, page) =>
       'xlink:href="data:image/jpeg;base64,' +
       fs.readFileSync(path.join(assets, 'optics', page + '.jpg'), 'base64') +
@@ -61,13 +62,18 @@ function alternatives(s, opts, data) {
   }
   const opening = data.phrases.get(users[0].id);
   if (opening)
-    variants.push({ png: png(artwork(story(s, { ...opts, opening })).cards[8]).toString('base64') });
+    variants.push({
+      png: png(artwork(story(s, { ...opts, opening }), ['closing']).cards[0]).toString('base64'),
+    });
   for (const [text, p] of [...pool]
     .filter(([, p]) => p.count >= 2)
     .sort((a, b) => b[1].count - a[1].count)
     .slice(0, 3)) {
     const quote = { text, count: p.count, sessions: p.sessions.size };
-    variants.push({ png: png(artwork(story(s, { ...opts, quote })).cards[5]).toString('base64') });
+    const d = story(s, { ...opts, quote });
+    if (!d.plan.some((x) => x.id === 'phrases'))
+      d.plan = [...d.plan.slice(0, -1), { id: 'phrases' }, d.plan.at(-1)];
+    variants.push({ png: png(artwork(d, ['phrases']).cards[0]).toString('base64') });
   }
   return variants;
 }
@@ -91,7 +97,7 @@ async function raster(cards) {
   await init();
   return { images: cards.map((svg) => png(svg)), renderer: 'svg' };
 }
-function publish(share, s, opts, titles, buffers) {
+function publish(share, s, opts, ids, buffers) {
   fs.mkdirSync(share, { mode: 0o700 });
   const files = {},
     images = [];
@@ -123,7 +129,8 @@ function publish(share, s, opts, titles, buffers) {
       : opts.demo
         ? '演示 · 虚构数据'
         : '可见记录 · ' + s.rangeStart + ' 至 ' + s.rangeEnd,
-    titles: JSON.stringify(titles),
+    titles: JSON.stringify(titles(ids, en)),
+    scenes: JSON.stringify(ids.map((id) => scenes[id][0])),
     images: JSON.stringify(images),
   };
   const gallery = fs
@@ -140,9 +147,15 @@ function publish(share, s, opts, titles, buffers) {
   };
 }
 async function render(out, s, opts, data) {
-  const { cards, titles } = artwork(story(s, opts));
+  const { cards } = artwork(story(s, opts));
   const { images, renderer } = await raster(cards);
-  const deck = publish(path.join(out, 'share'), s, opts, titles, images);
+  const deck = publish(
+    path.join(out, 'share'),
+    s,
+    opts,
+    s.posterPlan.map((x) => x.id),
+    images,
+  );
   if (opts.details) {
     const priv = path.join(out, 'private');
     fs.mkdirSync(priv, { mode: 0o700 });
@@ -158,16 +171,32 @@ async function render(out, s, opts, data) {
 }
 async function personalized(root, meta, copy) {
   const en = meta.lang === 'en';
-  const { cards } = artwork({ ...meta, ...copy, en }, [7, 8]);
+  // Legacy tickets predate variable-length decks.
+  const original = meta.ids || Object.keys(scenes).filter((id) => scenes[id][0] <= 9);
+  const pair = ['impression', 'letter'];
+  const ids = [...original.filter((id) => !pair.includes(id) && id !== 'closing'), ...pair, 'closing'];
+  const redraw = ids.length !== original.length;
+  const d = {
+    ...meta.redraw,
+    ...meta,
+    ...copy,
+    en,
+    plan: ids.map((id) => meta.redraw?.plan.find((x) => x.id === id) || { id }),
+  };
+  const { cards } = artwork(d, redraw ? undefined : pair);
   const { images, renderer } = await raster(cards);
-  const files = Array.from({ length: 9 }, (_, i) =>
-    i === 6 || i === 7 ? images[i - 6] : fs.readFileSync(path.join(root, 'share', pad(i + 1) + '.png')),
-  );
+  const files = redraw
+    ? images
+    : ids.map((id, i) =>
+        pair.includes(id)
+          ? images[pair.indexOf(id)]
+          : fs.readFileSync(path.join(root, 'share', pad(i + 1) + '.png')),
+      );
   const staging = fs.mkdtempSync(path.join(root, '.ai-'));
   const final = path.join(root, 'ai');
   try {
     const share = path.join(staging, 'share');
-    publish(share, meta, meta, require('./pages.cjs').titles(en), files);
+    publish(share, meta, meta, ids, files);
     fs.renameSync(staging, final);
   } catch (e) {
     fs.rmSync(staging, { recursive: true, force: true });
@@ -177,7 +206,7 @@ async function personalized(root, meta, copy) {
   return {
     gallery: path.join(dir, 'index.html'),
     archive: path.join(dir, 'posters.zip'),
-    posters: 9,
+    posters: files.length,
     images: files.map((_, i) => path.join(dir, pad(i + 1) + '.png')),
     renderer,
   };

@@ -17,13 +17,14 @@ const files = new Map(fonts.map((name) => ['/' + name + '.ttf', 'font/ttf']));
 const posters = cards
   .map((card, i) => {
     const n = i + 1;
-    files.set('/optics/' + n + '.jpg', 'image/jpeg');
+    const scene=card.match(/optics:(\d+)/)[1];
+    files.set('/optics/' + scene + '.jpg', 'image/jpeg');
     // Each SVG has its own gradient definitions in the single scrolling document.
     const svg = card
       .replace(/id="/g, 'id="p' + n + '-')
       .replaceAll('url(#', 'url(#p' + n + '-')
-      .replace('optics:' + n, '/optics/' + n + '.jpg');
-    return `<section id="poster-${n}" aria-label="${n} / 9 · ${titles[i]}">${svg}</section>`;
+      .replace('optics:' + scene, '/optics/' + scene + '.jpg');
+    return `<section id="poster-${n}" aria-label="${n} / ${cards.length} · ${titles[i]}">${svg}</section>`;
   })
   .join('');
 const page = `<!doctype html><html lang="zh-CN"><meta charset="utf-8">

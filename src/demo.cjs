@@ -19,7 +19,7 @@ function demo(opts) {
       const at = date + hour * 3600000 + k * 10000;
       const sid = k === 2 && j % 4 === 0 ? 'returning' : 'demo-' + j + (k < j % 9 && (k!==3 || j%5===0) && k!==4 ? '-' + k : ''),
         model = ctx.source === 'codex'
-          ? (j%11===0?'gpt-5.4-mini':j%5===0?'gpt-5.3-codex':'gpt-5.4')
+          ? (j%11===0?'gpt-5.4-mini':j<47||j%8===0?'gpt-5.3-codex':'gpt-5.4')
           : j%4===0?'claude-opus-4-6':'claude-sonnet-4-6';
       const text = opts.lang === "en" ? english(n,j,k,date) :
         n === 0
@@ -43,6 +43,9 @@ function demo(opts) {
                   : k === 12 ? ['分析论文引用和文献','修改海报排版和图标','验证数据库和服务器部署','优化工作流和自动化测试'][Math.floor(new Date(date).getUTCMonth()/3)]
                   : '样例消息 ' + n;
       ctx.user({ at, sid, model, key: String(n), text });
+      const actions = ['exec_command','read_file','exec_command','apply_patch','web_search'];
+      for (let i = 0; i < n % 5; i++)
+        ctx.tool({ at: at + 200 + i, sid, key: 'tool-' + n + '-' + i, name: actions[(n + i) % actions.length] });
       const input = 8000 + n * 3;
       ctx.usage({ at: at + 1000, sid, key: String(n), model, tokens: input + 2000,
         role: ctx.source === 'codex' ? 'main' : undefined,

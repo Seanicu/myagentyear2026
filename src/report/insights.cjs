@@ -110,7 +110,7 @@ function vocabularyPanel(v) {
         `<i title="${i+1} 月 · ${n} 次" style="height:${n ? Math.max(8,100*n/peak) : 3}%;background:${n===peak?'#ff502a':n?'#2445db':'#c4bafb'}"></i>`).join('')}</div></div>`;
   };
   return `<section><h2>这一年，哪些词总在你嘴边？</h2>
-    <p>在 ${fmt(v.n)} 条本机发言中，「${esc(terms[0].word)}」出现在 ${fmt(terms[0].messages)} 条里。</p>
+    <p>在 ${fmt(v.n)} 条有分词数据的发言中，「${esc(terms[0].word)}」出现在 ${fmt(terms[0].messages)} 条里。</p>
     ${terms.map(row).join('')}
     <small>从 1 月到 12 月，每行按该词的最高月缩放。橙色标出高峰。</small>
     ${v.seasons.some(items=>items.length) ? `<h3>换个季节，换个话题</h3>

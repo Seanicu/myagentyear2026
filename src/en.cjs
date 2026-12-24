@@ -17,6 +17,7 @@ function response(r) {
   if (r.candidates) r.candidates=r.candidates.map(c=>({...c,name:client(c.id)}));
   if (r.question) r.question = ({
     missing_source:'No conversation folders found. Which app or local export should I use?',
+    export_scope:'Which apps should I include in one export? '+r.candidates?.map(c=>c.name).join(', '),
     scope:'Which sources should I use? '+r.candidates?.map(c=>c.name).join(', ')+'. Combine them or make separate reports?',
     no_records:'No usable records for this year. Try another year, source or device export?',
     permission:'Please grant access to the selected folder or choose another location.',

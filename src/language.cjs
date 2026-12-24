@@ -1,4 +1,4 @@
-const { habits, clean } = require('./core.cjs');
+const { habits } = require('./core.cjs');
 
 // The only labels that can leave the local analyzer are from this vocabulary.
 const topics = {
@@ -23,10 +23,9 @@ const verbs = {
 const { prompts, promptIds } = require('./prompts.cjs');
 const dictionaries = { topics, verbs, prompts };
 function classify(raw) {
-  const text = clean(raw).normalize('NFKC')
-    .replace(/https?:\/\/\S+|\S+@\S+|\x60[^\x60]*\x60|(?:^|\s)(?:~?\/|[A-Za-z]:\\)\S+/g, ' ');
-  const parts = text.split(/[，,。！？!?；;\n]+/);
-  const clauses = parts.filter(c => !/不用|不必|无需|不要|别再|don't|do not/i.test(c));
+  const { partsOf, positive } = require('./signals.cjs');
+  const parts = Array.isArray(raw) ? raw : partsOf(raw);
+  const clauses = parts.filter(positive);
   const hits = dict => Object.keys(dict).filter(k => clauses.some(c => dict[k][1].test(c)));
   return { topics: hits(topics), verbs: hits(verbs), prompts: promptIds(parts) };
 }

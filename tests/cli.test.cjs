@@ -94,9 +94,11 @@ test('CLI private quote approval, two-tone theme, no raw text or fees on public 
     '--out',
     'v1',
   ]);
-  assert.equal(JSON.parse(o.stdout).posters, 9);
-  const summary = inspect(r, 'v1', 9);
+  assert.equal(JSON.parse(o.stdout).posters, 6);
+  const summary = inspect(r, 'v1', 6);
   assert.equal(summary.users, 4);
+  assert.ok(summary.yearbook.typing.total);
+  assert.equal(summary.posterPlan.at(-1).number,summary.posterPlan.length);
   assert.equal(summary.paid.subscription, 239.99);
   assert(file(r, 'v1/private/index.html').includes('type="checkbox"'));
   assert(!file(r, 'v1/share/index.html').includes('239.99'));
@@ -104,7 +106,7 @@ test('CLI private quote approval, two-tone theme, no raw text or fees on public 
   assert.match(markup,/<title>我的 Agent 年度报告 2024<\/title>/);
   assert.doesNotMatch(markup,/2026/);
   run(r, ['run', ...src, '--text', 'local', '--theme', 'mint', '--out', 'v2']);
-  for (let i = 1; i <= 9; i++)
+  for (let i = 1; i <= 6; i++)
     assert(file(r, 'v1/share/0' + i + '.png').equals(file(r, 'v2/share/0' + i + '.png')));
   assert(!file(r, 'v2/private/index.html').includes('type="checkbox"'));
   run(r, ['run', ...src, '--out', 'v1'], 1);
@@ -114,10 +116,10 @@ test('CLI encrypted export, merge and re-render keep distinct events and local-d
     src = input(r);
   run(r, ['export', ...src, '--encrypt', '--out', 'a.aar']);
   run(r, ['merge', 'a.aar', 'a.aar', ...base, '--out', 'both']);
-  assert.equal(inspect(r, 'both', 9).users, 4);
+  assert.equal(inspect(r, 'both', 6).users, 4);
   assert.equal(file(r, 'both/merged.aar').subarray(0, 4).toString(), 'AAE1');
   run(r, ['render', '--input', 'both/merged.aar', ...base, '--out', 'again']);
-  assert.equal(inspect(r, 'again', 9).days, 1);
+  assert.equal(inspect(r, 'again', 6).days, 1);
   assert(file(r, 'again/share/02.png').equals(file(r, 'both/share/02.png')));
 });
 test('usage-only input yields a shorter, non-fabricated report', (t) => {
@@ -146,10 +148,10 @@ test('demo metrics drive all pages, with exact output scope', () => {
   assert.equal(s.users, 3842);
   assert.equal(s.longest, 18);
   const cards = artwork(story(s, opts)).cards;
-  assert.equal(cards.length, 9);
+  assert.equal(cards.length, 16);
   assert(cards[1].includes('164'));
   assert(cards[1].includes('3,842'));
-  assert(cards[7].includes('写给下一任 Agent'));
+  assert(cards[14].includes('写给下一任 Agent'));
   assert(!cards.some((c) => c.includes('最后改一下')));
   assert(cards[2].includes('73,227,683'));
   assert(!cards.some(c=>c.includes('¥2,160')));
@@ -167,8 +169,9 @@ test('anonymous demo highlights usage and habits without quotes or a public bill
   assert.ok(s.work.extraSessions>0 && s.work.quietDays>0);
   assert.equal(d.billing.tokens,s.tokens.toLocaleString("en-US"));
   const cards = artwork(d).cards;
-  assert.ok(cards[5].includes(d.phrase.title));
-  assert.ok(cards[6].includes('按可见的发言记录回顾'));
+  assert.equal(cards.length,12);
+  assert.doesNotMatch(cards.join(''), /年度礼貌指数|编程语言|和你搭档/);
+  assert.ok(cards[9].includes('你的 Agent 眼中的你'));
   const html = require('../src/report/private.cjs').detail(s,[],true);
   assert.equal((html.match(/name="month"/g)||[]).length,12);
   for (const label of ['缓存命中','推理','子 Agent','按模型看用量','分叉会话']) assert.ok(html.includes(label));

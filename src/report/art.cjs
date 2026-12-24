@@ -3,7 +3,9 @@ const { escapeHtml } = require('../core.cjs');
 function artwork(d, selection) {
   if (d.theme === 'cosmos') return require('./pages.cjs').cosmos(d, selection);
   const en = d.en;
-  const count = d.onlyUsage ? 3 : 9;
+  const { entries, titles: labels } = require('./deck.cjs');
+  const pages = entries(d, selection),
+    count = d.plan.length;
   const conf = d.theme === 'mint';
   const ink = '#111116',
     paper = '#fff7e6',
@@ -85,7 +87,7 @@ function artwork(d, selection) {
   const units = (str) => Array.from(str).reduce((n, c) => n + (/[ -~]/.test(c) ? 0.62 : 1), 0);
   const fit = (str, size, width) => Math.min(size, width / units(str));
   const centered = (y, str, size, c = ink, w = 948) => small(540, y, str, fit(str, size, w), c, 'middle');
-  const { middle, titles: labels, imprint } = require('./pages.cjs');
+  const { middle, imprint } = require('./pages.cjs');
   let page = 0;
   const cards = [],
     titles = [];
@@ -101,7 +103,7 @@ function artwork(d, selection) {
     );
   }
   // 01  Two characters cross paths.
-  if (!selection)
+  if (pages.some((x) => x.id === 'cover'))
     cards.push(
       card(
         paper,
@@ -150,44 +152,129 @@ function artwork(d, selection) {
       ),
     );
 
-  if (selection) page = 6;
-  for (const i of selection || (d.onlyUsage ? [3] : [2, 3, 4, 5, 6, 7, 8])) {
-    const bg = [null, null, paper, lilac, ink, paper, lemon, lilac, paper][i];
+  for (const item of pages) {
+    const i = item.scene;
+    if (i === 1 || i === 9) continue;
+    page = item.number - 1;
+    const bg = [
+      null,
+      null,
+      paper,
+      lilac,
+      ink,
+      paper,
+      lemon,
+      lilac,
+      paper,
+      null,
+      lemon,
+      lilac,
+      ink,
+      paper,
+      lilac,
+      paper,
+      lemon,
+    ][i];
     const dark = bg === ink;
     const fg = dark ? paper : ink;
-    const mascot =
-      i === 7
-        ? bot(830, 837, 208, 12, -1, -0.3, blue) + pal(801, 1066, 121, -9, 1, -0.5) + star(698, 561, 65, red)
-        : i === 8
-          ? path('M150 915L540 671L930 915V1090H150Z', red, ink, 7) +
+    function illustration() {
+      switch (item.id) {
+        case 'work':
+          return at(
+            540,
+            636,
+            -12,
+            R(16, (j) => at(0, 0, j * 22.5, box(-16, -190, 32, 50, ink, 6))) +
+              dot(0, 0, 162, blue, ink, 7) +
+              bot(0, 0, 128, 20, 1, 0),
+          );
+        case 'typing':
+          return (
+            at(
+              540,
+              610,
+              -6,
+              box(-338, -98, 676, 196, paper, 12, ink, 7) +
+                R(3, (j) =>
+                  R(12, (k) =>
+                    box(-315 + k * 53, -76 + j * 53, 42, 42, j === 2 && k > 9 ? red : lemon, 6, ink, 4),
+                  ),
+                ),
+            ) +
+            star(925, 514, 57, red) +
+            star(130, 674, 46, blue)
+          );
+        case 'thread':
+          return star(792, 439, 51, lemon) + star(263, 866, 46, red);
+        case 'direction':
+          return (
+            at(
+              540,
+              581,
+              37,
+              dot(0, 0, 155, paper, ink, 8) +
+                R(36, (j) => at(0, 0, 10 * j, ln('M0 -141v13', ink, 4))) +
+                path('M0 -187L40 0H-40Z', red, ink, 6) +
+                path('M0 187L40 0H-40Z', blue, ink, 6) +
+                dot(0, 0, 16, lemon, ink, 5),
+            ) + star(297, 545, 36, lemon)
+          );
+        case 'courtesy':
+          return (
+            bot(682, 690, 174, 8, -1, 0, blue) +
+            pal(369, 637, 149, -10, 1, 0) +
+            rays(549, 485, 41, ink, 0.9) +
+            star(884, 529, 38, red)
+          );
+        case 'impression':
+          return (
+            bot(830, 837, 208, 12, -1, -0.3, blue) +
+            pal(801, 1066, 121, -9, 1, -0.5) +
+            star(698, 561, 65, red)
+          );
+        case 'letter':
+          return (
+            path('M150 915L540 671L930 915V1090H150Z', red, ink, 7) +
             path('M150 915L540 1050L930 915', lemon, ink, 7) +
             bot(540, 914, 154, 7, 0.5, -0.1)
-          : i === 6
-            ? bot(657, 1072, 120, 9, -1, 0, blue) + pal(439, 1093, 95, 0, 1, 0)
-            : i === 3
-              ? pal(399, 703, 159, -11, 1, 0) +
-                bot(690, 715, 194, 8, -1, 0) +
-                star(246, 573, 64, blue) +
-                star(859, 820, 49, lemon)
-              : pal(922, 213, 89, 13, -1, 0.2) + star(807, 157, 39, dark ? lemon : blue, -6);
+          );
+        case 'phrases':
+          return bot(657, 1132, 120, 9, -1, 0, blue) + pal(439, 1153, 95, 0, 1, 0);
+        case 'usage':
+          return (
+            pal(399, 703, 159, -11, 1, 0) +
+            bot(690, 715, 194, 8, -1, 0) +
+            star(246, 573, 64, blue) +
+            star(859, 820, 49, lemon)
+          );
+        default:
+          return pal(922, 213, 89, 13, -1, 0.2) + star(807, 157, 39, dark ? lemon : blue, -6);
+      }
+    }
     cards.push(
       card(
         bg,
         fg,
-        labels(en)[i - 1],
-        mascot +
-          middle(d, i, {
-            fg,
-            muted: fg,
-            accent: dark ? lemon : blue,
-            track: dark ? '#40404f' : bg === lilac ? '#a69aca' : '#d4cebc',
-            red,
-            conf,
-          }),
+        labels([item.id], en)[0],
+        illustration() +
+          middle(
+            d,
+            i,
+            {
+              fg,
+              muted: fg,
+              accent: dark ? lemon : blue,
+              track: dark ? '#40404f' : bg === lilac ? '#a69aca' : '#d4cebc',
+              red,
+              conf,
+            },
+            item,
+          ),
       ),
     );
   }
-  if (!selection)
+  page = count - 1;
+  if (pages.some((x) => x.id === 'closing'))
     cards.push(
       card(
         paper,
