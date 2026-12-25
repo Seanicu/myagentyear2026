@@ -1,17 +1,23 @@
-const { stroke, glow } = require('./light.cjs');
+const { stroke } = require('./light.cjs');
 const { pad } = require('../core.cjs');
 
-function pigments(k, color) {
-  return `<radialGradient id="planet${k}" cx=".3" cy=".24" r=".8">
-    <stop stop-color="#fff"/><stop offset=".25" stop-color="${color}"/>
-    <stop offset=".66" stop-color="${color}" stop-opacity=".74"/>
-    <stop offset=".92" stop-color="${color}" stop-opacity=".18"/>
-    <stop offset="1" stop-color="${color}" stop-opacity=".68"/>
-  </radialGradient>
-  <radialGradient id="aura${k}">
-    <stop stop-color="${color}"/><stop offset=".44" stop-color="${color}" stop-opacity=".36"/>
-    <stop offset="1" stop-color="${color}" stop-opacity="0"/>
-  </radialGradient>`;
+// Even area per particle, with slight angular jitter to break up regular spokes.
+// All dots have identical ink, diameter and opacity across the flat disk.
+function particleDisk(r, color, phase = 0) {
+  const width = Math.min(1.64, r * 0.35);
+  const limit = r - width / 2 - 0.02;
+  const count = Math.ceil(3.02 * (limit / width) ** 2);
+  const half = +(width / 2).toFixed(2);
+  const circle = `a${half} ${half} 0 1 0 .01 0Z`;
+  let path = '';
+  for (let i = 0; i < count; i++) {
+    const radius = limit * Math.sqrt((i + 0.5) / count);
+    const angle = i * 2.39996323 + phase + (0.125 * width * Math.sin(i * 37.17)) / radius;
+    const x = (radius * Math.cos(angle)).toFixed(2);
+    const y = (radius * Math.sin(angle) - half).toFixed(2);
+    path += `M${x} ${y}${circle}`;
+  }
+  return `<path fill="${color}" d="${path}"/>`;
 }
 
 // Break longer names at a word or version boundary before shrinking the type.
@@ -62,21 +68,18 @@ function spectrum({ months, legend, changes }, keys, colors, label, dot) {
       }
       const r = Math.max(2.5, +(24 * Math.sqrt(value / m.total)).toFixed(2));
       const lead = m.leader && (leader < 0 ? 4 : leader) === k;
-      const halo = r * (lead ? 2.65 : 1.8);
-      art += glow(x, y, halo, halo, 'aura' + k, lead ? 0.86 : 0.46);
-      art += dot(x, y, r, 'url(#planet' + k + ')');
+      art += `<g data-part="monthly-share" data-radius="${r}" transform="translate(${x} ${y})">${particleDisk(r, colors[k], m.month + k)}</g>`;
       if (lead) {
-        art += `<ellipse cx="${x}" cy="${y}" rx="${r + 8}" ry="${r * 0.4}" transform="rotate(-28 ${x} ${y})" stroke="${colors[k]}" stroke-width="1.75" fill="none"/>`;
+        const ring = r + 4.5;
+        art += `<circle data-part="monthly-leader" cx="${x}" cy="${y}" r="${ring}" stroke="${colors[k]}" stroke-width="1.4" stroke-opacity=".85" fill="none"/>`;
         if (changed) {
-          art +=
-            glow(x, y, 8, 52, 'ice', 0.95) +
-            glow(x, y, 42, 7, 'ice', 0.9) +
-            stroke(`M${x} ${y - 32}v64M${x - 22} ${y}h44`, '#fff', 1.6, 0.8) +
-            dot(x, y, 4, '#fff');
+          const u = x + ring * 0.6,
+            v = y - ring * 0.8;
+          art += dot(u, v, 3, colors[k]);
         }
       }
     });
   }
-  return '<defs>' + keys.map(([, k]) => pigments(k, colors[k])).join('') + '</defs>' + grid + art;
+  return grid + art;
 }
 module.exports = { spectrum };

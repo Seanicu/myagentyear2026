@@ -148,7 +148,17 @@ test('Cosmos keeps each optical scene paired with its data, including shorter an
     assert.doesNotMatch(card, /NaN|undefined|font-size="-/);
   }
   assert.doesNotMatch(cards[3], /接过了|排第一的都是/);
-  assert.match(cards[5], /fill="url\(#peak\)"/);
+  const columns = [...cards[5].matchAll(/data-part="weekday-(\d)" data-height="([\d.]+)">([\s\S]*?)<\/g>/g)];
+  const maximum = Math.max(...d.weekdays);
+  assert.equal(columns.length, 7);
+  for (const [, day, height, lights] of columns) {
+    assert.equal(+height, (d.weekdays[day] / maximum) * 174);
+    assert.equal(lights.includes('stroke="#ffefad"'), d.weekdays[day] === maximum);
+  }
+  const earth = cards[7].split('data-part="earth"')[1].split('</g>')[0];
+  assert.match(earth, /stroke="#168aff"/);
+  assert.match(earth, /stroke="#40ec87"/);
+  assert.doesNotMatch(earth, /<circle|<image/);
   assert.deepEqual(artwork(d, ['impression', 'letter']).cards, cards.slice(13, 15));
   const usage = artwork({
     ...d,
@@ -192,25 +202,23 @@ test('the model matrix leaves empty months blank and marks only confirmed leader
     { month: 3, total: 4, values: [1], other: 3 },
     { month: 4, total: 24, values: [0], other: 24, leader: 'b' },
   ];
-  const dots = [];
   const svg = spectrum(
     { months, legend: ['a'], changes: [] },
     [['a', 0], ['Other', 4]],
     ['#abcdef', null, null, null, '#f85db3'],
     (x, y, name) => '[' + name + ']',
-    (x, y, r, c) => {
-      if (c.startsWith('url')) dots.push([x, r, c]);
-      return '';
-    },
+    () => '',
   );
   assert.match(svg, /\[02\]/);
-  assert.deepEqual(dots, [
-    [329, 24, 'url(#planet0)'],
-    [447, 12, 'url(#planet0)'],
-    [447, 20.78, 'url(#planet4)'],
-    [506, 24, 'url(#planet4)'],
+  const shares = [...svg.matchAll(/data-part="monthly-share" data-radius="([\d.]+)" transform="translate\((\d+) [^"]+"[^>]*><path fill="([^"]+)"/g)];
+  assert.deepEqual(shares.map(([,r,x,c])=>[+x,+r,c]), [
+    [329, 24, '#abcdef'],
+    [447, 12, '#abcdef'],
+    [447, 20.78, '#f85db3'],
+    [506, 24, '#f85db3'],
   ]);
-  assert.equal((svg.match(/transform="rotate\(-28 /g) || []).length, 2);
+  assert.doesNotMatch(svg, /radialGradient|url\(#(?:planet|aura)/);
+  assert.equal((svg.match(/data-part="monthly-leader"/g) || []).length, 2);
   assert.doesNotMatch(svg, /NaN|Infinity|undefined/);
 });
 
@@ -218,9 +226,10 @@ test('poster copy and sizes use report data and leave out redundant captions', (
   const opts = options(['demo', '--year', '2026', '--tz', 'Asia/Shanghai']);
   const summary = summarize(merge([require('../src/demo.cjs').demo(opts)]), opts);
   const d = story(summary, opts);
-  const { cards } = artwork(d);
+  const { cards, titles } = artwork(d);
+  assert.equal(titles[3], '最爱模型');
   assert.match(cards[1], /font-size="26"[^>]*>我的 Agent 年度报告/);
-  assert.match(cards[2], /折合 API 约 \$207.03/);
+  assert.match(cards[2], /折合 API \$207.03/);
   assert.doesNotMatch(
     cards.join(''),
     /按基础单价折算|按我发出的消息数排名|均记录了模型|一天 24 小时|同一条消息也能|高峰时段 ·/,
@@ -229,24 +238,26 @@ test('poster copy and sizes use report data and leave out redundant captions', (
   assert.match(cards[1], /y="336"[^>]*>164<.*y="336"[^>]*>天</s);
   assert.doesNotMatch(cards[15], /<path [^>]*stroke=/);
   assert.match(cards[1], /最忙的一天 04\.29\s+·\s+66 条消息/);
-  assert.match(cards[1], /你一共发了 3,842 条消息，最长连着聊了 18 天</);
+  assert.match(cards[1], /你一共发了 3,842 条消息</);
   assert.match(cards[3], /今年，你最爱的模型是：/);
-  assert.match(cards[3], /fill="url\(#planet0\)"/);
+  assert.match(cards[3], /data-part="monthly-share"/);
   assert.match(cards[3], />Claude<.*>Sonnet 4\.6</s);
   assert.doesNotMatch(cards[3], /clipPath id="stream/);
   assert.match(cards[4], /这一年，你的 Agent 动手进行了/);
   assert.match(cards[7], /时间跨度最长的一场对话/);
-  assert.match(cards[8], /这一年，你和 Agent 一起/);
+  assert.match(cards[8], /这一年，你最常吩咐 Agent.*做这 6 种事/s);
+  assert.doesNotMatch(cards[1], /最长连/);
+  assert.match(cards[2], /73,227,683.*折合 API.*红楼梦.*“天才就是 1% 的灵感加上 99% 的 tokens”/s);
   assert.doesNotMatch(cards[11], /工具|年度礼貌指数/);
   for (const word of ['能再帮个忙吗？', 'One more favor?', '乐意之至。', 'My pleasure.']) assert.ok(cards[11].includes('>' + word + '<'));
-  assert.match(cards[11], /你的 Agent 有句话想说<.*font-size="132"[^>]*>“不客气。”<.*>今年，你有<.*>的消息用了礼貌用语。/s);
+  assert.match(cards[11], /你的 Agent 想对你说：<.*font-size="132"[^>]*>“不客气。”<.*>今年，你有<.*>的消息用了礼貌用语。/s);
   assert.doesNotMatch(
     cards.join(''),
     /每柱为|圆点标出|含重试|按每条消息的字符数|好几种用法|听得最多|短句最多|右侧占比|按关键词出现|我试过|提了 27 次收尾/,
   );
   assert.match(cards[5], /你最爱在哪天找 Agent？/);
-  assert.match(cards[5], /translate\(780 988\)/);
-  assert.match(cards[5], /每日高峰时段.*08:00–09:00/s);
+  assert.match(cards[5], /data-wave="theatre"/);
+  assert.match(cards[5], /每日时段统计.*08:00–09:00.*>最忙</s);
   assert.match(cards[10], /你已熟练掌握 4 \/ 20 种/);
   assert.equal(d.dialects.length, 20);
   assert.match(cards[10], /optics:6.*role="list"/s);
@@ -256,40 +267,39 @@ test('poster copy and sizes use report data and leave out redundant captions', (
   for (const [label] of d.dialects) assert.ok(cards[10].includes('>' + label + '</text>'));
   assert.match(cards[13], /年度关键词  TOP 5/);
   assert.equal((cards[10].match(/role="listitem"/g) || []).length, 20);
-  assert.match(cards[14], /写给下一任 Agent.*aria-hidden="true".*改完最后一处.*下一处就快到了.*上一任 Agent/s);
+  assert.match(cards[14], /写给下一任 Agent.*aria-hidden="true".*最后改一次.*我上次就信了.*上一任 Agent/s);
   assert.doesNotMatch(cards[6], /至少一半/);
-  assert.deepEqual(d.letter, ['改完最后一处，', '先别合上电脑。', '下一处就快到了。']);
+  assert.deepEqual(d.letter, ['听到「最后改一次」，', '先别急着下班。', '我上次就信了。']);
   assert.match(cards[15], /明年，接着聊<.*下个想法见<.*2026 年 2 月 15 日 - 12 月 \d+ 日</s);
   assert.match(story({ ...summary, year: 2024, first: '2024-02-29' }, opts).lastIntro, /2024 年 2 月 29 日/);
   const late = artwork({ ...d, hourly: Array.from({ length: 24 }, (_, i) => +(i === 23)) }).cards[5];
-  assert.match(late, /每日高峰时段.*23:00–00:00/s);
+  assert.match(late, /每日时段统计.*23:00–00:00.*>最忙</s);
 });
-test('Cosmos waveform puts all 24 hours on their ticks and closes at midnight', () => {
-  const { sky } = require('../src/report/light.cjs');
-  const hourly = Array.from({ length: 24 }, (_, i) => i);
-  hourly[0] = 12;
-  const svg = sky(5, { hourly });
-  const arcs = [...svg.matchAll(/<path d="([^"]+)" stroke="url\(#phase\d\)" stroke-width="2.4"/g)];
-  assert.equal(arcs.length, 8);
-  for (const [j, arc] of arcs.entries()) {
-    const points = arc[1].slice(1).split('L');
-    for (let k = 0; k <= 3; k++) {
-      const h = (3 * j + k) % 24;
-      const [x, y] = points[k * 12].split(' ').map(Number);
-      const r = 149 + (90 * hourly[h]) / 23;
-      assert.ok(Math.abs(x - r * Math.sin((h * Math.PI) / 12)) < 0.01);
-      assert.ok(Math.abs(y + r * Math.cos((h * Math.PI) / 12)) < 0.01);
+test('Cosmos hourly light fields map all hours and retain tied and midnight peaks', () => {
+  const { clock } = require('../src/report/light.cjs');
+  for (const ridge of [false, true]) {
+    const hourly = Array.from({ length: 24 }, (_, i) => i);
+    hourly[0] = 12;
+    const svg = clock(hourly, ridge);
+    if (ridge) {
+      const points = svg.match(/<path d="M([^"]+)" stroke="url\(#ridge-light\)" stroke-width="2.2"/)[1].split('L');
+      assert.equal(points.length, 23 * 8 + 1);
+      for (let h = 0; h < 24; h++) {
+        const [x, y] = points[h * 8].split(' ').map(Number);
+        assert.equal(x, -207 + h * 18);
+        assert.ok(Math.abs(y - (30 - 163 * hourly[h] / 23)) < .051);
+      }
+    } else {
+      const sectors = [...svg.matchAll(/data-hour="(\d+)" data-count="(\d+)"/g)];
+      assert.equal(sectors.length, 24);
+      assert.deepEqual(sectors.sort((a,b)=>a[1]-b[1]).map(m=>+m[2]), hourly);
+      assert.equal(clock(hourly), svg);
     }
+    assert.deepEqual([...svg.matchAll(/data-peak="(\d+)"/g)].map(m=>m[1]), ['23']);
+    hourly[0] = 23;
+    assert.deepEqual([...clock(hourly,ridge).matchAll(/data-peak="(\d+)"/g)].map(m=>m[1]), ['0','23']);
+    assert.doesNotMatch(clock(hourly.fill(0),ridge), /NaN|Infinity|data-peak|stroke="url/);
   }
-  assert.match(svg, /rotate\(345\)"><path d="M0 14V-76"/);
-  hourly[0] = 23;
-  const tied = sky(5, { hourly });
-  assert.doesNotMatch(tied, /M0 14V-76/);
-  assert.equal((tied.match(/M0 -144v25/g) || []).length, 2);
-  assert.doesNotMatch(
-    sky(5, { hourly: hourly.fill(0) }),
-    /NaN|Infinity|M0 -144v25|M0 14V-76|stroke="url\(#phase/,
-  );
 });
 test('Token totals fit the shared hero line from one digit to the largest safe integer', () => {
   const opts = options(['demo']);
@@ -361,7 +371,8 @@ test('all themes bind artwork and numbers to the same ordered plan', () => {
       assert.match(card('work'), /7,681/);
       assert.match(card('thread'), />304</);
       assert.match(card('courtesy'), theme === 'paper' ? /7,681.*3,842.*(不客气|welcome)/s : /“(不客气|You(?:’|&#39;)re welcome).*”<.*%/s);
-      assert.match(card('style'), lang === 'zh' ? /&gt;99\.9%/ : /85\.2%/);
+      if (theme === 'cosmos') assert.match(card('style'), lang === 'zh' ? /隐藏成就/ : /hidden achievement/);
+      else assert.match(card('style'), lang === 'zh' ? /&gt;99\.9%/ : /85\.2%/);
       assert.doesNotMatch(card('models'), /占全部消息/);
       if (theme !== 'paper') {
         assert.doesNotMatch(card('models'), /接过了|排第一的都是|take over from|led from/);
@@ -402,13 +413,15 @@ test('unpriced monthly usage, tool-only and one-day messages omit unrelated card
   assert.ok(!one.ids.includes('models') && !one.ids.includes('usage'));
 });
 
-test('courtesy compares only the two measured windows and keeps a low or high annual result', () => {
+test('Cosmos keeps one courtesy punchline and shows the annual rate even for trends', () => {
   const opts = options(['demo', '--year', '2026', '--tz', 'UTC']);
   for (const [before, after, mode] of [
     [0, 12, 'rise'],
     [12, 0, 'fall'],
     [0, 0, 'dry'],
     [12, 12, 'warm'],
+    [24, 24, 'warm'],
+    [3, 3, 'habit'],
   ]) {
     const c = collector('codex', opts);
     [before, after].forEach((n, i) => {
@@ -423,12 +436,9 @@ test('courtesy compares only the two measured windows and keeps a low or high an
     const s = summarize(merge([{ stats: { codex: c.stats }, events: c.events }]), opts);
     assert.equal(s.posterPlan.find((x) => x.id === 'courtesy').mode, mode);
     const card = artwork(story(s, opts), ['courtesy']).cards[0];
-    if (before !== after) {
-      assert.match(card, /01\.01.*01\.30.*06\.02.*07\.01/s);
-      assert.doesNotMatch(card, /12 \/ 24 条/);
-      assert.match(card, />0%</);
-      assert.match(card, />50%</);
-    } else assert.match(card, before ? />50%</ : /不客气/);
+    assert.match(card, /“不客气。”/);
+    assert.ok(card.includes('>' + ((before + after) * 100 / 48) + '%<'));
+    assert.doesNotMatch(card, /01\.01.*01\.30.*06\.02.*07\.01/s);
   }
 });
 
@@ -553,6 +563,11 @@ test('Cosmos uses shared heading and hero baselines in both languages', () => {
     const { cards } = artwork(d);
     for (const [i, { id }] of d.plan.entries()) {
       if (['cover', 'closing'].includes(id)) continue;
+      if (id === 'rhythm') {
+        assert.match(cards[i], /<text x="80" y="192"[^>]*data-part="hour-title".*data-part="peak-hour".*data-part="peak-label".*data-part="headline".*data-part="week-chart"/s);
+        assert.doesNotMatch(cards[i], /data-part="hero"/);
+        continue;
+      }
       assert.match(cards[i], /<text x="80" y="192"/, id);
       if (id === 'courtesy' && d.plan[i].mode === 'dry')
         assert.match(cards[i], /<text [^>]*x="80" y="368"[^>]*>“/);
@@ -562,8 +577,8 @@ test('Cosmos uses shared heading and hero baselines in both languages', () => {
     assert.doesNotMatch(model, />(未知|Unknown)</);
     assert.match(model, />(其他|Other)</);
     if (lang === 'zh') {
-      assert.match(cards.join(''), /和你搭档，Agent 要记住什么？/);
-      assert.match(cards.join(''), /只聊一天/);
+      assert.match(cards.join(''), /你给 Agent 立的规矩/);
+      assert.match(cards.join(''), /一心多用.*追问到底.*闪电切屏.*旧帖挖掘机/s);
     }
   }
 });
@@ -651,5 +666,95 @@ test('proof theme renders pure 2D SVG posters for full, sparse, single-day and R
   } finally {
     if (prevRenderer === undefined) delete process.env.AAR_RENDERER;
     else process.env.AAR_RENDERER = prevRenderer;
+  }
+});
+
+test('Cosmos uses a calendar year for the orbital span and one hourly chart',()=>{
+ const opts=options(['demo','--year','2024']);
+ const d=story(summarize(merge([require('../src/demo.cjs').demo(opts)]),opts),opts);
+ const thread=(year,span,first,last)=>artwork({...d,year,thread:{...d.thread,first,last,span,days:[first,last]}},['thread']).cards[0];
+ const quarter=thread(2024,91,'2024-01-01','2024-03-31');
+ assert.match(quarter,/data-days="91" data-year-days="366"/);
+ assert.ok(quarter.includes('A324 324 0 0 1'));
+ assert.doesNotMatch(quarter.split('data-part="year-orbit"')[1].split('data-part="earth"')[0], /#edfcff|#ffda91/);
+ assert.match(thread(2025,304,'2025-02-15','2025-12-15'),/data-days="304" data-year-days="365".*?A324 324 0 1 1/s);
+ assert.match(quarter,/地球绕太阳走了约 0.25 圈.*从冬天，一路聊到春天/s);
+ assert.doesNotMatch(thread(2025,60,'2025-06-01','2025-07-30'),/夏天|月球/);
+ assert.match(thread(2025,61,'2025-06-01','2025-07-31'),/大半个夏天/);
+ assert.match(thread(2025,304,'2025-02-15','2025-12-15'),/又是冬天/);
+ assert.match(thread(2025,304,'2025-02-15','2025-12-15'),/地球绕太阳走了约 0.83 圈/);
+ const whole=thread(2024,366,'2024-01-01','2024-12-31');
+ assert.doesNotMatch(whole,/A324 324|NaN|undefined/);
+ assert.match(whole,/r="324" fill="none" stroke="#7ce3ff"/);
+ const time=artwork(d,['rhythm']).cards[0];
+ assert.match(time,/data-part="hour-clock"/);
+ assert.match(time,/data-part="week-chart"/);
+ assert.doesNotMatch(time,/data-part="hour-chart"/);
+});
+
+
+test('Cosmos monthly matrix quotes the leading family and stays silent on ties', () => {
+  const opts = options(['demo', '--year', '2026']);
+  const d = story(summarize(merge([require('../src/demo.cjs').demo(opts)]), opts), opts);
+  const item = d.plan.find((x) => x.id === 'models');
+  const examples = [
+    ['GPT-5.4', '我会稳稳地接住你'],
+    ['o3', '我会稳稳地接住你'],
+    ['Gemini 3 Flash', '这是一个极其深刻、极其敏锐的洞察！'],
+    ['Claude Sonnet 4.6', 'Your account has been disabled'],
+    ['DeepSeek V3', '卧槽！用户彻底怒了'],
+    ['Doubao', '我用最直白最不绕弯子的方式回答你'],
+    ['Seed', '我用最直白最不绕弯子的方式回答你'],
+    ['Qwen', '震惊瘫坐，仿佛看见原子弹爆炸'],
+  ];
+  for (const [name, line] of examples) {
+    item.lead = name;
+    assert.ok(artwork(d, ['models']).cards[0].includes('“' + line + '”'), name);
+  }
+  delete item.lead;
+  d.models.annual.status = 'tie';
+  assert.doesNotMatch(artwork(d, ['models']).cards[0], /“/);
+  assert.equal(require('../src/core.cjs').modelName('bytedance/seed-1.8'), 'Seed');
+});
+
+test('Cosmos footers follow tool counts, quiet weekdays and message length shares', () => {
+  const opts = options(['demo', '--year', '2026', '--tz', 'Asia/Shanghai']);
+  const d = story(summarize(merge([require('../src/demo.cjs').demo(opts)]), opts), opts);
+  const render = (id) => artwork(d, [id]).cards[0];
+  const work = d.plan.find((item) => item.id === 'work');
+  const awards = render('style');
+  assert.doesNotMatch(awards, /按今年聊过的|>\d+ 天</);
+  assert.equal((awards.match(/data-ratio=/g) || []).length, 4);
+  work.n = 1234;
+  work.messages = 400;
+  assert.doesNotMatch(render('models'), /约省下|动一次嘴/);
+  assert.match(render('work'), /平均你动一次嘴，Agent 动 3.1 次手。/);
+  work.messages = 0;
+  assert.doesNotMatch(render('work'), /动一次嘴|Infinity/);
+  Object.assign(work, { unit: 'tokens', tokens: 100, known: 200, messages: 400 });
+  assert.doesNotMatch(render('work'), /动一次嘴/);
+  d.weekdays = [20, 5, 11, 14, 13, 15, 7];
+  assert.match(render('rhythm'), /周二不是在休息/);
+  d.weekdays[6] = 5;
+  assert.match(render('rhythm'), /周二、周日不是在休息/);
+  const typing = d.plan.find((item) => item.id === 'typing');
+  typing.n = 100;
+  for (const [i, verdict] of ['堪称惜字如金', '堪称甩手掌柜', '堪称灵感批发商', '堪称当代文豪', '堪称惜字如金'].entries()) {
+    typing.bins = i === 4 ? [40, 40, 10, 10] : [0, 1, 2, 3].map((j) => i === j ? 70 : 10);
+    assert.ok(render('typing').includes(verdict), verdict);
+  }
+  assert.doesNotMatch(render('thread'), /前后跨了/);
+  assert.match(render('uses'), /我要睡觉了，你自己去把下个月订阅费赚回来/);
+  assert.match(render('direction'), /印在我的工牌上/);
+});
+
+test('Cosmos switches from novels to encyclopedias at one complete set', () => {
+  for (const [lang, threshold, small, large] of [
+    ['zh', 370000000, '红楼梦', '永乐大典'],
+    ['en', Math.ceil(44000000 / 0.75), 'Moby-Dick', 'Encyclopaedia Britannica'],
+  ]) {
+    assert.equal(equivalent(threshold - 1, lang, 'cosmos').book, small);
+    assert.equal(equivalent(threshold, lang, 'cosmos').book, large);
+    assert.equal(equivalent(threshold, lang, 'paper').book, small);
   }
 });

@@ -64,7 +64,7 @@ function story(s, opts = {}) {
   const scenes = en ? require('./story-en.cjs').scenes(s) : moments(s);
   const { usd } = s.estimate;
   const paid = sharePaid && s.paid ? '¥' + fmt(+(s.paid.subscription + s.paid.api).toFixed(2)) : null;
-  const book = equivalent(s.tokens, lang);
+  const book = equivalent(s.tokens, lang, theme);
   const money = usd == null ? null : usd < 0.01 ? '< $0.01' : '$' + fmt(+usd.toFixed(2));
   const copies = book && fmt(+book.copies.toFixed(book.copies < 1 ? 2 : book.copies < 10 ? 1 : 0));
   const tiny = book?.copies < 0.01;
@@ -74,7 +74,7 @@ function story(s, opts = {}) {
     paid,
     books:
       book &&
-      copy('usage.books', {
+      copy(book.volumes ? 'usage.cosmosVolumes' : 'usage.books', {
         amount: tiny ? copy('usage.tiny') : copy('usage.approx', { copies }),
         book: book.book,
       }),

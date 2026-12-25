@@ -524,3 +524,11 @@ test('unmeasured lengths do not count as terse messages', () => {
   assert.equal(s.yearbook.typing.n, 3);
   assert.ok(require('../src/report/story.cjs').moments(s).some((m) => m.topic === '惜字如金'));
 });
+
+test('Cosmos achievements count distinct active days, including a seven-day comeback', () => {
+  const c = collector('codex', opts);
+  for (let i = 0; i < 24; i++) user(c, 'hello', start + i * 1000, i < 20 ? 'a' : 'b' + i);
+  user(c, 'hello', start + 7 * 86400000 + 19000, 'a');
+  const awards = summary(c).yearbook.awards;
+  assert.deepEqual(awards.map(({ hits, n }) => [hits, n]), [[1, 2], [1, 2], [1, 2], [1, 2]]);
+});

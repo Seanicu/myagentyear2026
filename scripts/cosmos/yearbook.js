@@ -1,30 +1,203 @@
 // Scenes 10–16. All numbers, axis marks and labels are added later by the SVG renderer.
 function motor() {
+  chip(true);
+}
+function silicon() {
+  chip(false);
+}
+function chip(dissolve) {
   stars();
   field(`
-  vec2 q=p-vec2(540.,638.);
-  float r=length(q), a=atan(q.y,q.x)/tau+.5;
-  vec3 tint=mix(vec3(.13,.95,.85),blue,.5+.5*sin(a*tau+.5));
-  c+=tint*(.21*bell((r-156.)/66.)*clouds(p*.023)+.058*bell(q.y/80.)*bell(q.x/366.));
-  for(int i=0;i<5;i++){
-    float j=float(i), h=53.+j*34., t=a*(16.+j*8.)+j*.39;
-    float v=abs(fract(t+.006*r)-.5);
-    float edge=h+9.*smoothstep(.23,.28,v);
-    float d=abs(r-edge);
-    c+=tint*(.94*stroke(d,1.1)+.2*bell(d/4.)+.28*stroke(r-h+12.,.7));
-    c+=mix(ice,fire,step(.94,hash(vec2(floor(t),j))))*stroke(v-.25,.043)*bell((r-h)/11.);
+  vec2 q=p-vec2(540.,607.),g=abs(q);
+  float r=length(q),a=atan(q.y,q.x);
+  vec3 ink=mix(vec3(.035,.29,1.),vec3(.02,.98,.83),.5+.5*cos(a+.8));
+  c+=ink*(.11*bell(r/198.)+.075*clouds(p*.026)*bell((r-150.)/90.));
+  float ticks=abs(fract(a/tau*120.+.5)-.5);
+  c+=ink*(.29*stroke(r-165.,.75)+.27*stroke(r-173.,.6));
+  c+=ice*stroke(ticks,.07)*stroke(r-183.,mix(3.,8.,step(.94,cos(24.*a))))*.55;
+  float lane=floor(g.y/6.+.5);
+  for(int i=-2;i<=2;i++){
+    float j=float(i),h=12.*j;
+    float f=clamp((g.x-140.-h*.42)/109.,0.,1.);
+    float cable=g.y-(68.+h*.7+f*(75.+h*.3));
+    float pulse=pow(sat(.5+.5*sin(g.x*.041+j*1.48+sign(q.y))),16.);
+    float signal=stroke(cable, .8)+.5*bell(cable/2.);
+    c+=ink*signal*(.18+.68*pulse)*step(107.,g.x)*(1.-smoothstep(258.,328.,g.x));
   }
-  vec2 g=abs(q);float lineY=mod(g.y,17.);
-  float mask=smoothstep(206.,215.,r)*bell(g.y/95.)*bell((g.x-192.)/186.);
-  c+=tint*mask*(stroke(lineY-8.,.7)+.7*stroke(lineY-4.,.45))*noise(p*.048);
-  c+=ice*(3.*bell(r/19.)+.65*stroke(r-33.,1.)+.32*bell(q.y/1.3)*bell(q.x/356.));
+  float bus=mod(q.y+6.,12.)-6.;
+  c+=ink*stroke(bus,.72)*step(g.y,54.)*step(102.,g.x)*(1.-smoothstep(172.,378.,g.x))*(.42+.41*sin(.035*g.x+lane));
+  vec2 pins=g.x>g.y?g:g.yx;
+  float pin=box(vec2(pins.x-111.,mod(pins.y+6.,12.)-6.),vec2(12.,1.22));
+  c+=ink*(stroke(pin,.8)+.22*bell(pin/3.))*step(pins.y,78.);
+  float body=box(q,vec2(85.))-14.;
+  if(body<0.)c=ink*(.06+.16*bell((body+6.)/4.)+.022*noise(floor(p/4.)));
+  c+=ink*(.88*stroke(body,1.3)+.32*stroke(body+10.,.75)+.16*bell(body/9.));
+  float core=box(q,vec2(57.))-9.;
+  c+=ice*.37*stroke(core,.8)+ink*.16*bell(core/4.);
+  float d=min(line(q,vec2(-37.,-25.),vec2(-6.,0.)),line(q,vec2(-6.,0.),vec2(-37.,25.)));
+  d=min(d,line(q,vec2(6.,26.),vec2(40.,26.)));
+  c+=ice*(1.7*stroke(d,4.)+.37*bell(d/10.));
+  float row=round(q.y/143.);
+  vec2 v=vec2(q.x-sign(q.x)*(abs(row)<.5?394.:320.),q.y-143.*row);
+  if(${dissolve ? 'true' : 'false'}){
+    float grain=hash(floor(p/2.));
+    c*=.12+grain*grain*2.2;
+    if(g.x>126.||g.y>126.)c*=.24;
+    float dist=abs(body);
+    c+=ink*bell(dist/14.)*pow(grain,6.)*2.8;
+    // A and I share the pin pitch of the surrounding processor.
+    float ai=min(line(vec2(abs(q.x+14.),q.y),vec2(0.,-29.),vec2(21.,29.)),
+      line(q,vec2(-26.,9.),vec2(-2.,9.)));
+    ai=min(ai,line(q,vec2(29.,-29.),vec2(29.,29.)));
+    if(core<-4.)c=mix(ice,ink,.44)*(.04+1.45*bell(ai/4.)+.23*bell(ai/11.))*(.4+1.6*grain);
+  }
+  if(abs(row)<1.5){
+    float rad=length(v);
+    if(rad<42.)c=ink*(.07+.07*bell(rad/20.));
+    if(!${dissolve ? 'true' : 'false'})c+=ink*(.9*stroke(rad-42.,1.)+.21*bell((rad-42.)/5.)+.29*stroke(rad-48.,.65)*step(.25,sin(atan(v.y,v.x)*3.)));
+    else v*=.75;
+    float icon;
+    if(q.x<0.){
+      if(row<-.5)icon=min(abs(length(v+5.)-13.),line(v,vec2(5.),vec2(19.)));
+      else if(row<.5)icon=min(abs(box(v,vec2(13.,18.))-2.),line(vec2(v.x,abs(v.y)-5.),vec2(-7.,0.),vec2(7.,0.)));
+      else{
+        icon=line(abs(v),vec2(20.,0.),vec2(10.,12.));
+        icon=min(icon,line(v,vec2(4.,-16.),vec2(-4.,16.)));
+      }
+    }else{
+      if(row<-.5){
+        vec2 b=mat2(.707,.707,-.707,.707)*v;
+        icon=min(abs(box(b,vec2(19.,5.))),line(v,vec2(0.,17.),vec2(18.,17.)));
+      }else if(row<.5)icon=min(abs(rad*${dissolve ? '.75' : '1.'}-19.),min(abs(length(v*vec2(2.1,1.))-19.),line(v,vec2(-18.,0.),vec2(18.,0.))));
+      else{
+        vec2 b=vec2(abs(v.x+11.),abs(v.y)-14.);
+        icon=min(abs(length(b)-4.),min(abs(length(v-vec2(12.,-13.))-4.),line(v,vec2(-11.,-10.),vec2(-11.,10.))));
+        icon=min(icon,min(line(v,vec2(-11.,4.),vec2(12.,-4.)),line(v,vec2(12.,-4.),vec2(12.,-9.))));
+      }
+    }
+    c+=ice*(stroke(icon,1.7)+.12*bell(icon/4.));
+    if(${dissolve ? 'true' : 'false'})c*=.48+hash(floor(p/2.))*1.65;
+  }
   `);
+  for (let i = 0; i < 2800; i++) {
+    const x = random() * 890 - 445,
+      y = (random() - 0.5) * 380;
+    if (abs(x) < 120) continue;
+    point(540 + x, 607 + y, 0, 1 + random() ** 5 * 4, random() ** 6 * 0.73, [0.2, 0.72, 1]);
+  }
+  if (!dissolve) return;
+  for (const side of [-1, 1])
+    for (const lane of [-1, 0, 1]) {
+      const end = lane ? 320 : 394,
+        h = lane * 143;
+      for (let i = 0; i < 6600; i++) {
+        const t = random(),
+          w = random() - 0.5,
+          phase = w * 4 + lane + side * 0.5;
+        const fuzz = (random() - 0.5) * random() ** 4 * 118;
+        let x = 106 + (end - 106) * t,
+          y =
+            h * (0.47 + 0.53 * t * t * (3 - 2 * t)) +
+            (18 + 9 * sin(PI * t)) * (sin(6 * t + phase) + 0.75 * w);
+        if (i < 2150) {
+          const r = 42 + random() ** 3 * 42,
+            a = TAU * t;
+          x = end + r * cos(a);
+          y = h + r * sin(a);
+        }
+        x += fuzz;
+        y += fuzz * (random() - 0.5);
+        if (x < 94 || Math.hypot(x - end, y - h) < 39) continue;
+        point(
+          540 + side * x,
+          607 + y,
+          0,
+          1.2 + random() ** 3 * 4.3,
+          (0.1 + random() ** 4 * 1.8) * (0.26 + cos(phase + t * 7) ** 2),
+          side < 0 ? [0.13, 0.53, 1] : [0.05, 1, 0.84],
+        );
+      }
+    }
+}
+function swarm() {
+  stars(9200);
+  field(`
+    vec2 q=p-vec2(540.,607.);
+    float fog=clouds(q*.017);
+    c+=mix(vec3(.025,.27,1.),vec3(.015,1.,.8),sat(.5+q.x/510.))*
+       (.24*bell(length(q)/151.)+.105*bell(length(q*vec2(.45,1.))/196.))*fog;
+    c+=ice*.55*bell(length(q)/22.);
+  `);
+  // A lattice breaking up at its edges. All six streams sample the same field.
+  const jitter = () => random() + random() - 1;
+  for (let i = 0; i < 35000; i++) {
+    let x = jitter() * 150,
+      y = jitter() * 150,
+      z = jitter() * 150;
+    const edge = max(abs(x), abs(y), abs(z));
+    if (edge > 108) continue;
+    const diffuse = random() ** 5 * 42;
+    const snap = (v) => Math.round(v / 7) * 7 + jitter() * (0.8 + diffuse);
+    x = snap(x);
+    y = snap(y);
+    z = snap(z);
+    const u = x * 0.9 + z * 0.435,
+      v = y * 0.94 + 0.34 * (z * 0.9 - x * 0.435);
+    const light = (0.11 + random() ** 5 * 1.7) * (0.35 + 0.65 * sqWave(0.045 * x + 0.027 * y + 0.032 * z));
+    point(540 + u, 607 + v, z * 0.5, 1.3 + random() ** 3 * 3.6, light, [0.11, 0.66 + u * 0.002, 1]);
+  }
+  function sqWave(v) {
+    return cos(v) ** 2;
+  }
+  for (const side of [-1, 1])
+    for (const lane of [-1, 0, 1]) {
+      const end = lane ? 329 : 408,
+        h = lane * 141;
+      const color = side < 0 ? [0.09, 0.45, 1] : [0.07, 1, 0.82];
+      for (let j = 0; j < 32; j++) {
+        const f = j / 31 - 0.5,
+          phase = f * 5 + side * 0.55 + lane;
+        for (let i = 0; i < 164; i++) {
+          const t = (i + random()) / 164;
+          const fan = sin(PI * t),
+            noise = jitter() * random() ** 5 * 68;
+          const x = side * (36 + t * (end - 36) + fan * 13 * sin(phase + t * 6) + noise);
+          const y =
+            h * (0.25 + 0.75 * t * t * (3 - 2 * t)) +
+            fan * (39 * sin(t * 6 + phase) + 32 * f) +
+            noise * jitter();
+          point(
+            540 + x,
+            607 + y,
+            0,
+            1.5 + random() ** 4 * 3.4,
+            (0.16 + random() ** 3 * 1.65) * (0.25 + sqWave(phase + t * 7)),
+            color,
+          );
+        }
+      }
+      for (let i = 0; i < 2700; i++) {
+        const t = random(),
+          r = 49 * t ** 1.7,
+          a = r * 0.108 + PI * (i % 2) + jitter() * 0.42;
+        const drift = jitter() * random() ** 3 * 43;
+        point(
+          540 + side * (end + r * cos(a) + drift),
+          607 + h + r * sin(a) + drift * jitter(),
+          0,
+          1 + 3 * random(),
+          0.08 + random() ** 4 * 0.94,
+          color,
+        );
+      }
+    }
 }
 // A single flat sheet. The camera projects the glyphs as well as the grid.
 function asciiPlane() {
   stars();
   const canvas = document.createElement('canvas');
-  const cols = 78, rows = 24;
+  const cols = 78,
+    rows = 24;
   canvas.width = cols * 32;
   canvas.height = rows * 48;
   const ctx = canvas.getContext('2d');
@@ -34,46 +207,85 @@ function asciiPlane() {
   const ramp = ' .:;-=+*xX%#@';
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
-      const x = (i + 0.5) / cols - 0.5, y = (j + 0.5) / rows - 0.5;
-      const r = Math.hypot(2 * x, y), theta = Math.atan2(y, 2 * x);
+      const x = (i + 0.5) / cols - 0.5,
+        y = (j + 0.5) / rows - 0.5;
+      const r = Math.hypot(2 * x, y),
+        theta = Math.atan2(y, 2 * x);
       const arms = 0.5 + 0.5 * cos(3 * theta + 21 * r);
       const core = exp(-r * r * 75);
       const light = min(1, core + pow(arms, 3) * exp(-r * r * 6) + 0.24 * random());
       const rim = !j || !i || i === cols - 1 || j === rows - 1;
-      const glyph = rim ? (i % 7 === 0 || j % 6 === 0 ? '+' : !j || j === rows - 1 ? '-' : '|')
-        : light < 0.21 && random() < 0.24 ? '01/<>:;{}[]'[Math.floor(random() * 11)]
-        : ramp[Math.round(1 + light * (ramp.length - 2))];
+      const glyph = rim
+        ? i % 7 === 0 || j % 6 === 0
+          ? '+'
+          : !j || j === rows - 1
+            ? '-'
+            : '|'
+        : light < 0.21 && random() < 0.24
+          ? '01/<>:;{}[]'[Math.floor(random() * 11)]
+          : ramp[Math.round(1 + light * (ramp.length - 2))];
       const t = x + 0.5;
-      ctx.fillStyle = 'rgb(' + (52 + 225 * t + core * 148) + ',' +
-        (238 - 107 * t + core * 145) + ',255)';
+      ctx.fillStyle = 'rgb(' + (52 + 225 * t + core * 148) + ',' + (238 - 107 * t + core * 145) + ',255)';
       ctx.globalAlpha = rim ? 0.93 : min(1, 0.38 + light);
       ctx.fillText(glyph, (i + 0.5) * 32, (j + 0.5) * 48);
     }
   }
   const map = new THREE.CanvasTexture(canvas);
   map.anisotropy = 8;
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(928, 442),
-    new THREE.MeshBasicMaterial({ map, transparent: true, color: new THREE.Color(2.1, 2.1, 2.1) }));
+  const plane = new THREE.Mesh(
+    new THREE.PlaneGeometry(928, 442),
+    new THREE.MeshBasicMaterial({ map, transparent: true, color: new THREE.Color(2.1, 2.1, 2.1) }),
+  );
   plane.rotation.set(-0.96, -0.23, 0.14, 'ZYX');
   plane.position.set(-30, 115, 0);
   scene.add(plane);
 }
 function orbit() {
-  stars(13500);
+  stars(10200);
+  const gold = [1, 0.51, 0.2],
+    frost = [0.22, 0.63, 1];
   field(`
-  vec2 q=p-vec2(540.,694.);
-  float r=length(q),a=atan(q.y,q.x);
-  vec3 tint=mix(blue,vec3(1.,.46,.18),pow(.5+.5*cos(a+2.51),7.));
-  float n=clouds(p*.032);
-  c+=tint*(.38*bell((r-304.)/56.)*n+.14*bell((r-322.)/140.)*n*n);
-  for(int i=0;i<16;i++){
-   float t=float(i),d=r-315.+t*2.6+9.*sin(a+t*.27);
-   c+=tint*stroke(d,.52)*pow(.5+.5*cos(a*4.+t*.84),2.)*.47;
-  }
-  c+=ice*stroke(r-310.,.9)*.9;
-  vec2 g=q+vec2(255.,176.);
-  c+=vec3(1.,.66,.32)*(3.*bell(length(g)/13.)+.78*bell(g.y/1.2)*bell(g.x/171.));
+    vec2 q=p-vec2(540.,726.);
+    float r=length(q), a=atan(q.y,q.x);
+    vec2 wind=vec2(cos(a-r*.008),sin(a-r*.008));
+    float gas=clouds(wind*(1.3+r*.028)+q*.008);
+    c+=vec3(1.,.36,.07)*(bell(r/54.)*gas*1.42+bell(r/112.)*gas*gas*.45);
+    c+=vec3(1.,.79,.54)*(1.48*bell(r/13.)+.28*bell(q.y/1.25)*bell(q.x/96.));
+    c+=vec3(1.,.65,.24)*(1.-smoothstep(23.,29.,r))*(1.2+.7*gas);
+    c+=vec3(1.,.64,.26)*bell((r-27.)/5.)*(.4+.6*noise(wind*24.));
+    c+=blue*.15*bell((r-324.)/42.)*clouds(q*.021);
   `);
+  for (let i = 0; i < 23000; i++) {
+    const t = random(),
+      r = t * 60,
+      a = t * 0.6 + (TAU * (i % 9)) / 9 + (random() - 0.5) * (0.42 + random() ** 3 * 3);
+    point(
+      540 + r * cos(a),
+      726 + r * sin(a),
+      0,
+      1 + random() ** 3 * 4.5,
+      (1 - t) ** 2 * (0.13 + random() ** 4 * 2.9),
+      gold,
+    );
+  }
+  // Inner orbits dissolve into fine dust. The annual interval stays in SVG.
+  for (const radius of [131, 230, 324]) {
+    for (let i = 0; i < 14000; i++) {
+      const a = TAU * random(),
+        width = radius === 324 ? 5 : 13;
+      const r =
+        radius +
+        (random() - 0.5) * (2 + width * (1 + sin(a * 3 + radius)) * random() ** 2 + random() ** 6 * 66);
+      point(
+        540 + r * cos(a),
+        726 + r * sin(a),
+        0,
+        1 + random() ** 4 * 4,
+        (0.04 + random() ** 6 * 1.14) * (0.22 + 0.78 * cos(a * 2 + radius) ** 2),
+        radius === 131 ? [0.76, 0.61, 0.7] : frost,
+      );
+    }
+  }
 }
 function prism() {
   stars();
@@ -134,4 +346,168 @@ function twins() {
     }
   }
   `);
+}
+
+// Two independent light guides. Preset keys are kept for existing drafts.
+// No reminder text or ranking is assumed by either sculpture.
+function partnership(linked) {
+  stars();
+  const T = THREE,
+    rig = new T.Group();
+  rig.position.y = 110;
+  rig.rotation.z = linked ? 0.21 : 0.1;
+  rig.name = linked ? 'linked-orbits' : 'duet';
+  scene.add(rig);
+  renderer.userData = { rig };
+  field(`vec2 q=p-vec2(540.,610.);
+    c+=mix(blue,vec3(.9,.18,.39),sat(.5+q.x/520.))*.085*bell(length(q*vec2(.53,1.))/128.)*clouds(q*.016);`);
+  for (const sign of [-1, 1]) {
+    const group = new T.Group();
+    group.name = sign < 0 ? 'partner-a' : 'partner-b';
+    rig.add(group);
+    // Closed links lie in transverse planes. For the duet, both arcs
+    // wind around one shared axis and taper into fine filaments at the ends.
+    function spine(t) {
+      if (linked) {
+        const a = t * TAU;
+        return new T.Vector3(sign * 126 + 167 * cos(a), 121 * sin(a), sign * 115 * sin(a));
+      }
+      const a = TAU * (t * 1.61 - 0.054),
+        env = sin(PI * t) ** 0.69;
+      return new T.Vector3((t - 0.5) * 816, sign * env * 126 * cos(a), sign * env * 127 * sin(a));
+    }
+    const path = new T.CatmullRomCurve3(
+      Array.from({ length: linked ? 192 : 193 }, (_, i) => spine(i / 192)),
+      linked,
+    );
+    const geom = path.computeFrenetFrames(480, linked);
+    // Use the parallel transport frame to braid open particle filaments.
+    // Both partners remain independent children of the playback rig.
+    const grains = [],
+      colors = [];
+    for (let i = 0; i < 73000; i++) {
+      const t = random(),
+        p = path.getPointAt(t),
+        j = Math.floor(t * 480);
+      const lane = i % 73,
+        phase = (TAU * lane) / 73;
+      const v = phase + TAU * t * (linked ? 2 : 1.55) + 0.53 * sin(phase * 3 + t * TAU * 2);
+      const scale = linked ? 1 : sin(PI * t) ** 0.72;
+      const r =
+        scale * (31 + 11 * sin(phase * 7 + t * TAU * 3) + 6 * cos(phase * 13 - t * TAU)) +
+        (random() - 0.5) * (3 + random() ** 5 * 143);
+      p.addScaledVector(geom.normals[j], r * cos(v)).addScaledVector(geom.binormals[j], r * sin(v));
+      grains.push(p.x, p.y, p.z);
+      const k = (0.115 + random() ** 6 * 2.35) * (0.22 + 0.78 * cos(phase * 2 + t * TAU * 2) ** 2);
+      const hue = 0.5 + 0.5 * sin(phase + TAU * t);
+      colors.push(
+        ...(sign < 0
+          ? [0.1 * k, (0.4 + 0.57 * hue) * k, k]
+          : [k, (0.21 + 0.37 * hue) * k, (0.65 - 0.46 * hue) * k]),
+      );
+    }
+    const dust = new T.BufferGeometry();
+    dust.setAttribute('position', new T.Float32BufferAttribute(grains, 3));
+    dust.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    group.add(
+      new T.Points(
+        dust,
+        new T.PointsMaterial({
+          vertexColors: true,
+          size: 4.7,
+          transparent: true,
+          opacity: 0.76,
+          blending: T.AdditiveBlending,
+          depthWrite: false,
+        }),
+      ),
+    );
+    // A set of free strands peels off the particle stream, then rejoins the other end.
+    for (let j = 0; j < 9; j++) {
+      const nodes = [];
+      for (let i = 0; i <= 240; i++) {
+        const t = i / 240,
+          p = path.getPointAt(t),
+          a = TAU * (j / 9 + 2 * t);
+        const r = (36 + j * 2.6) * (linked ? 1 : sin(PI * t) ** 0.82);
+        nodes.push(
+          p
+            .addScaledVector(geom.normals[i * 2], r * cos(a))
+            .addScaledVector(geom.binormals[i * 2], r * sin(a)),
+        );
+      }
+      group.add(
+        new T.Line(
+          new T.BufferGeometry().setFromPoints(nodes),
+          new T.LineBasicMaterial({
+            color: sign < 0 ? 0x76dfff : 0xffb689,
+            transparent: true,
+            opacity: 0.43,
+          }),
+        ),
+      );
+    }
+  }
+}
+function faders() {
+  partnership(true);
+}
+function checklist() {
+  partnership(false);
+}
+// Page 11. Microphone suspended in a spectral sound wave below the phrase list.
+function voiceprint() {
+  stars();
+  field(`
+  vec2 q=p-vec2(540.,1124.);
+  // Let a flowing sheet of sound fold into the capsule. The open crescent
+  // and a single diffraction star suggest a stand without drawing hardware.
+  vec2 m=q+vec2(0.,27.);
+  float d=box(m,vec2(0.,42.))-59.;
+  vec3 cyan=vec3(.09,.48,1.), pearl=vec3(.58,.89,1.);
+  vec3 tint=mix(cyan,pearl,sat(.5+m.x/135.-m.y*.002));
+  c+=tint*(.115*bell(d/16.)+.065*bell(d/52.));
+  if(d<4.){
+    float width=sqrt(max(0.,sq(59.)-sq(max(0.,abs(m.y)-42.))));
+    for(int i=0;i<42;i++){
+      float t=float(i)/41.;
+      float a=m.y*.024+3.8*t+.62*sin(m.y*.037+t*4.);
+      float x=width*sin(a);
+      float light=.06+.36*sq(cos(t*4.+m.y*.009))+.28*bell((t-.46)/.07);
+      c+=mix(cyan,pearl,t)*light*bell((m.x-x)/1.06)*(1.-smoothstep(-2.,4.,d));
+    }
+  }
+  float arc=length(vec2(m.x,max(0.,m.y-34.)))-88.;
+  float end=smoothstep(-28.,58.,m.y);
+  c+=tint*end*(1.12*bell(arc/3.1)+.32*bell((arc+8.)/1.15)+.23*bell(arc/14.));
+  vec2 star=q-vec2(0.,96.);
+  c+=vec3(.68,.94,1.)*(2.8*bell(length(star)/5.)+.45*bell(length(star)/18.)
+    +1.42*bell(star.x/1.6)*bell(star.y/33.)+bell(star.y/1.25)*bell(star.x/25.));
+  `);
+  for (let i = 0; i < 9700; i++) {
+    const t = random(),
+      a = TAU * random();
+    const y = 204 * t - 102;
+    const r = sqrt(max(0, 59 ** 2 - max(0, abs(y) - 42) ** 2)) + random() ** 6 * 42;
+    const x = cos(a) * r;
+    point(
+      540 + x,
+      1097 + y + sin(a) * random() ** 4 * 35,
+      0,
+      1 + random() ** 4 * 5,
+      random() ** 6 * 0.96,
+      [0.42, 0.8, 1],
+    );
+  }
+  for (let i = 0; i < 760; i++) {
+    const t = random() ** 1.65;
+    point(
+      540 + (i % 2 ? 1 : -1) * (104 + t * 318),
+      1112 + (random() + random() - 1) * (115 + 72 * t),
+      0,
+      1.3 + random() ** 3 * 3.5,
+      (1 - t) * (0.12 + random() ** 4 * 1.16),
+      [0.31, 0.6, 1],
+    );
+  }
 }

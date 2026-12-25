@@ -19,6 +19,8 @@ const scenes = {
 };
 const courtesyTitle = (en) => en ? 'A word from your Agent' : '你的 Agent 有句话想说';
 const titles = (ids, en, theme) => ids.map((id) =>
+  id === 'models' && theme === 'cosmos' ? (en ? 'Favorite model' : '最爱模型') :
+  id === 'style' && theme === 'cosmos' ? (en ? 'Hidden achievements' : '年度隐藏成就') :
   id === 'courtesy' && theme !== 'paper' ? courtesyTitle(en) : scenes[id][en ? 2 : 1],
 );
 function entries(d, selection) {

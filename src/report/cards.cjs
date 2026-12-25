@@ -19,10 +19,164 @@ const icons = {
   media: 'M-25 -21H25V21H-25Z M-24 14L-10 -3L3 9L12 0L24 14 M10 -11h2',
   organize: 'M-24 -16H24V23H-24Z M-12 -24V-9M12 -24V-9M-23 -2H23M-10 9h6M7 9h6',
 };
+// A fixed front hemisphere, centred on Africa and Eurasia. Coastlines are
+// sampling boundaries in longitude/latitude, never drawn as filled shapes.
+function particleEarth() {
+  const land = [
+    [
+      [-17, 15],
+      [-9, 30],
+      [10, 37],
+      [34, 31],
+      [44, 12],
+      [52, 12],
+      [42, -5],
+      [32, -28],
+      [18, -35],
+      [10, -18],
+      [9, 3],
+      [-10, 5],
+    ],
+    [
+      [-10, 36],
+      [-8, 44],
+      [7, 49],
+      [10, 56],
+      [27, 71],
+      [60, 66],
+      [95, 75],
+      [143, 58],
+      [140, 37],
+      [118, 30],
+      [109, 12],
+      [99, 7],
+      [87, 23],
+      [78, 7],
+      [68, 24],
+      [56, 27],
+      [51, 15],
+      [43, 12],
+      [34, 35],
+      [22, 40],
+      [13, 45],
+      [8, 39],
+    ],
+    [
+      [-8, 50],
+      [-4, 59],
+      [1, 52],
+    ],
+    [
+      [44, -24],
+      [47, -13],
+      [51, -16],
+      [47, -26],
+    ],
+    [
+      [112, -22],
+      [137, -12],
+      [151, -29],
+      [144, -39],
+      [114, -34],
+    ],
+  ];
+  function continent(lon, lat) {
+    return land.some((poly) => {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [x, y] = poly[i],
+          [a, b] = poly[j];
+        if (y > lat !== b > lat && lon < x + ((lat - y) * (a - x)) / (b - y)) inside = !inside;
+      }
+      return inside;
+    });
+  }
+  const colors = [
+    '#1051ed',
+    '#168aff',
+    '#55ceff',
+    '#143d9c',
+    '#12b274',
+    '#40ec87',
+    '#acffb7',
+    '#1b945b',
+    '#98ecff',
+  ];
+  const groups = colors.map(() => '');
+  let seed = 820;
+  const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const count = 2150;
+  for (let i = 0; i < count; i++) {
+    const z = (i + 0.5) / count,
+      r = Math.sqrt(1 - z * z),
+      theta = i * 2.39996323;
+    const x = r * Math.cos(theta),
+      y = r * Math.sin(theta);
+    const lat = (Math.asin(-y) * 180) / Math.PI,
+      lon = 32 + (Math.atan2(x, z) * 180) / Math.PI;
+    const ground = continent(lon + 6 * random() - 3, lat + 6 * random() - 3);
+    const light = 0.65 * z - 0.5 * x - 0.55 * y + 0.55 * (random() - 0.5);
+    const shade = light < -0.15 ? 3 : light < 0.38 ? 0 : light < 0.87 ? 1 : 2;
+    const air = z < 0.29 && random() < 0.38;
+    const radius = 31 + (air ? random() ** 3 * 12 : random() - 0.5);
+    groups[air ? 8 : shade + (ground ? 4 : 0)] +=
+      'M' + (radius * x).toFixed(1) + ' ' + (radius * y).toFixed(1) + 'h.1';
+  }
+  return groups.map((path, i) => stroke(path, colors[i], i === 8 ? 1.6 : 2.05, 0.92)).join('');
+}
+
+// A civil year is one turn. The highlighted interval includes both dates,
+// matching yearbook.span. The globe marks the end of the final day.
+function yearOrbit(year, thread) {
+  const jan = Date.UTC(+year, 0, 1);
+  const days = (Date.UTC(+year+1, 0, 1)-jan)/86400000;
+  const start = (Date.parse(thread.first)-jan)/86400000;
+  const radius = 324;
+  function polar(day,r=radius){
+    const a = day/days * Math.PI*2;
+    return [540+r*Math.sin(a),726-r*Math.cos(a)];
+  }
+  const [x,y]=polar(start+thread.span);
+  const arc = 'M'+polar(start).join(' ')+'A324 324 0 '+(thread.span>days/2?1:0)+' 1 '+x+' '+y;
+  const track=(color,width,alpha)=>thread.span===days
+    ? `<circle cx="540" cy="726" r="324" fill="none" stroke="${color}" stroke-width="${width}" stroke-opacity="${alpha}"/>`
+    : stroke(arc,color,width,alpha);
+  return `<g data-part="year-orbit" data-days="${thread.span}" data-year-days="${days}">
+    <circle cx="540" cy="726" r="324" fill="none" stroke="#385174" stroke-width="1"/>`+
+    track('#3086ff',30,.045)+track('#48bfff',9,.14)+track('#7ce3ff',2,.94)+
+    glow(x,y,65,65,'cell3',.71)+
+    `<g data-part="earth" transform="translate(${x} ${y}) rotate(-12)">${particleEarth()}
+    </g></g>`;
+}
+function modelQuip(lead) {
+  if (/^(?:GPT|ChatGPT|OpenAI|Codex|o[134])(?:$|[-. ])/i.test(lead)) return 'cosmosOpenAI';
+  if (/^Gemini/i.test(lead)) return 'cosmosGemini';
+  if (/^Claude/i.test(lead)) return 'cosmosClaude';
+  if (/^DeepSeek/i.test(lead)) return 'cosmosDeepSeek';
+  if (/^(?:Seed|Doubao)/i.test(lead)) return 'cosmosSeed';
+  return 'cosmosOther';
+}
+
+function seasonLine(t, en, copy) {
+  if (t.span <= 60) return '';
+  // December belongs to the same meteorological winter as the following January.
+  const index = (iso) => Math.floor((+iso.slice(5, 7) % 12) / 3);
+  const names = en ? ['winter', 'spring', 'summer', 'autumn'] : ['冬天', '春天', '夏天', '秋天'];
+  const start = names[index(t.first)], end = names[index(t.last)];
+  if (start !== end) return copy('thread.cosmosAcross', { start, end });
+  return copy(t.span > 92 ? 'thread.cosmosAgain' : 'thread.cosmosSeason', { season: start });
+}
+
+function typingVerdict(bins) {
+  const peak = Math.max(...bins);
+  // Prefer the shorter bracket on a tie.
+  return ['typing.cosmosBrief', 'typing.cosmosConcise', 'typing.cosmosDetailed', 'typing.cosmosEssay'][bins.indexOf(peak)];
+}
+
 function compose(d, p, item, draw) {
   const { fg, accent, muted, track, space } = p,
     { en } = d;
-  const { label, left, mid, rect, dot, percent } = draw;
+  const { label, left, mid, remark, rect, dot, percent } = draw;
   const say = (a, b) => (en ? b : a);
   const tCopy = translator(d);
   const color = space ? 'url(#aurora)' : accent,
@@ -43,7 +197,7 @@ function compose(d, p, item, draw) {
   const list = (rows, kind) =>
     rows
       .map(([name, n], i) => {
-        const bottom = 1210;
+        const bottom = item.id === 'direction' || item.id === 'work' ? 1152 : 1210;
         const y = space
           ? bottom - (rows.length - 1 - i) * 130 - (3 - rows.length) * 65
           : 904 + i * 124 + (3 - rows.length) * 51;
@@ -110,6 +264,7 @@ function compose(d, p, item, draw) {
       }
       if (space) {
         art += require('./spectrum.cjs').spectrum({ ...d.models, months }, keys, colors, label, dot);
+        if (item.lead) art += remark(tCopy('models.' + modelQuip(item.lead)));
       } else {
         art += months
           .map((m, i) => {
@@ -155,7 +310,10 @@ function compose(d, p, item, draw) {
         return (
           head(item.title) +
           hero(fmt(item.n) + tCopy('work.calls', { plural: item.n === 1 ? '' : 's' })) +
-          list(item.rows, (n) => fmt(n) + tCopy('work.times', { plural: n === 1 ? '' : 's' }))
+          list(item.rows, (n) => fmt(n) + tCopy('work.times', { plural: n === 1 ? '' : 's' })) +
+          (space && item.messages ? remark(tCopy('work.cosmosRatio', {
+            ratio: (item.n / item.messages).toLocaleString('en-US', { maximumFractionDigits: 1, maximumSignificantDigits: item.n < item.messages ? 2 : undefined }),
+          })) : '')
         );
       return (
         head(item.title) +
@@ -191,7 +349,8 @@ function compose(d, p, item, draw) {
               label(x, 1191, bins[j], space ? draw.scale.label : 31, 190, muted, 'start', 'mono')
             );
           })
-          .join('')
+          .join('') +
+        (space ? remark(tCopy(typingVerdict(item.bins))) : '')
       );
     }
     case 'thread': {
@@ -199,6 +358,27 @@ function compose(d, p, item, draw) {
         days = t.span > 1;
       const first = days ? date(t.first) : t.start,
         last = days ? date(t.last) : t.end;
+      if (space) {
+        const number = fmt(days ? t.span : t.messages);
+        const numberX = days ? draw.scale.x : 292;
+        const amountWidth = Math.min(338, Array.from(number).reduce((w,c) =>
+          w + (c === ',' ? 36 : c === '1' ? 59 : 83),0));
+        const unit = days ? tCopy('thread.days') : tCopy('thread.messages');
+        const season = seasonLine(t, en, tCopy);
+        const summary = days
+          ? tCopy('thread.cosmosEarth', { turns: +(t.span / 365.25).toFixed(2) })
+          : tCopy('thread.fromTheFirstMessageTo');
+        return head(days ? tCopy('thread.yourLongestThreadByTime') : tCopy('thread.yourThreadWithTheMost')) +
+          '<g data-part="span">' +
+          (days ? '' : left(332,date(t.first),44,muted,numberX-104)) +
+          label(numberX,336,number,132,338,color) +
+          label(numberX+amountWidth+16,332,unit,53,230,fg) + '</g>' +
+          yearOrbit(d.year,t) +
+          '<g data-part="interval">' +
+          center(362,1151,first,44,245) + stroke('M478 1137H602l-12 -10',muted,2) +
+          center(718,1151,last,44,245) + '</g>' +
+          remark(summary, !!season) + (season ? remark(season) : '');
+      }
       const polar = (f) => {
         const a = Math.PI * (0.72 + 1.56 * f);
         return [540 + 339 * Math.cos(a), 694 + 339 * Math.sin(a)];
@@ -239,21 +419,17 @@ function compose(d, p, item, draw) {
       const n = item.rows.length,
         cols = n < 4 ? 1 : 2,
         lines = Math.ceil(n / cols),
-        dy = Math.min(242, 770 / lines);
+        dy = Math.min(242, (space ? 690 : 770) / lines);
       return (
-        head(tCopy('uses.thisYearYouFound'), true) +
-        hero(tCopy('uses.usesForAI', { n }), 104, 547) +
+        head(tCopy(space ? 'uses.cosmosTasks' : 'uses.thisYearYouFound'), true) +
+        hero(tCopy(space ? 'uses.cosmosCount' : 'uses.usesForAI', { n }), 104, 547) +
         item.rows
           .map(({ id, label: name, sessions }, i) => {
             const x = 80 + (i % cols) * 472,
-              y = 835 + (Math.floor(i / cols) - (lines - 1) / 2) * dy,
+              y = (space ? 807 : 835) + (Math.floor(i / cols) - (lines - 1) / 2) * dy,
               hue = i % 2 ? gold : accent;
             return (
-              '<g transform="translate(' +
-              (x + 39) +
-              ' ' +
-              y +
-              ')" stroke-linejoin="round">' +
+              `<g${space ? ' data-task-icon=""' : ''} transform="translate(${x + 39} ${y})" stroke-linejoin="round">` +
               (space ? glow(0, 0, 61, 61, i % 2 ? 'sun' : 'ice', 0.29) : '') +
               stroke(icons[id], hue, space ? 3.5 : 5) +
               '</g>' +
@@ -264,7 +440,8 @@ function compose(d, p, item, draw) {
                   label(x + 103, y + 44, threadCount(sessions), space ? draw.scale.label : 30, 331, muted))
             );
           })
-          .join('')
+          .join('') +
+        (space ? remark(tCopy('uses.cosmosSubscription')) : '')
       );
     }
     case 'direction': {
@@ -275,14 +452,15 @@ function compose(d, p, item, draw) {
         list(
           item.rows.map((x) => [x.label, x.sessions]),
           threadCount,
-        )
+        ) +
+        (space ? remark(tCopy('direction.cosmosMemory')) : '')
       );
     }
     case 'courtesy': {
       const paper = d.theme === 'paper';
       const a = item.annual;
-      const heading = head(paper ? say('年度礼貌指数', 'A year of pleasantries') : tCopy('courtesy.heading'));
-      if (!paper && item.mode === 'dry') {
+      const heading = head(paper ? say('年度礼貌指数', 'A year of pleasantries') : tCopy(space ? 'courtesy.cosmosHeading' : 'courtesy.heading'));
+      if (space || (!paper && item.mode === 'dry')) {
         const quote = '“' + item.punchline + '”';
         const rate = percent(a.hits, a.n);
         const y = space ? 1160 : 1070;
@@ -335,6 +513,17 @@ function compose(d, p, item, draw) {
       );
     }
     case 'style': {
+      if (space && item.awards) {
+        const best = item.rows.reduce((a, b) => a.hits >= b.hits ? a : b);
+        return head(item.title, true) + hero(best.labels[0], 97, 548) +
+          item.rows.map(({ hits, n, labels }, i) => {
+            const y = 495 + 215 * i, f = hits / n;
+            return left(y, labels[0], 40, hits === best.hits ? accent : fg, 228) +
+              label(1000, y, labels[1], 33, 650, muted, 'end') +
+              `<g data-ratio="${f}" data-y="${y + 62}">` +
+              beam(101, y + 55, 878, f, i) + '</g>';
+          }).join('');
+      }
       const best = item.rows.reduce((a, b) =>
         Math.abs(a.hits / a.n - 0.5) >= Math.abs(b.hits / b.n - 0.5) ? a : b,
       );
@@ -348,25 +537,24 @@ function compose(d, p, item, draw) {
         item.rows
           .map(({ hits, n, labels }, i) => {
             const f = hits / n,
-              y = 501 + Math.round((space ? 878 : 756) / item.rows.length) * i,
+              y = 501 + Math.round(756 / item.rows.length) * i,
               x = 101 + 878 * f;
             return (
-              left(y, labels[0], space ? draw.scale.body : 40, f < 0.5 ? accent : fg, 356) +
+              left(y, labels[0], 40, f < 0.5 ? accent : fg, 356) +
               right(
                 y,
-                space ? labels[1] + '   ' + percent(hits, n) : labels[1],
+                labels[1],
                 40,
-                space ? 504 : 361,
+                361,
                 f > 0.5 ? gold : fg,
               ) +
-              rect(101, y + 60, 878, 4, space ? 'url(#aurora)' : fg) +
+              rect(101, y + 60, 878, 4, fg) +
               R(41, (j) =>
                 stroke('M' + (101 + j * 21.95) + ' ' + (y + 62) + 'v' + (j % 5 ? 8 : 17), muted, 2, 0.62),
               ) +
-              (space ? glow(x, y + 62, 55, 47, f < 0.5 ? 'ice' : 'sun', 0.83) : '') +
               dot(x, y + 62, 20, fg) +
-              dot(x, y + 62, 13, space ? '#1e3155' : p.red) +
-              (space ? '' : center(540, y, percent(hits, n), 40, 195, fg))
+              dot(x, y + 62, 13, p.red) +
+              center(540, y, percent(hits, n), 40, 195, fg)
             );
           })
           .join('')

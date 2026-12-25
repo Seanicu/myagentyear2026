@@ -144,6 +144,19 @@ function particles() {
       blending: THREE.AdditiveBlending,
     }),
   );
+  const data = renderer.userData;
+  if (data?.cloudStart) {
+    const cloud = mesh.clone();
+    cloud.geometry = geo.clone();
+    geo.setDrawRange(0, data.cloudStart);
+    cloud.geometry.setDrawRange(data.cloudStart, dots.length / 3 - data.cloudStart);
+    cloud.geometry.translate(-data.pivot.x, -data.pivot.y, 0);
+    cloud.position.copy(data.pivot);
+    cloud.name = 'dendrites';
+    cloud.renderOrder = 31;
+    scene.add(cloud);
+    data.rig = cloud;
+  }
   mesh.renderOrder = 30;
   scene.add(mesh);
 }
@@ -163,6 +176,7 @@ function stars(count = 6800) {
 function renderTarget(w, h) {
   return new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: true });
 }
+const repeatPasses = [];
 function pass(target, code, tex) {
   const quad = new THREE.Mesh(
     plane,
@@ -177,28 +191,35 @@ function pass(target, code, tex) {
     }),
   );
   quad.frustumCulled = false;
-  renderer.setRenderTarget(target);
-  renderer.render(quad, camera);
+  const run = () => {
+    renderer.setRenderTarget(target);
+    renderer.render(quad, camera);
+  };
+  if (renderer.userData?.rig) repeatPasses.push(run);
+  run();
 }
-function draw() {
-  [
-    send,
-    sunrise,
-    book,
-    braid,
-    instrument,
-    well,
-    portrait,
-    letter,
-    arrival,
-    motor,
-    asciiPlane,
-    orbit,
-    prism,
-    compass,
-    dialogue,
-    twins,
-  ][page - 1]();
+function draw(study) {
+  const compose =
+    study ||
+    [
+      send,
+      sunrise,
+      book,
+      braid,
+      instrument,
+      voiceprint,
+      portrait,
+      letter,
+      arrival,
+      motor,
+      asciiPlane,
+      orbit,
+      prism,
+      checklist,
+      dialogue,
+      twins,
+    ][page - 1];
+  compose();
   particles();
   const main = renderTarget(W * SS, H * SS);
   renderer.setRenderTarget(main);
@@ -235,4 +256,14 @@ function draw() {
  `,
     levels,
   );
+  const rig = renderer.userData?.rig;
+  if (rig) {
+    const yaw = rig.rotation.y;
+    renderer.setYaw = (angle) => {
+      rig.rotation.y = yaw + angle;
+      renderer.setRenderTarget(main);
+      renderer.render(scene, camera);
+      repeatPasses.forEach((run) => run());
+    };
+  }
 }

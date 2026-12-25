@@ -31,7 +31,7 @@ function validate(value, ref = schema, key = '') {
   for (const k of Object.keys(ref)) validate(value[k], ref[k], key ? key + '.' + k : k);
 }
 
-function editor(target = file) {
+function editor(target = file, workspace = process.env.COSMOS_STUDIO_DIR) {
   return http.createServer(async (req, res) => {
     const send = (status, data) => {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -43,7 +43,7 @@ function editor(target = file) {
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'",
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'",
     );
     const url = req.url.split('?', 1)[0];
     try {
@@ -51,6 +51,45 @@ function editor(target = file) {
         if (url === '/favicon.ico') {
           res.writeHead(204);
           return res.end();
+        }
+        if (
+          url === '/changes.js' ||
+          url === '/cosmos-motion.js' ||
+          url === '/motion.js' ||
+          url === '/player.js' ||
+          url === '/studio.js' ||
+          url === '/studio.css'
+        ) {
+          res.setHeader('Content-Type', url.endsWith('js') ? 'application/javascript' : 'text/css');
+          return res.end(fs.readFileSync(path.join(__dirname, url.slice(1))));
+        }
+        if (/^\/covers\/(loft|shore|bloom|bloomFlux|bloomFluxDawn|bloomDawn|bloomIce|porthole|tide|swell)\.jpg$/.test(url)) {
+          const src = path.join(__dirname, '../out/cover-lab', path.basename(url));
+          if (!fs.existsSync(src)) return send(404, {});
+          res.setHeader('Content-Type', 'image/jpeg');
+          return res.end(fs.readFileSync(src));
+        }
+        if (url === '/scenes.js') {
+          res.setHeader('Content-Type', 'application/javascript');
+          let three;
+          try {
+            three = require.resolve('three', {
+              paths: [path.resolve(__dirname, '../out/studio'), __dirname],
+            });
+          } catch {
+            return res.end('window.sceneAvailable=false');
+          }
+          const sources = ['studio', 'passage', 'atlas', 'signal', 'yearbook', 'constellations', 'covers', 'shore', 'swell']
+            .map((name) => fs.readFileSync(path.join(__dirname, 'cosmos', name + '.js'), 'utf8'))
+            .join('\n');
+          return res.end(`{const THREE={};(function(exports){${fs.readFileSync(three, 'utf8')}})(THREE);
+          window.liveScene=function(page,variant){${sources}
+            try{
+              const fn=({loft,shore,bloom,bloomFlux,bloomFluxDawn,bloomDawn,bloomIce,porthole,tide,swell,dawnGate,galaxy,relay,polarity,likeness,particleDawn,clearTheatre,silicon,swarm,faders,compass,checklist,neural,well})[variant];
+              if(['shore','loft','swell'].includes(variant))fn();else draw(fn);
+              return renderer;
+            }catch(err){renderer.dispose();renderer.forceContextLoss();throw err;}
+          }}`);
         }
         if (url === '/data') {
           const bytes = fs.readFileSync(target);
@@ -60,22 +99,30 @@ function editor(target = file) {
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
           return res.end(fs.readFileSync(path.join(__dirname, 'editor.html')));
         }
-        if (/^\/(Poster(SC|Light|Display|Grotesk|Mono)\.ttf|optics\/([1-9]|1[0-6])\.jpg)$/.test(url)) {
+        if (
+          /^\/(Poster(SC|Light|Display|Grotesk|Mono)\.ttf|optics\/([1-9]|1[0-6]|dawnGate|galaxy|relay|polarity|likeness|particleDawn|clearTheatre|silicon|swarm|faders|compass|neural|well)\.jpg)$/.test(
+            url,
+          )
+        ) {
           res.setHeader('Content-Type', url.endsWith('ttf') ? 'font/ttf' : 'image/jpeg');
           res.setHeader('Cache-Control', 'private,max-age=3600');
           return res.end(fs.readFileSync(path.join(__dirname, '../assets', url)));
         }
       }
-      if (req.method !== 'POST' || !['/save', '/preview'].includes(url)) return send(404, {});
+      if (req.method !== 'POST' || !['/save', '/preview', '/journal'].includes(url)) return send(404, {});
       if (req.headers.origin !== 'http://' + host || req.headers['content-type'] !== 'application/json')
         return send(403, { error: '请从本机编辑页操作' });
       let body = '';
       req.setEncoding('utf8');
       for await (const chunk of req) {
         body += chunk;
-        if (body.length > 500000) return send(413, { error: '文件过大' });
+        if (body.length > (url === '/journal' ? 5000000 : 500000)) return send(413, { error: '文件过大' });
       }
       const input = JSON.parse(body);
+      if (url === '/journal') {
+        const result = require('./studio-store.cjs').journal(workspace, input);
+        return send(result.conflict ? 409 : 200, result);
+      }
       validate(input.presets);
       if (url === '/preview') return send(200, preview(input));
       if (input.version !== version(fs.readFileSync(target)))
@@ -96,7 +143,7 @@ function editor(target = file) {
 }
 if (require.main === module) {
   const server = editor();
-  server.listen(Number(process.env.EDITOR_PORT || 4316), '127.0.0.1', () =>
+  server.listen(Number(process.env.EDITOR_PORT || 4317), '127.0.0.1', () =>
     console.log('http://127.0.0.1:' + server.address().port + '/'),
   );
 }

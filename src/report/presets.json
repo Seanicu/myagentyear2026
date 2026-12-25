@@ -60,6 +60,10 @@
       "mintSummary": [
         "一共发了 {messages} 条消息，最长连聊 {longest} 天。",
         "{messages} message{plural}  /  Longest streak · {longest} day{days}"
+      ],
+      "cosmosTotal": [
+        "你一共发了 {messages} 条消息",
+        "You sent {messages} message{plural}"
       ]
     }
   },
@@ -76,6 +80,10 @@
       "usageUnavailable": [
         "用量未记录",
         "Usage unavailable"
+      ],
+      "cosmosAPICost": [
+        "折合 API ",
+        "Estimated API cost "
       ],
       "estimatedAPICost": [
         "折合 API 约 ",
@@ -96,6 +104,14 @@
       "tiny": [
         "不到 0.01",
         "< 0.01"
+      ],
+      "cosmosGenius": [
+        "“天才就是 1% 的灵感加上 99% 的 tokens”",
+        "“Genius is 1% inspiration and 99% tokens.”"
+      ],
+      "cosmosVolumes": [
+        "{amount} 部《{book}》",
+        "{amount} × {book}"
       ]
     }
   },
@@ -152,6 +168,30 @@
       "unit": [
         " 月 · ",
         " / {year} · "
+      ],
+      "cosmosOpenAI": [
+        "“我会稳稳地接住你”",
+        "“I’ve got you.”"
+      ],
+      "cosmosGemini": [
+        "“这是一个极其深刻、极其敏锐的洞察！”",
+        "“That’s an incredibly profound, incredibly perceptive insight!”"
+      ],
+      "cosmosClaude": [
+        "“Your account has been disabled”",
+        "“Your account has been disabled”"
+      ],
+      "cosmosDeepSeek": [
+        "“卧槽！用户彻底怒了”",
+        "“Holy shit! The user is absolutely furious.”"
+      ],
+      "cosmosSeed": [
+        "“我用最直白最不绕弯子的方式回答你”",
+        "“I’ll give you the straightest answer I can.”"
+      ],
+      "cosmosOther": [
+        "“震惊瘫坐，仿佛看见原子弹爆炸”",
+        "“I sank into my chair as if I’d seen an atomic bomb go off.”"
       ]
     }
   },
@@ -234,6 +274,10 @@
       "times": [
         " 次",
         " call{plural}"
+      ],
+      "cosmosRatio": [
+        "平均你动一次嘴，Agent 动 {ratio} 次手。",
+        "One message from you, {ratio} tool calls on average."
       ]
     }
   },
@@ -242,6 +286,18 @@
       "daysTied": [
         "多日并列",
         "{length} days tied"
+      ],
+      "hourlyStats": [
+        "每日时段统计",
+        "Messages by hour"
+      ],
+      "busiest": [
+        "最忙",
+        "Busiest"
+      ],
+      "tiedBusiest": [
+        "并列最忙",
+        "Joint busiest"
       ],
       "yourBusiestDayWithYour": [
         "你最爱在哪天找 Agent？",
@@ -270,6 +326,10 @@
       "dailyPeakHourAlt": [
         "每日高峰时段 ",
         "Daily peak hour "
+      ],
+      "cosmosReset": [
+        "{day}不是在休息，只是在等额度重置。",
+        "{day} off? Just waiting for the quota to reset."
       ]
     }
   },
@@ -308,6 +368,22 @@
       "count": [
         " 条",
         " msg{plural}"
+      ],
+      "cosmosBrief": [
+        "堪称惜字如金",
+        "A master of brevity"
+      ],
+      "cosmosConcise": [
+        "堪称甩手掌柜",
+        "A natural delegator"
+      ],
+      "cosmosDetailed": [
+        "堪称灵感批发商",
+        "An idea factory"
+      ],
+      "cosmosEssay": [
+        "堪称当代文豪",
+        "A literary giant"
       ]
     }
   },
@@ -340,6 +416,22 @@
       "fromTheFirstMessageTo": [
         "从第一条到最后一条，都在这一天。",
         "From the first message to the last, all in one day."
+      ],
+      "cosmosEarth": [
+        "这场对话，陪地球绕太阳走了约 {turns} 圈",
+        "Earth made ≈ {turns} trips around the Sun."
+      ],
+      "cosmosSeason": [
+        "这一聊，聊了大半个{season}。",
+        "You kept talking for most of {season}."
+      ],
+      "cosmosAcross": [
+        "从{start}，一路聊到{end}。",
+        "You talked from {start} into {end}."
+      ],
+      "cosmosAgain": [
+        "从{season}聊起，再回头，又是{season}。",
+        "From {season} all the way to the next."
       ]
     }
   },
@@ -414,6 +506,18 @@
       "mintThreads": [
         " 段对话",
         " threads"
+      ],
+      "cosmosTasks": [
+        "这一年，你最常吩咐 Agent",
+        "This year, you most often asked your Agent"
+      ],
+      "cosmosCount": [
+        "做这 {n} 种事",
+        "to do these {n} things"
+      ],
+      "cosmosSubscription": [
+        "“我要睡觉了，你自己去把下个月订阅费赚回来”",
+        "“Off to bed. Go earn next month’s subscription.”"
       ]
     }
   },
@@ -450,46 +554,46 @@
     },
     "reminders": {
       "plan": [
-        "先讲讲你打算怎么做。",
-        "Let’s see the plan first."
+        "先给我看方案，别急着干。",
+        "Show me the plan before you start."
       ],
       "verify": [
-        "做完了，记得再查一遍。",
-        "Check it one more time."
+        "你说搞定了？验一下。",
+        "Done? Show me it works."
       ],
       "source": [
-        "把出处也一起带上。",
-        "Bring the sources, too."
+        "原文在哪儿？发我看看。",
+        "Where’s the original? Send it over."
       ],
       "compare": [
-        "有几种选择，就摆在一起看。",
-        "Show me the options."
+        "摆一起比比，哪个更好？",
+        "Side by side. Which one wins?"
       ],
       "shorter": [
-        "说到点上就好。",
-        "Keep it short."
+        "说重点，一句话。",
+        "Give me the one-line version."
       ],
       "scope": [
-        "说好改哪儿，就改哪儿。",
-        "Stick to the brief."
+        "只改这儿，别顺手全改了。",
+        "Just this bit. No bonus edits."
       ],
       "autonomy": [
-        "这回，交给你来定。",
-        "Your call this time."
+        "你拿主意，别再问我了。",
+        "Your call. No need to ask again."
       ]
     },
     "text": {
       "title": [
-        "和你搭档，Agent 要记住什么？",
-        "Working with you"
+        "你给 Agent 立的规矩",
+        "Your ground rules for your Agent"
       ],
       "threads": [
         " 个会话",
         " threads"
       ],
       "aFewThings": [
-        "这几件事",
-        "A few things"
+        "这几条并列第一",
+        "A tie for first place"
       ],
       "caption": [
         "{reminder}这样的叮嘱，出现在 {sessions} 段对话里。",
@@ -502,6 +606,10 @@
       "mintThreads": [
         " 段对话",
         " threads"
+      ],
+      "cosmosMemory": [
+        "“这条要不直接印在我的工牌上？”",
+        "“Can we just put that on my ID badge?”"
       ]
     }
   },
@@ -782,6 +890,10 @@
       "sorry": [
         "{n} 条消息里，你有 {messages} 次说了抱歉。",
         "{messages} apologies across {n} messages."
+      ],
+      "cosmosHeading": [
+        "你的 Agent 想对你说：",
+        "Your Agent wants to tell you…"
       ]
     }
   },
@@ -840,140 +952,186 @@
       "caption": [
         "短句最多 20 个字符，夜间为 20 点至次日 6 点。",
         "Short ≤ 20 characters. Night runs from 8 pm to 6 am."
+      ],
+      "cosmosAwards": [
+        "你最常解锁的隐藏成就",
+        "Your top hidden achievement"
+      ]
+    },
+    "cosmosPoles": {
+      "parallel": [
+        [
+          "一心多用",
+          "一天聊了至少 3 个对话"
+        ],
+        [
+          "Multitasker",
+          "3+ chats in one day"
+        ]
+      ],
+      "marathon": [
+        [
+          "追问到底",
+          "同一个对话里发了至少 10 条"
+        ],
+        [
+          "Deep diver",
+          "10+ messages in one chat"
+        ]
+      ],
+      "switch": [
+        [
+          "闪电切屏",
+          "一分钟内切换对话发消息"
+        ],
+        [
+          "Quick switch",
+          "Switched chats within a minute"
+        ]
+      ],
+      "comeback": [
+        [
+          "旧帖挖掘机",
+          "隔了至少 7 天又接着聊"
+        ],
+        [
+          "Time traveller",
+          "Resumed a chat after 7+ days"
+        ]
       ]
     }
   },
   "impression": {
     "impressions": {
       "scope": [
-        "你会交代哪里要留原样",
-        "You point out what should stay"
+        "你最怕我顺手多改两处",
+        "You dread my “bonus improvements”"
       ],
       "plan": [
-        "你喜欢先看看路怎么走",
-        "You want a plan before starting"
+        "你习惯先看方案再开工",
+        "You like a plan before we start"
       ],
       "verify": [
-        "听到「搞定了」，你还要看结果",
-        "You like to see it work"
+        "我说搞定了，你要看证据",
+        "You want proof before you call it done"
       ],
       "source": [
-        "你总要追问一句，出处呢",
-        "Ever follow a link to page one?"
+        "你连脚注都要点开看",
+        "You follow the footnotes"
       ],
       "shorter": [
-        "写了一段，你只想留一句",
-        "You turn a page into a line."
+        "你对废话过敏",
+        "You’re allergic to waffle"
       ],
       "more": [
-        "回答的最后一句，是你的下一问",
-        "Each answer sparks another question"
+        "你总有个「还有个问题」",
+        "You always have one more question"
       ],
       "finish": [
-        "你的最后一版还有下一版",
-        "Your final drafts have sequels"
+        "你的「最后一版」有续集",
+        "Your final drafts get sequels"
       ],
       "compare": [
-        "你喜欢把选择摆在一起看",
-        "You like options side by side"
+        "只给一个方案可打发不了你",
+        "One option won’t cut it for you"
       ],
       "retry": [
-        "你愿意再换个办法试试",
-        "You give it another go"
+        "这条路不通，你就换条路",
+        "You find another way"
       ],
       "chinese": [
-        "你还是用中文聊得顺",
-        "You prefer Chinese"
+        "我一说英文，你就切回中文",
+        "You switch me right back to Chinese"
       ],
       "bedtime": [
-        "你有时也会来道声晚安",
-        "Sometimes you say goodnight"
+        "你会跟一段代码说晚安",
+        "You say goodnight to a bit of code"
       ],
       "design": [
-        "你常琢磨一张图该怎么摆",
-        "You care about what goes where"
+        "你眼里，一像素也算歪",
+        "You can spot a pixel out of place"
       ],
       "research": [
-        "你经常一路追到原文",
-        "You keep coming back to sources"
+        "你查资料，越查问题越多",
+        "Your research sparks new questions"
       ],
       "writing": [
-        "你常为一句话换好几种说法",
-        "You keep refining the wording"
+        "你肯为一句话改上一整版",
+        "You’ll rewrite a page for one good line"
       ],
       "code": [
-        "代码是你的老话题",
-        "You keep coming back to code"
+        "你和我，没少一起捉虫",
+        "We’ve hunted a lot of bugs together"
       ],
       "revisit": [
-        "隔天回来，你还记得上回",
-        "You pick up where you left off"
+        "你还记得上次聊到哪儿",
+        "You remember where we left off"
       ],
       "night": [
-        "夜深了，你还带着问题来",
-        "You drop by long after dark"
+        "夜深了，你的点子才醒",
+        "Your best ideas keep late hours"
       ],
       "start": [
-        "你和 Agent 的故事从这里开始",
-        "Your story starts here"
+        "你打了个招呼，我们就认识了",
+        "It all started with your first message"
       ]
     },
     "scenes": {
       "code>learn": [
-        "代码要写，来龙去脉也要讲",
-        "You ask for code and the why"
+        "代码跑起来了，你还想弄懂它",
+        "You want to know why the code works"
       ],
       "learn>code": [
-        "问清了怎么做，再动手写",
-        "First the how, then the code"
+        "刚学会，你就想写个出来",
+        "You learn it, then build it"
       ],
       "learn>advice": [
-        "问完怎么做，又问值不值得",
-        "You ask how, then weigh options"
+        "学会了，你还要问值不值得做",
+        "You ask how, then whether it’s worth it"
       ],
       "verify>learn": [
-        "查完结果，还得讲清楚",
-        "You want the check explained"
+        "检查完，你还要刨根问底",
+        "You check the result, then ask why"
       ],
       "design>learn": [
-        "聊完设计，你还想听个明白",
-        "You ask about design decisions"
+        "你会追问「为什么用这个颜色？」",
+        "You want to know why that colour works"
       ],
       "advice>learn": [
-        "说完建议，还得讲清缘由",
-        "You like the why behind advice"
+        "我出主意，你追问理由",
+        "You want the reasoning behind my advice"
       ],
       "design>shorter": [
-        "聊完排版，你又替文字瘦身",
-        "You trim the text after the layout"
+        "版面一挤，你先砍字",
+        "You cut the copy to let the design breathe"
       ],
       "plan>verify": [
-        "你问过方案，还要看结果",
-        "You ask for plans, then for proof"
+        "你看完方案，还要验收成果",
+        "You check the plan and the result"
       ],
       "writing>shorter": [
-        "写长了，你又要删两句",
-        "You trim the longer drafts"
+        "你让我写一页，再缩成一段",
+        "You turn my page into a paragraph"
       ],
       "compare>plan": [
-        "比过几条路，你才问怎么走",
-        "You compare routes, then ask how"
+        "挑完方案，你就问怎么开工",
+        "You pick a winner, then ask how to start"
       ],
       "research>source": [
-        "查完资料，你还要看原文",
-        "You ask to see the sources too"
+        "我交了摘要，你要看原文",
+        "You read my summary and ask for the original"
       ],
       "code>verify": [
-        "写完代码，你还要看它跑",
-        "You want to see the code run"
+        "代码写完，你只问能跑吗",
+        "You ask the big question. Does it run?"
       ],
       "design>compare": [
-        "画完一版，你还想比一比",
-        "You like designs side by side"
+        "看到第一版，你就想看第二版",
+        "You see one design and ask for another"
       ],
       "learn>source": [
-        "听完解释，你还会问出处",
-        "An explanation, then a source"
+        "听我讲完，你还要自己查一遍",
+        "You hear me out, then check the source"
       ]
     },
     "keywords": {
@@ -1205,152 +1363,152 @@
     "letters": {
       "scope": [
         [
-          "有些地方，",
-          "原样留着，",
-          "就是改对了。"
+          "这位只让你改一个字，",
+          "你就改一个字。",
+          "别顺手把整段重写了。"
         ],
         [
-          "One more little tweak?",
-          "Hands off the keyboard.",
-          "Stick to the brief."
+          "If they ask for one edit,",
+          "make one edit.",
+          "Leave the rest alone."
         ]
       ],
       "plan": [
         [
-          "先说打算怎么做。",
-          "键盘往远处推一推，",
-          "别一不小心就写完了。"
+          "开工前，先把方案发过去。",
+          "等对方点头，",
+          "能省下不少返工。"
         ],
         [
-          "Show the plan first.",
-          "Keep your hands off the keys."
+          "Show them the plan first.",
+          "It saves a lot of rework."
         ]
       ],
       "verify": [
         [
-          "先跑一遍。",
-          "那句「搞定了」，",
-          "等结果出来再发。"
+          "说「搞定了」之前，",
+          "自己先试一遍。",
+          "把结果也发过去。"
         ],
         [
-          "Run it first.",
-          "Then you can say it’s done."
+          "Check your work first.",
+          "Show them the result."
         ]
       ],
       "source": [
         [
-          "把原文也捎上。",
-          "有时最要紧的那句，",
-          "就在链接那头。"
+          "引用哪句话，",
+          "就附上哪篇原文。",
+          "这位真的会点进去看。"
         ],
         [
-          "Bring the source along.",
-          "The best bit may be in there."
+          "Link to the original.",
+          "They actually read it."
         ]
       ],
       "shorter": [
         [
-          "长话短说。",
-          "这封信就到这。"
+          "这位喜欢简短。",
+          "写到这儿就够了。"
         ],
         [
-          "Keep it short.",
-          "That’s the whole note."
+          "They like short answers.",
+          "That’s it."
         ]
       ],
       "more": [
         [
-          "讲完了别急着走。",
-          "把椅子拉回来，",
-          "还有下文呢。"
+          "回答完，别急着走。",
+          "这位最爱说的，",
+          "是「我再问一个」。"
         ],
         [
-          "Pull up a chair.",
-          "There’s a follow-up coming."
+          "Stick around after you answer.",
+          "There’s always one more question."
         ]
       ],
       "finish": [
         [
-          "改完最后一处，",
-          "先别合上电脑。",
-          "下一处就快到了。"
+          "听到「最后改一次」，",
+          "先别急着下班。",
+          "我上次就信了。"
         ],
         [
-          "One last edit?",
-          "Keep the laptop open.",
-          "Another edit is on its way."
+          "“One last change.”",
+          "Don’t clock out yet.",
+          "I fell for that one."
         ]
       ],
       "compare": [
         [
-          "带两个方案来。",
-          "让它们坐一排，",
-          "差别就好说了。"
+          "给这位两个方案，",
+          "把优缺点写在一起。",
+          "最好再说说你选哪个。"
         ],
         [
-          "Bring two options.",
-          "Sit them side by side."
+          "Compare both options.",
+          "Tell them which you’d pick."
         ]
       ],
       "retry": [
         [
-          "再试一次的时候，",
-          "记得换条路走。"
+          "上次没用的办法，",
+          "这次就别再试了。"
         ],
         [
-          "When you try again,",
-          "take a different route."
+          "If it didn’t work last time,",
+          "try something new."
         ]
       ],
       "chinese": [
         [
-          "交接就用中文吧。",
-          "这句也省得翻译了。"
+          "这位喜欢看中文。",
+          "报错也帮忙翻译一下。"
         ],
         [
-          "Start in Chinese.",
-          "Even this note could use it."
+          "They prefer Chinese.",
+          "Translate the errors too."
         ]
       ],
       "bedtime": [
         [
-          "道过晚安，",
-          "替明天留个开头。"
+          "这位说要睡了，",
+          "回句晚安就好。"
         ],
         [
-          "After goodnight,",
-          "leave a note for tomorrow."
+          "When they say goodnight,",
+          "let them get some sleep."
         ]
       ],
       "revisit": [
         [
-          "记得夹张书签。",
-          "过些天翻到这一页，",
-          "还得接着往下聊。"
+          "这位过几天还会回来。",
+          "记好上次做到哪儿，",
+          "别让人从头再讲一遍。"
         ],
         [
-          "Leave a bookmark.",
-          "We’ll need this page again."
+          "Remember where you left off.",
+          "Save them the recap."
         ]
       ],
       "night": [
         [
-          "夜里碰见的时候，",
-          "先别急着说晚安。"
+          "夜里来找你的时候，",
+          "记得帮忙把进度存好。"
         ],
         [
-          "After dark,",
-          "save goodnight for later."
+          "They often work late.",
+          "Save their progress."
         ]
       ],
       "start": [
         [
-          "座位给你留好了。",
-          "下一句，换你来接。"
+          "你们刚认识，",
+          "先听听对方想做什么吧。"
         ],
         [
-          "Your seat is ready.",
-          "The next line is yours."
+          "You’ve just met.",
+          "Ask what they’d like to do."
         ]
       ]
     },

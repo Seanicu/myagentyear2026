@@ -105,7 +105,12 @@ function archiveFloor() {
   tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return tex;
 }
-function arrival() {
+function dawnGate() {
+  const flowers = paint((layer) => garden(layer, layer, true, true));
+  arrival(flowers);
+}
+
+function arrival(flowers) {
   stars(13800);
   field(
     `
@@ -138,6 +143,29 @@ function arrival() {
  float profile=pow(abs(u/132.),1.2)*65.+(clouds(vec2(u/92.,3.31*k))-.3)*66.+42.-k*16.;
  entry*=1.-(.19+k*.063)*(1.-smoothstep(profile-1.,profile+2.,h));
  }
+ ${flowers ? `
+ // The same blue nebula and sunlit ridges that appeared inside the CRT.
+ vec2 st=p/vec2(240.,145.);
+ float gas=clouds(st+2.8*clouds(st+4.));
+ float fog=clouds(st*2.3+gas*3.);
+ float band=bell((y+.38*x-703.+75.*gas)/109.);
+ vec3 dusk=vec3(.001,.003,.008)+mix(vec3(.035,.095,.42),vec3(.25,.45,.87),fog)
+       *pow(gas,3.)*(.04+1.9*band)*smoothstep(265.,470.,y);
+ dusk+=vec3(.06,.26,.68)*bell((y-681.)/117.)*(.14+sq(fog));
+ float horizon=805.-abs(u)*.30+42.*(clouds(vec2(x/125.,1.))-.5);
+ c=dusk*(1.-smoothstep(horizon-2.,horizon,y))+.13*c;
+ float radius=length(vec2(u,h-149.));
+ entry=dusk+.55*vec3(.13,.24,.55)*bell((h-229.)/130.);
+ entry+=vec3(.91,.42,.23)*exp(-abs(h-137.)/65.);
+ entry+=vec3(1.,.72,.42)*(4.*(1.-smoothstep(40.,41.,radius))+.75*bell(radius/82.)+.5*bell((h-149.)/1.9));
+ for(int j=0;j<5;j++){
+   float k=float(j);
+   float ridge=129.-k*24.+abs(u)*(.22+.19*float(j%2))+36.*(clouds(vec2(x/67.,k+3.))-.5);
+   if(h<ridge)entry=mix(vec3(.004,.012,.054),vec3(.91,.39,.25),exp(-k*.94)*bell(u/104.))*(.58+fog)
+      +vec3(.43,.5,.92)*exp((h-ridge)/3.)*pow(hash(floor(p)),9.);
+ }
+ entry+=vec3(.18,.32,.66)*exp(-abs(d)/12.);
+ ` : ''}
  c=mix(c,entry,1.-smoothstep(-1.,1.,d));
  c+=mix(gold,opal,.52)*(bell(d/2.1)*1.49+.34*exp(-abs(d)/26.));
  // Luminous glass jambs split the light into fine, uneven vertical traces.
@@ -174,9 +202,17 @@ function arrival() {
     +reflection+frost*(.025+.07*n);
  float shadow=bell((u+q.y*.055-10.)/(18.+.052*max(q.y,0.)))*smoothstep(168.,199.,q.y);
  c=mix(c,ground*(1.-shadow*.97),smoothstep(-10.,58.,q.y));
+ ${flowers ? `
+ vec4 bank=texture2D(meadow,coord);
+ vec3 petals=pow(bank.rgb,vec3(2.35))*(.72+.45*smoothstep(927.,1180.,y));
+ float lit=smoothstep(.32,.76,max(bank.r,bank.b));
+ petals*=.77+lit*(.23+.65*pow(hash(floor(p*.71)),18.));
+ c=mix(c,petals,bank.a*smoothstep(678.,809.,y));
+ c*=1.-.88*smoothstep(1130.,1310.,y);
+ ` : ''}
  `,
     -10,
-    { archive: { value: archiveFloor() } },
+    { archive: { value: archiveFloor() }, ...(flowers ? { meadow: flowers } : {}) },
   );
   for (let i = 0; i < 19000; i++) {
     const a = random() * 2 - 1,
@@ -187,7 +223,7 @@ function arrival() {
     const c = random() < 0.45 ? [1, 0.67, 0.36] : [0.42, 0.7, 1];
     const size = 1.28 + random() ** 8 * 4.2;
     for (let j = 0, n = 1 + Math.floor(random() ** 14 * 28); j < n; j++)
-      point(540 + x, y - j * 0.9, 0, size, b * (1 - j / n), c);
+      point(540 + x, y - j * 0.9, 0, size, b * (1 - j / n) * (flowers ? 0.52 : 1), c);
   }
 }
 // Unsealed letter. The flap behind the note, the tucked sheet and the two

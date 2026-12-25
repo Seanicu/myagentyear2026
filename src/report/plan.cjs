@@ -1,7 +1,7 @@
 const { catalog, translator } = require('./presets.cjs');
 const { courtesyCard } = require('./courtesy.cjs');
 const { voice } = require('./voice.cjs');
-function plan(s, en, theme, draft) {
+function plan(s, en, theme = 'cosmos', draft) {
   const presets = catalog(theme, draft);
   const tCopy = translator({ en, presets });
   const { tasks } = presets.uses, { tools: toolNames } = presets.work;
@@ -95,6 +95,7 @@ function plan(s, en, theme, draft) {
   if (tools)
     add('work', tCopy('work.thisYearYourAgentMade'), {
       unit: 'calls',
+      ...(theme === 'cosmos' ? { messages: s.users } : {}),
       n: tools.n,
       sources: tools.bySource,
       rows: tools.categories.slice(0, 3).map(([key, n]) => [toolNames[key][i], n]),
@@ -181,8 +182,23 @@ function plan(s, en, theme, draft) {
       rows: v.dialects.some(([, n]) => n) ? v.dialects.filter(([, n]) => n) : v.actions,
       ...(thanks ? { thanks: thanks.messages } : {}),
     });
-  if (courtesy) add('courtesy', courtesy.title, courtesy);
-  if (axes.length >= 3)
+  if (courtesy) {
+    // Keep trend data for the summary. The Cosmos punchline always uses the annual rate.
+    if (theme === 'cosmos') {
+      courtesy.annual = l.annualCourtesy;
+      courtesy.title = tCopy('courtesy.cosmosHeading');
+      courtesy.punchline = tCopy('courtesy.youReWelcome');
+    }
+    add('courtesy', courtesy.title, courtesy);
+  }
+  if (theme === 'cosmos') {
+    const awards = s.yearbook.awards || [];
+    if (awards.some((x) => x.hits))
+      add('style', tCopy('style.cosmosAwards'), {
+        awards: true,
+        rows: awards.map((x) => ({ ...x, labels: presets.style.cosmosPoles[x.id][i] })),
+      });
+  } else if (axes.length >= 3)
     add('style', tCopy('style.whichSideAreYouOn'), {
       rows: axes.map((x) => ({ ...x, labels: presets.style.poles[x.id][i] })),
       caption: tCopy('style.caption'),

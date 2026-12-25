@@ -228,7 +228,37 @@ function politeness(users, local, paper) {
     )[0] || null
   );
 }
-function yearbook(s, users, usage, calls, local, theme) {
+// One unlock per local active day. Only user timestamps and thread IDs are needed.
+function achievements(users, local) {
+  const totals = { parallel: 0, marathon: 0, switch: 0, comeback: 0 };
+  const last = new Map();
+  let date, counts, unlocked, prev, n = 0;
+  for (const e of users) {
+    const current = local(e.at).day;
+    if (date !== current) {
+      date = current;
+      counts = new Map();
+      unlocked = new Set();
+      prev = null;
+      n++;
+    }
+    const unlock = (key) => {
+      if (!unlocked.has(key)) totals[key]++;
+      unlocked.add(key);
+    };
+    const count = (counts.get(e.session) || 0) + 1;
+    counts.set(e.session, count);
+    if (counts.size === 3) unlock('parallel');
+    if (count === 10) unlock('marathon');
+    if (prev && prev.session !== e.session && e.at > prev.at && e.at - prev.at <= 60000) unlock('switch');
+    if (e.at - last.get(e.session) >= 7 * day) unlock('comeback');
+    last.set(e.session, e.at);
+    prev = e;
+  }
+  return Object.entries(totals).map(([id, hits]) => ({ id, hits, n }));
+}
+
+function yearbook(s, users, usage, calls, local, theme = 'cosmos') {
   const paper = theme === 'paper';
   const models = migration(users, usage, local, paper);
   const { typing, longest, peaks, night, crossDay, short } = threads(users, local, paper);
@@ -265,6 +295,7 @@ function yearbook(s, users, usage, calls, local, theme) {
         known: usage.reduce((n, e) => n + (e.role && e.role !== 'unknown' ? e.tokens : 0), 0),
       }
     : null;
-  return { models, tools, subagent, typing, longest, peaks, axes, language };
+  const awards = theme === 'cosmos' && users.length >= 20 ? achievements(users, local) : [];
+  return { models, tools, subagent, typing, longest, peaks, axes, language, ...(awards.length ? { awards } : {}) };
 }
 module.exports = { yearbook };

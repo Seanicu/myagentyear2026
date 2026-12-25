@@ -1,6 +1,6 @@
 const { translator } = require('./presets.cjs');
 const { pad, escapeHtml: esc } = require('../core.cjs');
-const { sky, stroke, glow, heat, repeat: R } = require('./light.cjs');
+const { sky, lightColumn, stroke, glow, heat, repeat: R } = require('./light.cjs');
 const { months } = require('../en.cjs');
 const { fmt } = require('./story.cjs');
 const white = '#f1f6ff',
@@ -71,6 +71,7 @@ function calendar(d, p, item) {
     .map((i) => label(x(i), 591, pad(i), 25, 58, p.muted, 'middle', 'mono'))
     .join('');
   for (let m = 1; m <= 12; m++) {
+    if (p.space) art += `<g data-part="month-${pad(m)}">`;
     const y = 639 + (m - 1) * 42;
     art += label(80, y + 10, en ? months[m - 1] : pad(m) + ' 月', 26, 81, p.fg, 'start', 'mono');
     for (let i = 1; i <= new Date(Date.UTC(+d.year, m, 0)).getUTCDate(); i++) {
@@ -86,9 +87,10 @@ function calendar(d, p, item) {
           art += stroke('M' + (x(i) - 13) + ' ' + y + 'a13 13 0 1 0 26 0a13 13 0 1 0 -26 0', gold, 2.5);
       }
     }
+    if (p.space) art += '</g>';
   }
   return (
-    art +
+    (p.space ? '<g data-part="calendar">' + art + '</g>' : art) +
     label(80, 1194, copy('days.dailyMessages'), 29, 221, p.muted) +
     R(6, (i) => dot((p.space ? 267 : 330) + i * 35, 1184, i ? 10 : 6, colors[i])) +
     (peak
@@ -111,7 +113,7 @@ function calendar(d, p, item) {
     label(
       80,
       1280,
-      copy(p.space ? 'days.summary' : 'days.mintSummary', {
+      copy(p.space ? 'days.cosmosTotal' : 'days.mintSummary', {
         messages: d.messages, longest: d.longest,
         plural: d.total === 1 ? '' : 's', days: d.longest === 1 ? '' : 's',
       }),
@@ -125,7 +127,6 @@ function bars(values, labels, baseline, maxH, p, width = 920) {
   const max = Math.max(...values),
     step = width / values.length;
   if (p.space) {
-    const week = values.length === 7;
     const lines = R(
       4,
       (k) =>
@@ -140,26 +141,13 @@ function bars(values, labels, baseline, maxH, p, width = 920) {
       values
         .map((v, i) => {
           const peak = v === max,
-            w = week ? 77 : width < 600 ? 11 : 22,
             x = 80 + step * (i + 0.5),
             h = max ? (v / max) * maxH : 0;
-          const top = baseline - h,
-            fill = peak ? 'peak' : week ? 'day' : 'hour',
-            c = peak ? '#ffe5b4' : week ? '#9dedff' : '#a6ccff';
           return (
-            (h
-              ? rect(x - w / 2, top, w, h, 'url(#' + fill + ')', 1.5) +
-                stroke('M' + (x - w / 2) + ' ' + top + 'h' + w, c, 2.4) +
-                glow(x, top, w * 0.86, peak ? 26 : 15, peak ? 'sun' : 'ice', peak ? 0.52 : 0.24) +
-                R(Math.floor(h / 6), (j) =>
-                  stroke('M' + (x - w / 2) + ' ' + (baseline - j * 6) + 'h' + w, '#000715', 1, 0.26),
-                )
-              : '') +
-            (week
-              ? type(p, x, baseline - maxH - 20, fmt(v), 29, 117, peak ? c : white, 'middle', 'mono')
-              : '') +
+            lightColumn(x, baseline, 77, h, i, peak) +
+            type(p, x, baseline - maxH - 20, fmt(v), 29, 117, peak ? '#ffe5b4' : white, 'middle', 'mono') +
             (labels[i]
-              ? type(p, x, baseline + 44, labels[i], 28, 96, peak ? c : muted, 'middle', 'mono')
+              ? type(p, x, baseline + 44, labels[i], 28, 96, peak ? '#ffe5b4' : muted, 'middle', 'mono')
               : '')
           );
         })
@@ -187,6 +175,7 @@ const scale = Object.freeze({
   x: 80, width: 920, titleY: 192, heroY: 336,
   title: 44, hero: 96, number: 132, body: 40, label: 30,
 });
+const part = (id, svg) => svg.replace('>', ' data-part="' + id + '">');
 function middle(d, i, p, item) {
   const { en } = d,
     { fg, muted, accent, track, space } = p;
@@ -194,9 +183,9 @@ function middle(d, i, p, item) {
   const label = (...args) => type(p, ...args);
   const left = (y, str, size = 50, color = fg, width = 916) => label(scale.x, y, str, size, width, color);
   const heading = (str, width = scale.width) =>
-    label(scale.x, scale.titleY, str, scale.title, width, fg);
+    part('headline', label(scale.x, scale.titleY, str, scale.title, width, fg));
   const highlight = (str, width = scale.width, size = scale.hero) =>
-    label(scale.x, scale.heroY, str, size, width, 'url(#aurora)');
+    part('hero', label(scale.x, scale.heroY, str, size, width, 'url(#aurora)'));
   const head = (str) =>
     space
       ? heading(str, i === 2 ? 552 : scale.width)
@@ -206,39 +195,42 @@ function middle(d, i, p, item) {
       ? highlight(str)
       : left(390, str, size, accent);
   const mid = (y, str, size = 44, color = fg) => label(540, y, str, size, 920, color, 'middle');
+  const remark = (str, first = false) => part(first ? 'remark-lead' : 'remark', mid(first ? 1230 : 1300, str, 38, fg));
   switch (i) {
     case 2:
       return (
         head(tCopy('days.youChattedWithYourAgent')) +
         (space
-          ? label(scale.x, scale.heroY, d.days, scale.number, 404, 'url(#aurora)', 'start', 'body', -4) +
-            label(
+          ? part('hero-number', label(scale.x, scale.heroY, d.days, scale.number, 404, 'url(#aurora)', 'start', 'body', -4)) +
+            part('hero-unit', label(
               daysEnd(d.days),
               scale.heroY,
               tCopy('days.unit', { plural: d.days === 1 ? '' : 's' }),
               en ? 47 : 72,
               150,
               fg,
-            )
+            ))
           : left(415, d.days + ' ' + tCopy('days.unit', { plural: d.days === 1 ? '' : 's' }), 188, fg)) +
         calendar(d, p, item)
       );
     case 3: {
       const b = d.billing;
-      const price = tCopy('usage.estimatedAPICost') + b.money;
+      const price = tCopy(space ? 'usage.cosmosAPICost' : 'usage.estimatedAPICost') + b.money;
       const title = b.audit ? 'CC Switch' : tCopy('usage.tokensThisYear');
       const total = b.tokens ||
         (b.audit ? b.audit + tCopy('usage.channels') : tCopy('usage.usageUnavailable'));
       return (
         (space ? heading(title) : mid(222, title, 51)) +
         (space ? highlight(total, scale.width, scale.number) : mid(414, total, 148, fg)) +
+        (space && b.money ? left(416, price, scale.body, muted) : '') +
         (b.books ? mid(1026, b.books, space ? 52 : 60, accent) : '') +
-        (b.money ? mid(1142, price, space ? scale.body : 49) : '') +
-        (b.paid ? mid(1291, tCopy('usage.confirmedPaid') + '   ' + b.paid, 43) : '')
+        (space && b.books ? remark(tCopy('usage.cosmosGenius')) : '') +
+        (!space && b.money ? mid(1142, price, 49) : '') +
+        (b.paid ? mid(space ? 1142 : 1291, tCopy('usage.confirmedPaid') + '   ' + b.paid, 43) : '')
       );
     }
     default:
-      return require('./cards.cjs').compose(d, p, item, { label, left, mid, rect, dot, percent, heading, highlight, scale });
+      return require('./cards.cjs').compose(d, p, item, { label, left, mid, remark, rect, dot, percent, heading, highlight, scale });
     case 5: {
       const week = en
         ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -250,16 +242,17 @@ function middle(d, i, p, item) {
         days.length > 3 ? tCopy('rhythm.daysTied', { length: days.length }) : days.map((n) => week[n]).join(' / ');
       const hour = pad(hours[0]) + ':00–' + pad((hours[0] + 1) % 24) + ':00';
       if (space) {
-        const peak =
-          hours.length > 1 ? tCopy('rhythm.aPeakHour') : tCopy('rhythm.dailyPeakHour');
-        const ticks = Array.from({ length: 24 }, (_, k) => (k % 4 === 0 ? pad(k) : ''));
+        const minimum = Math.min(...d.weekdays);
+        const quiet = week.filter((_, i) => d.weekdays[i] === minimum);
+        const day = quiet.length === 7 ? (en ? 'Every day' : '每天') : quiet.join(en ? ', ' : '、');
+        const peak = tCopy(hours.length > 1 ? 'rhythm.tiedBusiest' : 'rhythm.busiest');
         return (
-          heading(tCopy('rhythm.yourBusiestDayWithYour')) +
-          highlight(top) +
-          bars(d.weekdays, week, 632, 201, p) +
-          left(857, peak, scale.body, fg, 425) +
-          label(77, 962, hour, 77, 439, 'url(#aurora)', 'start', 'body', -1) +
-          bars(d.hourly, ticks, 1214, 166, p, 435)
+          part('hour-title', left(192, tCopy('rhythm.hourlyStats'), 42, fg, 375)) +
+          part('peak-hour', label(540, 489, hour, 76, 475, 'url(#aurora)', 'middle', 'body', -2)) +
+          part('peak-label', mid(557, peak, 42)) +
+          part('headline', left(918, tCopy('rhythm.yourBusiestDayWithYour'), 42)) +
+          '<g data-part="week-chart">' + bars(d.weekdays, week, 1164, 174, p) + '</g>' +
+          remark(tCopy('rhythm.cosmosReset', { day }))
         );
       }
       return (
@@ -476,17 +469,20 @@ function cosmos(d, selection) {
     const en = d.en;
     const content =
       page === 1
-        ? text(72, 231, d.year, 192, 704, 'url(#pearl)', 'start', -8, bookFace) +
-          text(82, 307, reportTitle(en, d.theme, d.presets), 44, 474, white, 'start', en ? 0.5 : 3, bookFace)
+        ? part('year', text(72, 231, d.year, 192, 704, 'url(#pearl)', 'start', -8, bookFace)) +
+          part('headline', text(82, 307, reportTitle(en, d.theme, d.presets), 44, 474, white, 'start', en ? 0.5 : 3, bookFace))
         : page === 9
-          ? center(244, d.opening, 98, 935, 'url(#aurora)', 4) +
-            center(354, d.lastLine, 50, 915, white, 6) +
-            center(1290, d.lastIntro, 34, 921, white)
+          ? part('headline', center(244, d.opening, 98, 935, 'url(#aurora)', 4)) +
+            part('closing-line', center(354, d.lastLine, 50, 915, white, 6)) +
+            part('closing-intro', center(1290, d.lastIntro, 34, 921, white))
           : middle(d, page, { fg: white, muted, accent: cyan, track: '#20304e', space: true }, item);
     return (
       '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1440" viewBox="0 0 1080 1440">' +
-      sky(page, d, item.id === 'courtesy' && item.mode === 'dry' ? 112 : 0) +
-      imprint(n, total, en, muted, muted, true, false, d.presets) +
+      sky(page, d, item.id === 'courtesy' ? 112 : 0) +
+      imprint(n, total, en, muted, muted, true, false, d.presets)
+        .replace('<text x="540"', '<text data-part="running-title" x="540"')
+        .replace('<text x="456"', '<text data-part="author" x="456"')
+        .replace('<text x="1000"', '<text data-part="page-number" x="1000"') +
       content +
       '</svg>'
     );
@@ -496,6 +492,7 @@ function cosmos(d, selection) {
     titles: titles(
       pages.map((x) => x.id),
       d.en,
+      d.theme,
     ),
   };
 }

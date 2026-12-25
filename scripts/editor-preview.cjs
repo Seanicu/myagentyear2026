@@ -48,6 +48,9 @@ function preview({ presets, theme, lang, page, field }) {
           label: presets.direction.labels[key][+en],
         });
         break;
+      case 'cosmosPoles':
+        item.rows = item.rows.map((x) => ({ ...x, hits: x.id === key ? x.n : 0 }));
+        break;
       case 'poles':
         item.rows = item.rows.map((x) => ({ ...x, n: 100, hits: x.id === key ? (side ? 95 : 5) : 50 }));
         break;
@@ -121,7 +124,7 @@ function preview({ presets, theme, lang, page, field }) {
         ) {
           note = copy('courtesy.' + key, { first: '5%', last: '19%', n: 100, thanks: 1, messages: 11 });
         } else if (
-          page === 'courtesy' &&
+          page === 'courtesy' && theme !== 'cosmos' &&
           ![
             'proofMessages',
             'proofThanks',
@@ -146,7 +149,21 @@ function preview({ presets, theme, lang, page, field }) {
             }));
           }
         }
+        if (page === 'typing') {
+          const samples = ['cosmosBrief', 'cosmosConcise', 'cosmosDetailed', 'cosmosEssay'];
+          const winner = samples.indexOf(key);
+          if (winner >= 0) {
+            item.bins = [10, 10, 10, 10];
+            item.bins[winner] = 70;
+            item.n = item.bins.reduce((a, b) => a + b);
+            const lengths = [6, 42, 160, 480];
+            item.max = lengths[3];
+            item.characters = item.bins.reduce((sum, n, i) => sum + n * lengths[i], 0);
+          }
+        }
         if (page === 'usage') {
+          if (key === 'cosmosVolumes')
+            d.billing.books = copy('usage.cosmosVolumes', { amount: copy('usage.approx', { copies: 2 }), book: en ? 'Encyclopaedia Britannica' : '永乐大典' });
           if (key === 'tiny')
             d.billing.books = copy('usage.books', { amount: value, book: en ? 'Hamlet' : '红楼梦' });
           if (key === 'confirmedPaid') d.billing.paid = '¥320';
@@ -169,11 +186,12 @@ function preview({ presets, theme, lang, page, field }) {
         }
         if (page === 'rhythm') {
           if (key === 'daysTied') d.weekdays = Array(7).fill(120);
-          if (key.startsWith('aPeakHour'))
+          if (key.startsWith('aPeakHour') || key === 'tiedBusiest')
             d.hourly = d.hourly.map((n, i) => (i === 8 || i === 20 ? 1000 : n));
         }
         if (page === 'models') {
           if (/^(models|yourFavorite|yourMost|thisMonth)/.test(key)) item.title = value;
+          if (key.startsWith('cosmos')) item.lead = key === 'cosmosOther' ? 'Qwen' : key.slice(6);
           if (key === 'geminiFamily') item.lead = 'Gemini';
           if (['aTie', 'modelMix', 'monthByMonth', 'modelsThisYear', 'modelsThisMonth'].includes(key))
             delete item.lead;
@@ -186,12 +204,21 @@ function preview({ presets, theme, lang, page, field }) {
           )
             d.models = { ...d.models, months: [d.models.months.find((m) => m.known)] };
         }
+        if (page === 'thread' && key === 'cosmosSeason')
+          d.thread = { ...d.thread, span: 78, first: '2026-06-01', last: '2026-08-17' };
+        if (page === 'thread' && key === 'cosmosAcross')
+          d.thread = { ...d.thread, span: 185, first: '2026-03-01', last: '2026-09-01' };
         if (page === 'thread' && ['yourThreadWithTheMost', 'messages', 'fromTheFirstMessageTo'].includes(key))
           d.thread = { ...d.thread, span: 1 };
         break;
     }
   }
   const svg = artwork(d, [page]).cards[0].replace(/xlink:href="optics:(\d+)"/, 'xlink:href="/optics/$1.jpg"');
+  if (page === 'rhythm' && theme === 'cosmos') {
+    // One preview can be mounted with different pinned variants or in the player.
+    const ridge = require('../src/report/light.cjs').clock(d.hourly, true);
+    return { svg, ridge, note };
+  }
   return { svg, note };
 }
 module.exports = { preview };

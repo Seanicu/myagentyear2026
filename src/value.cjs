@@ -69,10 +69,17 @@ const books = {
     ['Moby-Dick', 214053],
   ],
 };
-function equivalent(tokens, lang) {
+// Approximate full-set lengths. Sources and conversion assumptions are in GUIDE.md.
+const cosmosBooks = {
+  zh: [books.zh.at(-1), ['永乐大典', 370000000]],
+  en: [books.en.at(-1), ['Encyclopaedia Britannica', 44000000]],
+};
+function equivalent(tokens, lang, theme) {
   if (!tokens) return;
   const units = tokens * (lang === 'en' ? 0.75 : 1);
-  const [book, length] = books[lang].findLast(([, n]) => units >= n) || books[lang][0];
+  const choices = (theme === 'cosmos' ? cosmosBooks : books)[lang];
+  const [book, length] = choices.findLast(([, n]) => units >= n) || choices[0];
+  if (theme === 'cosmos' && length === choices[1][1]) return { book, copies: units / length, volumes: true };
   return { book, copies: units / length };
 }
 module.exports = { geminiVariant, sku, display, estimate, equivalent };

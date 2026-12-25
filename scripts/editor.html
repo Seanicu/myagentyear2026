@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" href="/favicon.ico" /><title>海报文案室 · Agent 年度报告</title>
+  <link rel="icon" href="/favicon.ico" /><title>COSMOS · Agent 年度报告</title>
   <style>
     @font-face {
       font-family: PosterSC;
@@ -410,14 +410,22 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/studio.css" />
   <header>
-    <div class="logo">A</div>
-    <div>
-      <h1>海报文案室</h1>
-      <small>Agent 年度报告</small>
-    </div>
-    <span id="state" role="status">读取中…</span><button id="reset" disabled>撤销全部</button
-    ><button id="save" disabled>保存修改</button>
+    <h1>✳ COSMOS</h1>
+    <select id="theme" aria-label="模板">
+      <option value="cosmos">深空光谱</option>
+      <option value="proof">70s 胶印海报</option>
+      <option value="mint">薄荷卡通</option>
+    </select>
+    <button id="newTheme">＋ 新模板</button>
+    <select id="lang" aria-label="编辑语言">
+      <option value="zh">中文</option>
+      <option value="en">English</option>
+    </select>
+    <span id="state" role="status">读取中…</span><button id="reset" disabled>撤销文案</button
+    ><button id="save" disabled>保存文案</button>
+    <div id="transport"><button id="single">▶ 单张播放</button><button id="play">▶ 整套播放</button></div>
   </header>
   <main>
     <aside>
@@ -425,32 +433,162 @@
       <nav></nav>
     </aside>
     <article>
-      <div class="top">
-        <div class="row">
-          <span id="num"></span
-          ><select id="lang" aria-label="编辑语言">
-            <option value="zh">简体中文</option>
-            <option value="en">English</option>
-          </select>
-        </div>
-        <h2></h2>
-        <div class="hint" id="hint"></div>
+      <div class="tabs">
+        <button id="designTab">设计</button><button id="copyTab">文案</button
+        ><button id="objectTab">元素</button><button id="animationTab">动画</button
+        ><button id="changesTab">变更</button>
       </div>
-      <div id="form"></div>
+      <div id="schemes">
+        <div class="row">
+          <h3>页面方案</h3>
+          <button id="duplicate">＋ 复制</button>
+        </div>
+        <div id="variant" class="chips"></div>
+        <button id="unpin" hidden>取消全部固定</button>
+        <div class="chips" id="manage">
+          <button id="prefer">设为默认</button><button id="rename">改名</button
+          ><button id="checkpoint">保存方案</button> <button id="revert">恢复保存</button
+          ><button id="removeVariant">删除</button>
+        </div>
+        <p class="hint" id="schemeState"></p>
+      </div>
+      <div id="syncBar">
+        <span id="journalState" role="status">连接本地工作区…</span
+        ><button id="retrySync" hidden>重试</button>
+      </div>
+      <div id="changes" hidden>
+        <div class="row">
+          <button id="compareBase">查看修改前</button><button id="undoAll">全部撤销</button>
+        </div>
+        <p class="hint">对比当前方案与初始设计。按属性标注意图，默认作为方向参考。保存方案不会清除变更。</p>
+        <div id="changeList"></div>
+        <p class="hint">设计同步到项目 .studio/，不会改写模板。共享文案和跨页转场独立管理。</p>
+      </div>
+      <div id="design">
+        <div class="group" hidden>主视觉<div class="chips" id="visual"></div></div>
+        <div id="covers">
+          <div class="group">
+            封面场景
+            <div class="chips" id="art"></div>
+          </div>
+          <div class="group">
+            标题
+            <div class="chips" id="layout"></div>
+          </div>
+        </div>
+        <div class="group">
+          字体
+          <div class="chips" id="font"></div>
+        </div>
+        <div class="group">
+          配色
+          <div class="chips" id="color"></div>
+        </div>
+        <label id="gpu"><input id="live" type="checkbox" checked /> 实时绘制 WebGL 场景</label>
+        <div class="row"><button id="upload">导入背景图</button><button id="removeBg">移除背景</button></div>
+        <input hidden type="file" accept="image/png,image/jpeg,image/webp" id="file" />
+        <button id="clear">重置当前方案</button>
+        <p class="hint">设计、图片与批注保存在本机浏览器。文案单独保存到项目预设。</p>
+      </div>
+      <div id="animation" hidden>
+        <div id="cosmosAutoBox" class="choreo-card">
+          <label><input type="checkbox" id="cosmosAuto" checked /> 深空光谱剧场编排</label>
+          <p class="hint">从封面到尾声自动编排 16 页节奏、主视觉待机、分步入场与光学转场；手动修改停留秒数或绑定专属转场时优先生效。</p>
+        </div>
+        <h3>单张预览</h3>
+        <div id="scope" class="chips"></div>
+        <p class="hint">单张使用当前方案和相邻页默认方案。整套只播放各页默认方案。</p>
+        <label><input type="checkbox" id="loop" checked /> 循环播放</label>
+        <h3>入场</h3>
+        <div class="group">
+          通用转场
+          <div class="chips" id="motion"></div>
+        </div>
+        <label
+          >入场时长 <output id="speedLabel"></output
+          ><input type="range" id="speed" min="100" max="2000" step="10"
+        /></label>
+        <div class="group">
+          入场缓动
+          <div class="chips" id="curve"></div>
+        </div>
+        <label class="duration"
+          >入场延迟（秒）<input type="number" min="0" max="5" step="0.05" id="delay"
+        /></label>
+        <label><input id="entrance" type="checkbox" /> 文字依次入场</label>
+        <h3>待机</h3>
+        <div id="idle" class="chips"></div>
+        <label class="duration">停留秒数<input type="number" id="seconds" min="1" max="120" /></label>
+        <div id="idleOptions">
+          <div class="group">
+            作用范围
+            <div id="target" class="chips"></div>
+          </div>
+          <label class="duration"
+            >待机周期数<input type="number" min="1" max="20" step="1" id="cycles"
+          /></label>
+          <label class="duration">动效强度<input type="range" min="1" max="10" id="strength" /></label>
+        </div>
+        <h3>退场</h3>
+        <div id="exitStyle" class="chips"></div>
+        <label id="exitControl"
+          >退场时长 <output id="exitLabel"></output
+          ><input type="range" min="100" max="2000" step="10" id="exitSpeed"
+        /></label>
+        <h3>跨页衔接</h3>
+        <div id="edges"></div>
+      </div>
+      <div id="objects" hidden>
+        <h3>选择图层</h3>
+        <select id="layers"></select>
+        <p class="hint">直接拖动画面中的元素，或用方向键微调。按住 Shift 每次移动 10。</p>
+        <div id="props" hidden>
+          <div class="row">
+            <label>X 偏移<input id="dx" type="number" /></label
+            ><label>Y 偏移<input id="dy" type="number" /></label>
+          </div>
+          <div class="row">
+            <label>缩放 %<input id="scale" type="number" min="1" max="1000" /></label
+            ><label>颜色<input type="color" id="ink" /></label>
+          </div>
+          <label>批注<textarea id="comment" rows="4" placeholder="为这个元素添加批注"></textarea></label>
+          <button id="restore">还原元素</button>
+        </div>
+        <h3>本页批注</h3>
+        <div id="comments"></div>
+      </div>
+      <div id="copy" hidden>
+        <div class="top">
+          <div class="row"><span id="num"></span><button id="demo">原始样例</button></div>
+          <h2></h2>
+          <div class="hint" id="hint"></div>
+        </div>
+        <div id="form"></div>
+      </div>
     </article>
     <section>
       <div class="bar">
-        <span class="live">实时预览</span>
-        <div class="row">
-          <select id="theme" aria-label="预览模板">
-            <option value="cosmos">深空光谱</option>
-            <option value="proof">70s 胶印海报</option>
-            <option value="mint">薄荷卡通</option></select
-          ><button id="demo">原始样例</button><button id="expand">放大</button
-          ><button id="pop">独立预览</button>
-        </div>
+        <button id="expand">放大</button><button id="pop">独立预览</button><button id="png">导出 PNG</button>
       </div>
-      <div id="stage"></div>
+      <div id="workspace">
+        <div id="stage"></div>
+      </div>
+      <div id="timeline" hidden>
+        <div class="row">
+          <button id="toggleTime">暂停</button>
+          <button id="prevSlide" title="上一页" aria-label="上一页">‹</button>
+          <button id="nextSlide" title="下一页" aria-label="下一页">›</button>
+          <span id="phase"></span>
+          <select id="rate" aria-label="播放倍速">
+            <option value="0.8">0.8× 慢赏</option>
+            <option value="1" selected>1.0× 标准</option>
+            <option value="1.25">1.25× 轻快</option>
+          </select>
+          <output id="clock"></output>
+        </div>
+        <div id="segments"></div>
+        <input aria-label="播放进度" id="seek" type="range" min="0" step="1" value="0" />
+      </div>
       <div id="note" role="status"></div>
     </section>
   </main>
@@ -460,16 +598,16 @@
       cover: '封面',
       days: '见面的日子',
       usage: '年度用量',
-      models: '模型迁徙史',
+      get models() { return $('#theme').value === 'cosmos' ? '最爱模型' : '模型迁徙史'; },
       work: 'Agent 的工作量',
       rhythm: '发消息的时间',
       typing: '年度输入量',
       thread: '对话跨度',
       uses: '一起做过的事',
-      direction: '和你搭档，Agent 要记住什么？',
+      direction: '你给 Agent 立的规矩',
       phrases: '你的「编程语言」',
       courtesy: 'Agent 有话想说',
-      style: '你是哪一派？',
+      get style() { return $('#theme').value === 'cosmos' ? '年度隐藏成就' : '你是哪一派？'; },
       impression: 'Agent 眼中的你',
       letter: '写给下一任 Agent',
       closing: '尾声',
@@ -483,6 +621,7 @@
       prompts: '高频指令',
       actions: '动作',
       poles: '两端标签',
+      cosmosPoles: '深空光谱 · 隐藏成就',
       impressions: '单项印象',
       scenes: '组合印象',
       keywords: '年度关键词',
@@ -491,8 +630,9 @@
       bins: '字数区间',
     };
     const hints = {
+      courtesy: '深空光谱固定使用「不客气。」这条回复，礼貌用语占比按全年数据计算。',
       direction: '点击标签或提醒，让对应要求排在第一。并列时显示单独的标题。',
-      style: '点击左端或右端，预览这一端成为主标题的效果。百分比来自虚构样例。',
+      style: '深空光谱按达成天数展示成就，点击文案可预览对应称号。',
       impression: '点击印象切换主标题，点击关键词把它排在第一。单一任务名称沿用第 09 张的标签。',
       letter: '每个输入框对应一行。交接依据只在摘要中显示。',
       typing: '区间文字应与统计边界一致。编辑标签不会改变计数。',
@@ -521,21 +661,31 @@
       autonomy: '自主决定',
     };
     function scopeOf(g, k) {
+      if (g === 'cosmosPoles' || (g === 'text' && k.startsWith('cosmos'))) return '深空光谱';
+      if (page === 'usage' && k === 'estimatedAPICost') return '薄荷 / 胶印';
+      if (page === 'courtesy' && !['prefix', 'youReWelcome', 'ofYourMessagesUsedPolite', 'proofMessages', 'proofThanks'].includes(k)) return '薄荷 / 胶印';
+      if (page === 'days' && k === 'summary') return '70s 胶印海报';
+      if (g === 'poles' || (page === 'style' && g === 'text' && !k.startsWith('cosmos'))) return '薄荷 / 胶印';
+      if (['uses.thisYearYouFound', 'uses.usesForAI', 'courtesy.heading', 'thread.messagesOnDifferentDays'].includes(page + '.' + k))
+        return '薄荷 / 胶印';
+      if (page === 'thread' && k === 'overTheCourseOf') return '薄荷卡通';
       if (g === 'bins') return '深空 / 薄荷';
       if (g !== 'text') return '';
+      if (page === 'rhythm') {
+        if (['hourlyStats', 'busiest', 'tiedBusiest'].includes(k)) return '深空光谱';
+        if (['aPeakHour', 'dailyPeakHour'].includes(k)) return '70s 胶印海报';
+        if (k === 'daysTied') return '薄荷 / 胶印';
+      }
       if (k === 'proofMessages' || k === 'proofThanks') return '70s 胶印海报';
-      if (['days.dailyMessages', 'typing.count', 'thread.overTheCourseOf'].includes(page + '.' + k))
+      if (['days.dailyMessages', 'typing.count'].includes(page + '.' + k))
         return '深空 / 薄荷';
       if (k.startsWith('mint') || k.endsWith('Alt') || k === 'messagesSentByWeekday') return '薄荷卡通';
       if (
         [
           'cover.title',
-          'days.summary',
           'days.peak',
           'days.msgs',
           'rhythm.yourBusiestDayWithYour',
-          'rhythm.aPeakHour',
-          'rhythm.dailyPeakHour',
           'uses.threads',
           'direction.threads',
         ].includes(page + '.' + k)
@@ -546,7 +696,7 @@
     const axis = { return: '对话延续', short: '消息长度', night: '活跃时段', loyal: '模型偏好' };
     const ids = Object.keys(names),
       num = (id) => String(ids.indexOf(id) + 1).padStart(2, '0');
-    let page = ids.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'direction',
+    let page = ids.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'cover',
       draft,
       base,
       version,
@@ -566,7 +716,12 @@
       const r = await fetch(
         url,
         data
-          ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }
+          ? {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(data),
+              keepalive: url === '/journal' && JSON.stringify(data).length < 18000,
+            }
           : {},
       );
       const json = await r.json();
@@ -601,6 +756,7 @@
         node('i', '', b).id = 'mark-' + id;
         b.setAttribute('aria-current', id === page);
         b.onclick = () => {
+          stopPlay();
           page = id;
           render();
         };
@@ -654,8 +810,8 @@
           const row = node('div', '', box);
           row.className = 'row';
           const label =
-            g === 'poles'
-              ? axis[k]
+            g === 'poles' || g === 'cosmosPoles'
+              ? (g === 'cosmosPoles' ? base[page][g][k][i][0] : axis[k])
               : g === 'text'
                 ? base[page][g][k][i] || k
                 : g === 'bins'
@@ -671,13 +827,15 @@
           wrap.className = 'fields' + (g === 'letters' ? ' lines' : '');
           const multi = Array.isArray(items[k][i]);
           const inputs = [items[k][i]].flat().map((v, idx) => {
-            const l = node('label', g === 'poles' ? ['左端', '右端'][idx] : '', wrap);
+            const l = node('label', g === 'cosmosPoles' ? ['成就', '条件'][idx] : g === 'poles' ? ['左端', '右端'][idx] : '', wrap);
             const input = node('input', '', l);
             input.value = v;
             input.maxLength = 240;
             input.setAttribute('aria-label', label + (multi ? ' ' + (idx + 1) : ''));
             input.onfocus = () => {
               const select = $('#theme');
+              if (scope === '深空光谱' && sourceTheme() !== 'cosmos') select.value = 'cosmos';
+              if (scope === '薄荷 / 胶印' && sourceTheme() === 'cosmos') select.value = 'mint';
               if (scope === '薄荷卡通') select.value = 'mint';
               if (scope === '70s 胶印海报') select.value = 'proof';
               if (scope === '深空 / 薄荷' && select.value === 'proof') select.value = 'cosmos';
@@ -708,9 +866,9 @@
     }
     let viewer;
     function syncViewer() {
-      if (viewer && !viewer.closed)
+      if (viewer && !viewer.closed && $('#stage svg'))
         viewer.postMessage(
-          { svg: $('#stage').innerHTML, note: $('#note').textContent, title: names[page] },
+          { svg: snapshot().outerHTML, note: $('#note').textContent, title: names[page] },
           location.origin,
         );
     }
@@ -727,46 +885,56 @@
       }
     });
     const initialTheme = new URLSearchParams(location.search).get('theme');
-    if ([...$('#theme').options].some(option => option.value === initialTheme))
+    if ([...$('#theme').options].some((option) => option.value === initialTheme))
       $('#theme').value = initialTheme;
 
     function refresh() {
+      setupPage();
       const url = new URL(location.href);
       url.searchParams.set('theme', $('#theme').value);
       url.hash = page;
       if (url.href !== location.href) history.replaceState(null, '', url);
       clearTimeout(timer);
       const ticket = ++serial;
-      timer = setTimeout(async () => {
-        try {
-          const { svg, note } = await request('/preview', {
-            presets: draft,
-            theme: $('#theme').value,
-            lang: $('#lang').value,
-            page,
-            field,
-          });
-          if (ticket !== serial) return;
-          $('#stage').innerHTML = svg;
-          const text = $('#stage').textContent;
-          const value = field ? [draft[page][field[0]][field[1]][lang()]].flat()[field[2]] : '';
-          const visible = text.replaceAll("'", '’').includes(value.replaceAll("'", '’').split('{')[0].trim());
-          $('#note').className = '';
-          $('#note').textContent = note
-            ? '摘要示例 · ' + note
-            : !visible
-              ? '当前样例未显示这条文案，可切换模板查看。'
-              : field
-                ? '虚构数据 · 当前文案样例'
-                : '虚构数据 · 默认样例';
-          syncViewer();
-        } catch (e) {
-          if (ticket === serial) {
-            $('#note').className = 'error';
-            $('#note').textContent = e.message;
+      timer = setTimeout(
+        async () => {
+          try {
+            const response = await request('/preview', {
+              presets: draft,
+              theme: sourceTheme(),
+              lang: $('#lang').value,
+              page,
+              field,
+            });
+            if (ticket !== serial) return;
+            const { note } = response;
+            const mode = await mount(response, ticket);
+            if (ticket !== serial) return;
+            const text = $('#stage').textContent;
+            const value = field ? [draft[page][field[0]][field[1]][lang()]].flat()[field[2]] : '';
+            const visible = text
+              .replaceAll("'", '’')
+              .includes(value.replaceAll("'", '’').split('{')[0].trim());
+            $('#note').className = '';
+            $('#note').textContent = note
+              ? '摘要示例 · ' + note
+              : !visible
+                ? '当前样例未显示这条文案，可切换模板查看。'
+                : field
+                  ? '虚构数据 · 当前文案样例'
+                  : '虚构数据 · 默认样例';
+            $('#note').textContent = mode + ' · ' + $('#note').textContent;
+            syncViewer();
+          } catch (e) {
+            if (ticket === serial) {
+              stopPlay();
+              $('#note').className = 'error';
+              $('#note').textContent = e.message;
+            }
           }
-        }
-      }, 100);
+        },
+        field ? 95 : 0,
+      );
     }
     $('#save').onclick = async () => {
       if (!dirty || saving) return;
@@ -795,7 +963,7 @@
       if (!entries(page).length) page = ids.find((id) => entries(id).length) || page;
       render();
     };
-    $('#theme').onchange = refresh;
+    $('#theme').onchange = render;
     $('#lang').onchange = render;
     $('#demo').onclick = () => {
       field = null;
@@ -818,18 +986,25 @@
       }
     };
     if (location.hash === '#viewer' && window.opener) {
-      document.body.classList.add('full');
+      document.body.classList.add('full', 'viewer');
       $('.bar').style.display = 'none';
       window.opener.postMessage('ready', location.origin);
       document.onkeydown = null;
     } else
-      request('/data')
-        .then((data) => {
-          base = data.presets;
-          version = data.version;
-          draft = structuredClone(base);
-          render();
-        })
-        .catch((e) => ($('#state').textContent = e.message));
+      window.addEventListener('DOMContentLoaded', () =>
+        Promise.all([request('/data'), Review.init()])
+          .then(([data]) => {
+            base = data.presets;
+            version = data.version;
+            draft = structuredClone(base);
+            render();
+          })
+          .catch((e) => ($('#state').textContent = e.message)),
+      );
   </script>
+  <script src="/motion.js"></script>
+  <script src="/cosmos-motion.js"></script>
+  <script src="/studio.js"></script>
+  <script src="/player.js"></script>
+  <script src="/changes.js"></script>
 </html>

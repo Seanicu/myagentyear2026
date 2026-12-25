@@ -22,6 +22,14 @@
     "scripts/editor.cjs",
     "scripts/editor-preview.cjs",
     "scripts/editor.html",
+    "scripts/motion.js",
+    "scripts/cosmos-motion.js",
+    "scripts/player.js",
+    "scripts/studio-store.cjs",
+    "scripts/changes.js",
+    "scripts/studio.js",
+    "scripts/studio.css",
+    "scripts/cosmos",
     "assets",
     "SKILL.md",
     "README.md",
@@ -35,6 +43,7 @@
   ],
   "devDependencies": {
     "@resvg/resvg-wasm": "2.6.2",
-    "fflate": "0.8.4"
+    "fflate": "0.8.4",
+    "three": "0.180.0"
   }
 }

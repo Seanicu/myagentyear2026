@@ -68,6 +68,7 @@ function modelName(value) {
       glm: 'GLM',
       minimax: 'MiniMax',
       doubao: 'Doubao',
+      seed: 'Seed',
       claude: 'Claude',
       llama: 'Llama',
     }).find(([key]) => s === key || s.startsWith(key + '-'))?.[1] || ''
