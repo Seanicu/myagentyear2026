@@ -10,7 +10,7 @@ The agent runs the project on your computer. No API key, browser extension or ac
 
 **For agents** — Download the complete project into a separate directory on the user's device, read [SKILL.md](SKILL.md) and run it there. Link to the returned `player` first. Only provide the editor URL when explicitly asked to open the editor.
 
-**Open “Play my year” to start the film.** The default Cosmos theme takes you through a screen into your calendar, then follows your favorite models, tool calls, longest conversation and hidden achievements. Click to pause, use the arrow keys to change scenes, or scrub through the timeline. Speed and fullscreen controls are built in.
+**Open “Play my year” to start the film.** The default Cosmos theme opens with a sunrise that lights up your calendar, then follows your favorite models, tool calls, longest conversation and hidden achievements. Click to pause, use the arrow keys to change scenes, or scrub through the timeline. Speed and fullscreen controls are built in.
 
 The standalone `player.html` includes the animation, artwork and fonts for offline viewing. You also get a gallery and a ZIP with up to 16 PNGs at 1080 × 1440. Pages without enough data are skipped. You can request the 70s offset or cartoon styles. Details and private quote previews are opt-in. Review the report before sharing.
 

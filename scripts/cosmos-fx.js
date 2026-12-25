@@ -870,7 +870,61 @@ const CosmosFX = (() => {
     ctx.globalCompositeOperation = 'lighter';
 
     if (kind === 'portal') {
-      // High-speed starlight motes rushing past camera through the CRT portal into Dawn!
+      const isGarden = ['bloom', 'bloomFlux', 'porthole'].includes(a?.v?.art);
+      if (isGarden) {
+        // Solar Migration: carry the glowing CRT sun from (540, 770) along a graceful
+        // upward-right arc directly onto Page 02's sunrise position (772, 456)!
+        const move = easeInOut(clamp((p - 0.1) / 0.66));
+        const mt = 1 - move;
+        // Quadratic Bezier arc with gentle celestial lift.
+        const sx = 540,
+          sy = 770;
+        const cx = 610,
+          cy = 555;
+        const ex = 772,
+          ey = 456;
+        const x = mt * mt * sx + 2 * mt * move * cx + move * move * ex;
+        const y = mt * mt * sy + 2 * mt * move * cy + move * move * ey;
+
+        // Smooth fade-in as cover dissolves and smooth blend-out as Page 02's sunrise locks in.
+        const sunAlpha = easeOut(clamp(p / 0.16)) * (1 - easeInOut(clamp((p - 0.74) / 0.24)));
+        const coreR = mix(56, 26, move);
+        const haloR = mix(145, 92, move);
+
+        // Warm outer solar atmosphere + luminous inner sun disc.
+        glow(ctx, x, y, haloR * 1.45, 'amber', sunAlpha * 0.45);
+        glow(ctx, x, y, haloR, 'gold', sunAlpha * 0.78);
+        glow(ctx, x, y, coreR * 1.25, 'white', sunAlpha * 0.96);
+
+        // Anamorphic horizontal dawn flare blooming as the sun reaches the Earth limb!
+        const flareW = mix(40, 260, Math.pow(move, 1.4));
+        const flareA = sunAlpha * (0.18 + 0.62 * move);
+        const fGrad = ctx.createLinearGradient(x - flareW, y, x + flareW, y);
+        fGrad.addColorStop(0, 'rgba(255,204,136,0)');
+        fGrad.addColorStop(0.38, `rgba(255,198,130,${(flareA * 0.42).toFixed(3)})`);
+        fGrad.addColorStop(0.5, `rgba(255,248,232,${flareA.toFixed(3)})`);
+        fGrad.addColorStop(0.62, `rgba(160,232,255,${(flareA * 0.42).toFixed(3)})`);
+        fGrad.addColorStop(1, 'rgba(160,232,255,0)');
+        ctx.fillStyle = fGrad;
+        ctx.fillRect(x - flareW, y - 2.5, flareW * 2, 5);
+
+        // Luminous stardust wake trailing behind the migrating sun!
+        for (let i = 0; i < 95; i++) {
+          const lag = hash(i * 7.3) * 0.42;
+          const m = clamp(move - lag);
+          if (m <= 0.005 || m >= 0.995) continue;
+          const lm = 1 - m;
+          const tx = lm * lm * sx + 2 * lm * m * cx + m * m * ex;
+          const ty = lm * lm * sy + 2 * lm * m * cy + m * m * ey;
+          const spread = (hash(i * 19.1) - 0.5) * (24 + lag * 160);
+          const spreadY = (hash(i * 23.7) - 0.5) * (24 + lag * 140);
+          const pa = sunAlpha * Math.pow(1 - lag / 0.42, 1.4) * Math.sin(move * Math.PI) * 0.85;
+          glow(ctx, tx + spread, ty + spreadY, 2.2 + 4.4 * (1 - lag), i % 3 === 0 ? 'ice' : 'gold', pa);
+        }
+        ctx.restore();
+        return;
+      }
+      // Classic shallow-sea CRT portal light streaks for loft/shore covers.
       const count = 140;
       const intensity = Math.sin(p * Math.PI) ** 0.7;
       for (let i = 0; i < count; i++) {

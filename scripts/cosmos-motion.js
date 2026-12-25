@@ -997,12 +997,27 @@ const CosmosMotion = (() => {
     if (a?.cosmos) paintReveal(a, 10000, false);
 
     if (kind === 'portal' && a && b && a.bg && b.bg) {
-      const [x, y] = portalAnchor(a.cosmos ? { v: a.cosmos.v } : null, a.bg);
       const isGarden = ['bloom', 'bloomFlux', 'porthole'].includes(a.cosmos?.v?.art);
+      if (isGarden) {
+        // Solar Migration: instead of zooming into the monitor, gently fade the cover
+        // while CosmosFX carries the glowing CRT sun from (540, 770) to Page 02's sunrise (772, 456)!
+        if (a.cosmos?.extra.coverTexts) {
+          const tOut = 1 - easeOut(sub(p, 0, 0.28));
+          for (const el of a.cosmos.extra.coverTexts) {
+            setMotion(el, tOut, `translate(0px, ${(-14 * (1 - tOut)).toFixed(2)}px)`);
+          }
+        }
+        a.host.style.opacity = String(1 - easeInOut(sub(p, 0.08, 0.44)));
+        b.host.style.backgroundColor = '#02040a';
+        b.host.style.opacity = String(easeOut(sub(p, 0.46, 0.4)));
+        const handoff = sub(p, 0.78, 0.22) * HANDOFF_MS;
+        paintReveal(b, handoff, false);
+        return;
+      }
+      const [x, y] = portalAnchor(a.cosmos ? { v: a.cosmos.v } : null, a.bg);
       const zoom = easeDrawer(sub(p, 0, 0.72));
-      const maxScale = isGarden ? 9.5 : 13.5;
       a.host.style.transformOrigin = `${(x * 100).toFixed(2)}% ${(y * 100).toFixed(2)}%`;
-      a.host.style.transform = `translate(${((0.5 - x) * zoom * 100).toFixed(3)}%, ${((0.5 - y) * zoom * 100).toFixed(3)}%) scale(${Math.pow(maxScale, zoom).toFixed(4)})`;
+      a.host.style.transform = `translate(${((0.5 - x) * zoom * 100).toFixed(3)}%, ${((0.5 - y) * zoom * 100).toFixed(3)}%) scale(${Math.pow(13.5, zoom).toFixed(4)})`;
       a.host.style.opacity = String(1 - easeOut(sub(p, 0.48, 0.28)));
       if (a.cosmos?.extra.coverTexts) {
         const tOut = 1 - easeOut(sub(p, 0.02, 0.24));

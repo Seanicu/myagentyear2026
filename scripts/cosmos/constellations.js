@@ -175,27 +175,6 @@ function likeness() {
     vec2 q=p-vec2(851.,800.);
     c+=mix(blue,vec3(.44,.11,.69),sat(q.x/312.+.36))*.21*bell(length(q)/241.)*clouds(p*.019);
   `);
-  // Fade the filaments in gradually so their shared origin stays dark.
-  for (let k = 0; k < 144; k++) {
-    const f = k / 143;
-    const ink = spectrumInk(0.15 + 0.83 * f);
-    for (let i = 0; i < 540; i++) {
-      const t = i / 539,
-        x = 701 + t * 404;
-      const y = 751 - 76 * t + sin(PI * t) * sin(5 * f + 3 * t) * 64 + (f - 0.5) * 260 * t;
-      point(
-        x,
-        y + (random() - 0.5) * (1 + 68 * random() ** 6),
-        0,
-        k % 7 ? 1.4 : 2.7,
-        (0.17 + random() ** 4 * 1.3) * (0.22 + 0.78 * t) * min(1, t * 6) ** 2 * (k % 7 ? 0.45 : 1.36),
-        ink,
-        t,
-        f,
-        0,
-      );
-    }
-  }
   for (let i = 0; i < 630; i++) {
     const { x, y } = profile.getPointAt(i / 630);
     const fade = min(1, (630 - i) / 112);

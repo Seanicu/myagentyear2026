@@ -412,7 +412,15 @@ function paint(s, c, t, a, b) {
   ) {
     CosmosMotion.paintEdge(c.kind, a, b, u, still);
     if (!still) {
-      if (a && u < 0.7) a.host.scene?.setTime?.(sec, 10 + t / 1000);
+      if (a && u < 0.7) {
+        // Compute exact continuous age from a's preceding idle so there is zero jump on the final frame!
+        const clipIdx = s.plan.clips.indexOf(c);
+        const prevIdle = s.plan.clips[clipIdx - 1];
+        const prevEnter = s.plan.clips[clipIdx - 2];
+        const edgeTailSec = prevEnter && prevEnter.b === c.a ? (prevEnter.ms * 0.68) / 1000 : 0;
+        const idleDurSec = prevIdle && prevIdle.phase === 'idle' && prevIdle.a === c.a ? prevIdle.ms / 1000 : 6;
+        a.host.scene?.setTime?.(sec, edgeTailSec + idleDurSec + t / 1000);
+      }
       if (b && u > 0.25) b.host.scene?.setTime?.(sec, Math.max(0, (u - 0.32) * c.ms) / 1000);
       if (s.fxCtx && typeof CosmosFX !== 'undefined') {
         const liveA = typeof a?.host.scene?.setTime === 'function';
