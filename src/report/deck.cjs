@@ -28,4 +28,9 @@ function entries(d, selection) {
     .map((item, i) => ({ ...item, scene: scenes[item.id][0], number: i + 1, total: d.plan.length }))
     .filter((item) => !selection || selection.includes(item.id));
 }
-module.exports = { entries, scenes, titles, courtesyTitle };
+// Keep stable numeric scene IDs in SVGs, even for a shortened deck.
+const { defaults } = require('../../scripts/cosmos-design.js');
+const backgrounds = new Map(Object.entries(defaults).map(([id, v]) =>
+  [scenes[id][0], id === 'cover' ? 'bloomFluxDawn' : v.visual]));
+const background = (scene) => backgrounds.get(Number(scene)) || scene;
+module.exports = { entries, scenes, titles, courtesyTitle, background };

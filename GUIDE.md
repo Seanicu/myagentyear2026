@@ -67,9 +67,10 @@ node src/cli.cjs run --sources codex,cc-switch --year 2026 --tz Asia/Shanghai --
 
 | 文件 | 用途 |
 | --- | --- |
-| `private/analysis-scope.json` | 仅提供 AI 选项时生成的本机凭据，保存主题顺序。需要补页时还会保留重绘所需的统计和展示文案，不含聊天原文。不要分享 |
+| `private/analysis-scope.json` | 仅提供 AI 选项时生成的本机凭据，保存主题顺序。同时保留重绘动画所需的统计和展示文案，不含聊天原文。不要分享 |
 | `private/index.html` | 仅在请求 `--details`、原话候选或旧版 AI 统计短评时生成。在浏览器打开，查看六项共同指标、月度分布、估算时间、模型覆盖、习惯、账单与来源缺口。不要外发 |
 | `private/summary.json` | 随可选私版生成的结构化统计，含日历和对账数据 |
+| `share/player.html` | 默认交付的独立离线播放器（`player`）。打开即播，支持暂停、进度、切页、倍速和全屏 |
 | `share/index.html` | 独立离线画廊。支持滑动、方向键、总览、下载。可在预览后单独分享 |
 | `share/01.png` 等、`share/posters.zip` | 单张或整组图片，发出前先核对。只有用量记录时，按实际数据保留用量、月度模型或子 Agent 页 |
 | `merged.aar` | 仅合并时生成，可供下次重绘。仅限个人使用 |
@@ -181,4 +182,4 @@ node src/cli.cjs render --input combined/merged.aar --theme mint --name 阿澈
 
 ## 本地文案编辑器
 
-运行 `npm run editor` 后可直接打开 [70s 胶印海报](http://127.0.0.1:4317/?theme=proof#courtesy) 或 [深空光谱](http://127.0.0.1:4317/?theme=cosmos#courtesy)。编辑器用虚构数据实时渲染，地址保留当前模板和卡片。点击模板专属字段会切换到适用的模板。保留花括号里的变量，按 ⌘S 或 Ctrl+S 保存到 `src/report/presets.json`。
+只有用户明确要求进入编辑器时，才运行 `npm run editor` 并提供终端打印的本机地址。默认打开深空光谱。点击「独立播放器」会在新窗口播放当前模板各页的默认方案，保留编辑窗口。编辑器用虚构数据实时渲染，地址保留当前模板和卡片。点击模板专属字段会切换到适用的模板。保留花括号里的变量，按 ⌘S 或 Ctrl+S 保存到 `src/report/presets.json`。

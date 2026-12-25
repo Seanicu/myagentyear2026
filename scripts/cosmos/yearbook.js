@@ -86,6 +86,7 @@ function chip(dissolve) {
     point(540 + x, 607 + y, 0, 1 + random() ** 5 * 4, random() ** 6 * 0.73, [0.2, 0.72, 1]);
   }
   if (!dissolve) return;
+  renderer.userData = { liveAnim: 'motor', animStart: dots.length / 3 };
   for (const side of [-1, 1])
     for (const lane of [-1, 0, 1]) {
       const end = lane ? 320 : 394,
@@ -99,7 +100,8 @@ function chip(dissolve) {
           y =
             h * (0.47 + 0.53 * t * t * (3 - 2 * t)) +
             (18 + 9 * sin(PI * t)) * (sin(6 * t + phase) + 0.75 * w);
-        if (i < 2150) {
+        const isHalo = i < 2150;
+        if (isHalo) {
           const r = 42 + random() ** 3 * 42,
             a = TAU * t;
           x = end + r * cos(a);
@@ -115,6 +117,10 @@ function chip(dissolve) {
           1.2 + random() ** 3 * 4.3,
           (0.1 + random() ** 4 * 1.8) * (0.26 + cos(phase + t * 7) ** 2),
           side < 0 ? [0.13, 0.53, 1] : [0.05, 1, 0.84],
+          isHalo ? -1 : t,
+          side,
+          lane,
+          phase,
         );
       }
     }
@@ -146,6 +152,7 @@ function swarm() {
     const light = (0.11 + random() ** 5 * 1.7) * (0.35 + 0.65 * sqWave(0.045 * x + 0.027 * y + 0.032 * z));
     point(540 + u, 607 + v, z * 0.5, 1.3 + random() ** 3 * 3.6, light, [0.11, 0.66 + u * 0.002, 1]);
   }
+  renderer.userData = { liveAnim: 'swarm', animStart: dots.length / 3 };
   function sqWave(v) {
     return cos(v) ** 2;
   }
@@ -173,6 +180,10 @@ function swarm() {
             1.5 + random() ** 4 * 3.4,
             (0.16 + random() ** 3 * 1.65) * (0.25 + sqWave(phase + t * 7)),
             color,
+            t,
+            side,
+            lane,
+            phase,
           );
         }
       }
@@ -188,72 +199,116 @@ function swarm() {
           1 + 3 * random(),
           0.08 + random() ** 4 * 0.94,
           color,
+          -1,
+          side,
+          lane,
+          a,
         );
       }
     }
 }
 // A single flat sheet. The camera projects the glyphs as well as the grid.
+// GPU glyph-atlas shader keeps uTime = 0 crisp while spinning the 3-arm spiral
+// and floating each individual character vertically during playback.
 function asciiPlane() {
   stars();
-  const canvas = document.createElement('canvas');
   const cols = 78,
     rows = 24;
-  canvas.width = cols * 32;
-  canvas.height = rows * 48;
-  const ctx = canvas.getContext('2d');
-  ctx.font = 'bold 44px monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const ramp = ' .:;-=+*xX%#@';
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const x = (i + 0.5) / cols - 0.5,
-        y = (j + 0.5) / rows - 0.5;
-      const r = Math.hypot(2 * x, y),
-        theta = Math.atan2(y, 2 * x);
-      const arms = 0.5 + 0.5 * cos(3 * theta + 21 * r);
-      const core = exp(-r * r * 75);
-      const light = min(1, core + pow(arms, 3) * exp(-r * r * 6) + 0.24 * random());
-      const rim = !j || !i || i === cols - 1 || j === rows - 1;
-      const glyph = rim
-        ? i % 7 === 0 || j % 6 === 0
-          ? '+'
-          : !j || j === rows - 1
-            ? '-'
-            : '|'
-        : light < 0.21 && random() < 0.24
-          ? '01/<>:;{}[]'[Math.floor(random() * 11)]
-          : ramp[Math.round(1 + light * (ramp.length - 2))];
-      const t = x + 0.5;
-      ctx.fillStyle = 'rgb(' + (52 + 225 * t + core * 148) + ',' + (238 - 107 * t + core * 145) + ',255)';
-      ctx.globalAlpha = rim ? 0.93 : min(1, 0.38 + light);
-      ctx.fillText(glyph, (i + 0.5) * 32, (j + 0.5) * 48);
-    }
-  }
-  const map = new THREE.CanvasTexture(canvas);
-  map.anisotropy = 8;
-  const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(928, 442),
-    new THREE.MeshBasicMaterial({ map, transparent: true, color: new THREE.Color(2.1, 2.1, 2.1) }),
-  );
-  plane.rotation.set(-0.96, -0.23, 0.14, 'ZYX');
-  plane.position.set(-30, 115, 0);
-  scene.add(plane);
+  const glyphs = ' .:;-=+*xX%#@01/<>:;{}[]+-|';
+  const cw = 48,
+    ch = 72;
+  const atlas = document.createElement('canvas');
+  atlas.width = glyphs.length * cw;
+  atlas.height = ch;
+  const actx = atlas.getContext('2d');
+  actx.font = 'bold 52px monospace';
+  actx.textAlign = 'center';
+  actx.textBaseline = 'middle';
+  actx.fillStyle = '#ffffff';
+  for (let k = 0; k < glyphs.length; k++) actx.fillText(glyphs[k], (k + 0.5) * cw, ch * 0.52);
+  const atlasTex = new THREE.CanvasTexture(atlas);
+  atlasTex.minFilter = THREE.LinearMipmapLinearFilter;
+  atlasTex.magFilter = THREE.LinearFilter;
+  atlasTex.anisotropy = 8;
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uAtlas: { value: atlasTex },
+      uTime: timeUniform,
+      uCount: { value: glyphs.length },
+    },
+    vertexShader: vert,
+    fragmentShader:
+      base +
+      `
+      uniform sampler2D uAtlas;
+      uniform float uCount;
+      void main(){
+        vec2 grid = vec2(78., 24.);
+        vec2 cell = floor(coord * grid);
+        vec2 local = fract(coord * grid);
+        float i = cell.x;
+        float j = 23. - cell.y;
+        float x = (i + 0.5) / 78. - 0.5;
+        float y = (j + 0.5) / 24. - 0.5;
+        float r = length(vec2(2. * x, y));
+        float theta = atan(y, 2. * x);
+        // Keep each cell's glyph fixed from uTime = 0 so characters never snap or jitter.
+        float arms0 = 0.5 + 0.5 * cos(3. * theta + 21. * r);
+        float armsLive = 0.5 + 0.5 * cos(3. * theta + 21. * r - uTime * 1.45);
+        float core = exp(-r * r * 75.);
+        float rnd = hash(vec2(i + 1.3, j + 7.1));
+        float light0 = min(1., core + pow(arms0, 3.) * exp(-r * r * 6.) + 0.24 * rnd);
+        float lightLive = min(1., core + pow(armsLive, 3.) * exp(-r * r * 6.) + 0.24 * rnd);
+        bool rim = j < 0.5 || i < 0.5 || i > 76.5 || j > 22.5;
+        float idx = 0.;
+        if (rim) {
+          bool corner = mod(i, 7.) < 0.5 || mod(j, 6.) < 0.5;
+          idx = corner ? 24. : (j < 0.5 || j > 22.5 ? 25. : 26.);
+        } else if (light0 < 0.21 && hash(vec2(i * 3.1, j * 5.7)) < 0.24) {
+          idx = 13. + floor(hash(vec2(i + 19., j + 3.)) * 11.);
+        } else {
+          idx = floor(1. + light0 * 11. + 0.5);
+        }
+        // Individual character vertical float (zero offset at uTime = 0).
+        float phase = i * 0.43 + j * 0.67 + rnd * 6.28;
+        float bob = rim ? 0. : 0.14 * (sin(uTime * 2.1 + phase) - sin(phase));
+        vec2 sampleUV = vec2((idx + clamp(local.x, 0.04, 0.96)) / uCount, clamp(local.y + bob, 0.0, 1.0));
+        float mask = (local.y + bob < 0. || local.y + bob > 1.) ? 0. : texture2D(uAtlas, sampleUV).a;
+        float t = x + 0.5;
+        vec3 col = vec3(
+          min(1., (52. + 225. * t + core * 148.) / 255.),
+          min(1., (238. - 107. * t + core * 145.) / 255.),
+          1.
+        ) * (1.75 + 0.7 * lightLive);
+        float alpha = (rim ? 0.93 : min(1., 0.34 + lightLive)) * mask;
+        gl_FragColor = vec4(col, alpha);
+      }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(928, 442), mat);
+  mesh.rotation.set(-0.96, -0.23, 0.14, 'ZYX');
+  mesh.position.set(-30, 115, 0);
+  scene.add(mesh);
+  renderer.userData = { liveAnim: 'asciiPlane' };
 }
 function orbit() {
   stars(10200);
+  renderer.userData = { liveAnim: 'orbit', animStart: dots.length / 3 };
   const gold = [1, 0.51, 0.2],
     frost = [0.22, 0.63, 1];
   field(`
     vec2 q=p-vec2(540.,726.);
     float r=length(q), a=atan(q.y,q.x);
-    vec2 wind=vec2(cos(a-r*.008),sin(a-r*.008));
-    float gas=clouds(wind*(1.3+r*.028)+q*.008);
-    c+=vec3(1.,.36,.07)*(bell(r/54.)*gas*1.42+bell(r/112.)*gas*gas*.45);
+    float spin=uTime*.11;
+    vec2 wind=vec2(cos(a-r*.008-spin),sin(a-r*.008-spin));
+    float gas=clouds(wind*(1.3+r*.028)+q*.008-vec2(uTime*.08,-uTime*.05));
+    float flame=1.+.13*sin(a*6.-uTime*.85+r*.06)*smoothstep(18.,72.,r);
+    c+=vec3(1.,.36,.07)*(bell(r/54.)*gas*1.42*flame+bell(r/112.)*gas*gas*.45*flame);
     c+=vec3(1.,.79,.54)*(1.48*bell(r/13.)+.28*bell(q.y/1.25)*bell(q.x/96.));
     c+=vec3(1.,.65,.24)*(1.-smoothstep(23.,29.,r))*(1.2+.7*gas);
-    c+=vec3(1.,.64,.26)*bell((r-27.)/5.)*(.4+.6*noise(wind*24.));
-    c+=blue*.15*bell((r-324.)/42.)*clouds(q*.021);
+    c+=vec3(1.,.64,.26)*bell((r-27.)/5.)*(.4+.6*noise(wind*24.+uTime*.42));
+    c+=blue*.15*bell((r-324.)/42.)*clouds(q*.021+vec2(uTime*.025,-uTime*.018));
   `);
   for (let i = 0; i < 23000; i++) {
     const t = random(),
@@ -358,7 +413,7 @@ function partnership(linked) {
   rig.rotation.z = linked ? 0.21 : 0.1;
   rig.name = linked ? 'linked-orbits' : 'duet';
   scene.add(rig);
-  renderer.userData = { rig };
+  renderer.userData = { rig, liveAnim: 'partnership' };
   field(`vec2 q=p-vec2(540.,610.);
     c+=mix(blue,vec3(.9,.18,.39),sat(.5+q.x/520.))*.085*bell(length(q*vec2(.53,1.))/128.)*clouds(q*.016);`);
   for (const sign of [-1, 1]) {
@@ -384,7 +439,8 @@ function partnership(linked) {
     // Use the parallel transport frame to braid open particle filaments.
     // Both partners remain independent children of the playback rig.
     const grains = [],
-      colors = [];
+      colors = [],
+      pMeta = [];
     for (let i = 0; i < 73000; i++) {
       const t = random(),
         p = path.getPointAt(t),
@@ -398,6 +454,7 @@ function partnership(linked) {
         (random() - 0.5) * (3 + random() ** 5 * 143);
       p.addScaledVector(geom.normals[j], r * cos(v)).addScaledVector(geom.binormals[j], r * sin(v));
       grains.push(p.x, p.y, p.z);
+      pMeta.push(t, sign, linked ? 1 : 0, phase);
       const k = (0.115 + random() ** 6 * 2.35) * (0.22 + 0.78 * cos(phase * 2 + t * TAU * 2) ** 2);
       const hue = 0.5 + 0.5 * sin(phase + TAU * t);
       colors.push(
@@ -409,14 +466,49 @@ function partnership(linked) {
     const dust = new T.BufferGeometry();
     dust.setAttribute('position', new T.Float32BufferAttribute(grains, 3));
     dust.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    dust.setAttribute('aMeta', new T.Float32BufferAttribute(pMeta, 4));
     group.add(
       new T.Points(
         dust,
-        new T.PointsMaterial({
-          vertexColors: true,
-          size: 4.7,
+        new T.ShaderMaterial({
+          uniforms: { uTime: timeUniform, uPointScale: pointScaleUniform },
+          vertexShader: `
+            uniform float uTime; uniform float uPointScale;
+            attribute vec3 color; attribute vec4 aMeta;
+            varying vec3 vColor;
+            vec3 spineAt(float t, float sg, float lnk) {
+              if (lnk > 0.5) {
+                float a = t * 6.2831853;
+                return vec3(sg * 126. + 167. * cos(a), 121. * sin(a), sg * 115. * sin(a));
+              }
+              float a = 6.2831853 * (t * 1.61 - 0.054);
+              float env = pow(max(0.0, sin(3.14159265 * t)), 0.69);
+              return vec3((t - 0.5) * 816., sg * env * 126. * cos(a), sg * env * 127. * sin(a));
+            }
+            void main() {
+              vec3 p3 = position;
+              float alpha = 0.76;
+              if (uTime > 0.0) {
+                float t0 = aMeta.x, sg = aMeta.y, lnk = aMeta.z;
+                float t1 = fract(t0 + (lnk > 0.5 ? sg * 0.11 : 0.12) * uTime);
+                vec3 s0 = spineAt(t0, sg, lnk);
+                vec3 s1 = spineAt(t1, sg, lnk);
+                p3 += (s1 - s0);
+                if (lnk < 0.5) alpha *= smoothstep(0.0, 0.09, t1) * (1. - smoothstep(0.91, 1.0, t1));
+              }
+              vec4 mv = modelViewMatrix * vec4(p3, 1.0);
+              vColor = color * alpha;
+              gl_PointSize = max(1.0, 2.35 * uPointScale / -mv.z);
+              gl_Position = projectionMatrix * mv;
+            }`,
+          fragmentShader: `
+            varying vec3 vColor;
+            void main() {
+              vec2 d = gl_PointCoord * 2. - 1.;
+              if (dot(d, d) > 1.) discard;
+              gl_FragColor = vec4(vColor, 1.0);
+            }`,
           transparent: true,
-          opacity: 0.76,
           blending: T.AdditiveBlending,
           depthWrite: false,
         }),

@@ -47,49 +47,55 @@ const CosmosMotion = (() => {
   const easeDrawer = cubicBezier(0.32, 0.72, 0, 1);
 
   const EDGE_KINDS = {
+    'cosmos-morph': '粒子飞渡',
     'cosmos-drift': '深空潜行',
     'cosmos-glide': '星轨上浮',
     'cosmos-iris': '星光绽放',
     'cosmos-veil': '光之帷幕',
   };
 
-  // Curated reading rhythm per page (ms). Balanced for immersive legibility.
+  // How many ms of page content reveal overlap the tail of an incoming edge
+  // before handing off seamlessly into the page's idle stay (zero snap!).
+  const HANDOFF_MS = 280;
+
+  // Curated unhurried reading rhythm per page (ms).
+  // Reveal unfolds silkily over the first ~3.5-4.4s, leaving ~2.5-3.2s of calm contemplation.
   const PAGES = {
-    cover: { enter: 1300, idle: 3200, drift: 0.024, origin: '50% 52%' },
-    days: { enter: 1500, idle: 5000, drift: 0.022, origin: '72% 32%' },
-    usage: { enter: 1350, idle: 4600, drift: 0.026, origin: '50% 56%' },
-    models: { enter: 1600, idle: 5400, drift: 0.02, origin: '50% 34%' },
-    work: { enter: 1400, idle: 4600, drift: 0.024, origin: '50% 42%' },
-    rhythm: { enter: 1750, idle: 5800, drift: 0.02, origin: '50% 34%' },
-    typing: { enter: 1400, idle: 4600, drift: 0.024, origin: '48% 45%' },
-    thread: { enter: 1650, idle: 5200, drift: 0.022, origin: '50% 50%' },
-    uses: { enter: 1500, idle: 5000, drift: 0.026, origin: '77% 19%' },
-    direction: { enter: 1400, idle: 4600, drift: 0.024, origin: '50% 42%' },
-    phrases: { enter: 1650, idle: 5400, drift: 0.022, origin: '50% 78%' },
-    courtesy: { enter: 1650, idle: 5000, drift: 0.022, origin: '50% 48%' },
-    style: { enter: 1550, idle: 5200, drift: 0.022, origin: '76% 18%' },
-    impression: { enter: 1650, idle: 5400, drift: 0.026, origin: '76% 58%' },
-    letter: { enter: 1850, idle: 6000, drift: 0.024, origin: '50% 66%' },
-    closing: { enter: 1700, idle: 5400, drift: 0.052, origin: '50% 53%' },
+    cover: { enter: 1500, idle: 4400 },
+    days: { enter: 1600, idle: 7000 },
+    usage: { enter: 1500, idle: 6600 },
+    models: { enter: 1600, idle: 7200 },
+    work: { enter: 1500, idle: 6600 },
+    rhythm: { enter: 1600, idle: 7800 },
+    typing: { enter: 1500, idle: 6600 },
+    thread: { enter: 1600, idle: 7200 },
+    uses: { enter: 1550, idle: 7000 },
+    direction: { enter: 1500, idle: 6600 },
+    phrases: { enter: 1600, idle: 7400 },
+    courtesy: { enter: 1600, idle: 7200 },
+    style: { enter: 1550, idle: 7000 },
+    impression: { enter: 1600, idle: 7400 },
+    letter: { enter: 1650, idle: 7800 },
+    closing: { enter: 1700, idle: 7000 },
   };
 
-  // Curated transitions between adjacent chapters.
+  // Curated cross-page transitions — lush v2 speeds for silky particle morph flights.
   const EDGES = {
-    'cover>days': ['cosmos-iris', 1250],
-    'days>usage': ['cosmos-drift', 1150],
-    'usage>models': ['cosmos-glide', 1100],
-    'models>work': ['cosmos-glide', 1100],
-    'work>rhythm': ['cosmos-glide', 1150],
-    'rhythm>typing': ['cosmos-glide', 1100],
-    'typing>thread': ['cosmos-drift', 1250],
-    'thread>uses': ['cosmos-iris', 1200],
-    'uses>direction': ['cosmos-glide', 1100],
-    'direction>phrases': ['cosmos-drift', 1150],
-    'phrases>courtesy': ['cosmos-iris', 1200],
-    'courtesy>style': ['cosmos-iris', 1150],
-    'style>impression': ['cosmos-iris', 1250],
-    'impression>letter': ['cosmos-drift', 1350],
-    'letter>closing': ['cosmos-veil', 1750],
+    'cover>days': ['cosmos-morph', 1650],
+    'days>usage': ['cosmos-morph', 1650],
+    'usage>models': ['cosmos-morph', 1650],
+    'models>work': ['cosmos-morph', 1600],
+    'work>rhythm': ['cosmos-morph', 1650],
+    'rhythm>typing': ['cosmos-morph', 1600],
+    'typing>thread': ['cosmos-morph', 1650],
+    'thread>uses': ['cosmos-morph', 1700],
+    'uses>direction': ['cosmos-morph', 1650],
+    'direction>phrases': ['cosmos-morph', 1600],
+    'phrases>courtesy': ['cosmos-morph', 1650],
+    'courtesy>style': ['cosmos-morph', 1650],
+    'style>impression': ['cosmos-morph', 1650],
+    'impression>letter': ['cosmos-morph', 1700],
+    'letter>closing': ['cosmos-veil', 1950],
   };
 
   const SCREEN_COVERS = new Set(['loft', 'shore', 'bloom', 'bloomFlux', 'porthole']);
@@ -115,38 +121,34 @@ const CosmosMotion = (() => {
     if (projected && projected.length === 2 && projected.every(Number.isFinite)) return projected;
     if (a?.v.art === 'loft') return [0.506, 0.554];
     if (a?.v.art === 'shore') return [0.492, 0.56];
-    // Bloom / bloomFlux / porthole CRT & porthole window center is at (540, 752) in 1080x1440.
     return [0.5, 752 / 1440];
   }
 
   function enterMs(slide) {
     if (!isCosmos(slide)) return 440;
-    return PAGES[slide.page]?.enter ?? 1350;
+    return PAGES[slide.page]?.enter ?? 1500;
   }
 
   function idleMs(slide) {
     if (!isCosmos(slide)) return (slide?.v.seconds || 5) * 1000;
-    // Respect explicit user customization away from the 5s default.
     if (slide.v.seconds && slide.v.seconds !== 5) return slide.v.seconds * 1000;
-    return PAGES[slide.page]?.idle ?? 5000;
+    return PAGES[slide.page]?.idle ?? 6800;
   }
 
   function exitMs(slide) {
     if (!isCosmos(slide)) return 0;
-    return slide.page === 'closing' ? 1150 : 750;
+    return slide.page === 'closing' ? 1250 : 850;
   }
 
   function edgeSpec(a, b) {
     if (!a && b) return { kind: 'cosmos-open', ms: enterMs(b) };
     if (a && !b) return { kind: 'cosmos-close', ms: exitMs(a) };
-    if (hasPortal(a, b)) return { kind: 'portal', ms: 1900 };
+    if (hasPortal(a, b)) return { kind: 'portal', ms: 1950 };
     const spec = EDGES[a.page + '>' + b.page];
     if (spec) return { kind: spec[0], ms: spec[1] };
-    return { kind: 'cosmos-drift', ms: 1150 };
+    return { kind: 'cosmos-morph', ms: 1650 };
   }
 
-  // Wrap an SVG node inside a clean <g data-anim-wrap> so CSS transforms NEVER
-  // collide with existing SVG transform="..." attributes (including user edits).
   const SVG_NS = 'http://www.w3.org/2000/svg';
   function wrapOuter(el, ox, oy) {
     if (!el || !el.parentNode) return null;
@@ -180,7 +182,6 @@ const CosmosMotion = (() => {
     el.style.transform = transform;
   }
 
-  // Parse a pure or formatted integer from hero numbers (e.g. "164", "73,227,683", "7,681 次调用").
   function parseCounter(el) {
     if (!el) return null;
     const raw = el.textContent || '';
@@ -196,7 +197,6 @@ const CosmosMotion = (() => {
       suffix: m[3],
       value,
       commas,
-      // Start at 62% so digit count stays stable and never overlaps adjacent units.
       from: Math.max(1, Math.floor(value * 0.62)),
     };
   }
@@ -271,7 +271,6 @@ const CosmosMotion = (() => {
         !el.closest('[data-part="calendar"],[data-part="hour-clock"],[data-part="week-chart"],[data-part="span"],[data-part="interval"],[data-dialogue],[role="list"]'),
     );
 
-    // Helper: collect standard horizontal light-beams (work, direction, typing, style).
     function collectBeams(root = svg) {
       const bars = [...root.querySelectorAll('rect[fill^="url(#band)"]')];
       return bars.map((bar) => {
@@ -368,7 +367,6 @@ const CosmosMotion = (() => {
         });
         actor.extra.shares = shares;
         actor.extra.leaders = leaders;
-        // Single-month fallback bars if present.
         actor.extra.beams = collectBeams();
         break;
       }
@@ -482,7 +480,6 @@ const CosmosMotion = (() => {
           const earthEl = orbitEl.querySelector('[data-part="earth"]');
           const gx = glowEl ? Number(glowEl.getAttribute('cx')) : 540;
           const gy = glowEl ? Number(glowEl.getAttribute('cy')) : 402;
-          const endAngle = Math.atan2(gx - 540, 726 - gy);
           const sweepRad = (days / yearDays) * Math.PI * 2;
           const glowWrap = glowEl ? track(glowEl, gx, gy) : null;
           const earthWrap = earthEl ? track(earthEl, gx, gy) : null;
@@ -498,7 +495,6 @@ const CosmosMotion = (() => {
             earthOrbitWrap,
             glowOrbitWrap,
             sweepDeg: (sweepRad * 180) / Math.PI,
-            endAngle,
           };
           actor.resetHooks.push(() => {
             for (const a of arcs) {
@@ -596,7 +592,6 @@ const CosmosMotion = (() => {
         );
         const topMeta = sorted.filter((el) => (Number(el.getAttribute('y')) || 0) < 620);
         const kwEls = sorted.filter((el) => (Number(el.getAttribute('y')) || 0) >= 620);
-        // Group keywords by baseline y (index number + word share same y).
         const byY = new Map();
         for (const el of kwEls) {
           const y = Math.round(Number(el.getAttribute('y')) || 680);
@@ -664,395 +659,316 @@ const CosmosMotion = (() => {
     }
     if (beam.tip) {
       const dx = -beam.w * (1 - p);
-      setMotion(beam.tip, Math.min(1, p * 1.4), `translate(${dx.toFixed(2)}px, 0px) scale(${mix(0.6, 1, p)})`);
+      setMotion(beam.tip, Math.min(1, p * 1.4), `translate(${dx.toFixed(2)}px, 0px) scale(${mix(0.65, 1, p)})`);
     }
   }
 
-  function pulseBeamTip(beam, wave) {
-    if (!beam?.tip) return;
-    const s = 1 + 0.08 * wave;
-    setMotion(beam.tip, 0.8 + 0.2 * wave, `scale(${s.toFixed(4)})`);
-  }
-
-  // Deterministic staged entrance for each Cosmos page. u in [0, 1].
-  function paintEnter(frame, u, reduced) {
+  // Slow, silky, beat-by-beat editorial content reveal in real milliseconds (ms >= 0).
+  // Distinct gaps let each element land and be read before the next appears.
+  // ZERO background breathing or scaling!
+  function paintReveal(frame, ms, reduced) {
     const actor = frame?.cosmos;
     if (!actor) return;
-    const p = clamp(u);
+
     if (reduced) {
-      const a = easeOut(p);
+      const a = easeOut(sub(ms, 0, 480));
       for (const el of actor.animated) setMotion(el, a);
       for (const c of actor.counters) paintCounter(c, 1);
       return;
     }
 
-    const step = (start, len, dy = 16, sc = 1) => {
-      const k = easeOut(sub(p, start, len));
+    const step = (startMs, durMs, dy = 16, sc = 1) => {
+      const k = easeOut(sub(ms, startMs, durMs));
       const tr =
         (dy ? `translate(0px, ${(dy * (1 - k)).toFixed(2)}px) ` : '') +
         (sc !== 1 ? `scale(${mix(sc, 1, k).toFixed(4)})` : '');
       return [k, tr.trim()];
     };
 
-    // Subtle chrome arrival.
-    const chromeA = easeOut(sub(p, 0.02, 0.34));
+    // Quiet chrome arrival.
+    const chromeA = easeOut(sub(ms, 0, 680));
     for (const el of actor.chrome) setMotion(el, chromeA);
 
-    // Gentle background focal settle (never scale(0), subtle 1.035 -> 1).
-    if (actor.bg) {
-      const bgK = easeOut(sub(p, 0, 0.65));
-      const cfg = PAGES[actor.page] || {};
-      actor.bg.style.transformBox = 'view-box';
-      actor.bg.style.transformOrigin = cfg.origin || '50% 50%';
-      actor.bg.style.transform = `scale(${mix(1.032, 1, bgK).toFixed(4)})`;
-    }
-
-    // Standard headline / hero / remark timing (pages can refine below).
+    // Beat 1: Headline (120 -> 920ms), Beat 2: Hero (780 -> 1700ms).
     if (actor.headline && actor.page !== 'cover' && actor.page !== 'rhythm' && actor.page !== 'closing') {
-      setMotion(actor.headline, ...step(0.06, 0.3, 14));
+      setMotion(actor.headline, ...step(120, 820, 16));
     }
     if (actor.hero && actor.page !== 'cover') {
-      setMotion(actor.hero, ...step(0.14, 0.36, 18, 0.972));
+      setMotion(actor.hero, ...step(780, 920, 20, 0.974));
     }
-    actor.remarks.forEach((el, i) => {
-      setMotion(el, ...step(0.68 + i * 0.1, 0.26, 12));
-    });
 
     const ex = actor.extra;
+    let remarkStart = 3550;
+
     switch (actor.page) {
       case 'cover': {
+        // Cover unfolds serenely from its own opening (ms starts at 0 at cosmos-open start).
+        const starts = [280, 1020, 1680, 2150];
         (ex.coverTexts || []).forEach((el, i) => {
-          setMotion(el, ...step(0.12 + i * 0.14, 0.42, i === 0 ? 22 : 14, i === 0 ? 0.965 : 1));
+          setMotion(el, ...step(starts[i] ?? 2200 + i * 350, 920, i === 0 ? 22 : 14, i === 0 ? 0.97 : 1));
         });
         break;
       }
       case 'days': {
-        setMotion(ex.heroNumber, ...step(0.12, 0.34, 18, 0.97));
-        setMotion(ex.heroUnit, ...step(0.18, 0.3, 14));
-        if (actor.counters[0]) paintCounter(actor.counters[0], easeOut(sub(p, 0.14, 0.48)));
-        (ex.calHeaders || []).forEach((el) => setMotion(el, easeOut(sub(p, 0.22, 0.22))));
+        setMotion(ex.heroNumber, ...step(760, 900, 20, 0.972));
+        setMotion(ex.heroUnit, ...step(1040, 760, 14));
+        if (actor.counters[0]) paintCounter(actor.counters[0], easeOut(sub(ms, 820, 1080)));
+        (ex.calHeaders || []).forEach((el) => setMotion(el, easeOut(sub(ms, 1560, 560))));
         (ex.months || []).forEach((el, i) => {
-          setMotion(el, ...step(0.24 + i * 0.036, 0.26, 10));
+          setMotion(el, ...step(1720 + i * 115, 680, 11));
         });
         (ex.peakRings || []).forEach((el) => {
-          const k = easeOut(sub(p, 0.62, 0.28));
+          const k = easeOut(sub(ms, 3150, 720));
           setMotion(el, k, `scale(${mix(0.76, 1, k).toFixed(4)})`);
         });
-        (ex.footer || []).forEach((el, i) => setMotion(el, ...step(0.66 + Math.min(i, 4) * 0.03, 0.26, 10)));
+        (ex.footer || []).forEach((el, i) => setMotion(el, ...step(3360 + Math.min(i, 4) * 90, 760, 12)));
         break;
       }
       case 'usage': {
-        if (actor.counters[0]) paintCounter(actor.counters[0], easeOut(sub(p, 0.16, 0.48)));
-        (ex.lines || []).forEach((el, i) => setMotion(el, ...step(0.32 + i * 0.16, 0.34, 14)));
+        if (actor.counters[0]) paintCounter(actor.counters[0], easeOut(sub(ms, 820, 1100)));
+        (ex.lines || []).forEach((el, i) => setMotion(el, ...step(1680 + i * 740, 860, 16)));
+        remarkStart = 3400;
         break;
       }
       case 'models': {
-        const gK = easeOut(sub(p, 0.2, 0.28));
+        const gK = easeOut(sub(ms, 1420, 680));
         (ex.grid || []).forEach((el) => setMotion(el, gK));
         (ex.rowTexts || []).forEach((el, i) => {
-          const k = easeOut(sub(p, 0.2 + i * 0.045, 0.26));
-          setMotion(el, k, `translate(${(-12 * (1 - k)).toFixed(2)}px, 0px)`);
+          const k = easeOut(sub(ms, 1480 + i * 110, 640));
+          setMotion(el, k, `translate(${(-14 * (1 - k)).toFixed(2)}px, 0px)`);
         });
         (ex.monthHeaders || []).forEach(({ el, monthIdx }) => {
-          setMotion(el, ...step(0.24 + monthIdx * 0.032, 0.2, 8));
+          setMotion(el, ...step(1720 + monthIdx * 105, 520, 8));
         });
         (ex.shares || []).forEach(({ el, monthIdx }) => {
-          const k = easeOut(sub(p, 0.28 + monthIdx * 0.034, 0.24));
+          const k = easeOut(sub(ms, 1840 + monthIdx * 110, 640));
           setMotion(el, k, `scale(${mix(0.68, 1, k).toFixed(4)})`);
         });
         (ex.leaders || []).forEach(({ el, monthIdx }) => {
-          const k = easeOut(sub(p, 0.34 + monthIdx * 0.034, 0.26));
+          const k = easeOut(sub(ms, 2060 + monthIdx * 110, 680));
           setMotion(el, k, `scale(${mix(0.8, 1, k).toFixed(4)})`);
         });
-        (ex.beams || []).forEach((beam, i) => enterBeam(beam, easeOut(sub(p, 0.32 + i * 0.09, 0.36))));
+        (ex.beams || []).forEach((beam, i) => enterBeam(beam, easeOut(sub(ms, 1680 + i * 360, 820))));
+        remarkStart = 3650;
         break;
       }
       case 'work':
       case 'direction': {
-        if (actor.counters[0]) paintCounter(actor.counters[0], easeOut(sub(p, 0.16, 0.46)));
+        if (actor.counters[0]) paintCounter(actor.counters[0], easeOut(sub(ms, 820, 1080)));
         (ex.rows || []).forEach((row, i) => {
-          const start = 0.28 + i * 0.12;
-          const tk = easeOut(sub(p, start, 0.28));
+          const start = 1600 + i * 460;
+          const tk = easeOut(sub(ms, start, 700));
           for (const t of row.texts) setMotion(t, tk, `translate(0px, ${(12 * (1 - tk)).toFixed(2)}px)`);
-          enterBeam(row, easeOut(sub(p, start + 0.05, 0.36)));
+          enterBeam(row, easeOut(sub(ms, start + 140, 820)));
         });
-        (ex.rest || []).forEach((el, i) => setMotion(el, ...step(0.45 + i * 0.08, 0.28, 12)));
+        (ex.rest || []).forEach((el, i) => setMotion(el, ...step(2200 + i * 320, 740, 12)));
+        remarkStart = 3550;
         break;
       }
       case 'rhythm': {
-        setMotion(ex.hourTitle, ...step(0.05, 0.24, 12));
+        setMotion(ex.hourTitle, ...step(120, 800, 14));
         if (ex.sectors) {
           ex.sectors.forEach(({ el, hour }) => {
-            const k = easeOut(sub(p, 0.1 + hour * 0.014, 0.22));
+            const k = easeOut(sub(ms, 560 + hour * 46, 600));
             setMotion(el, k, `scale(${mix(0.92, 1, k).toFixed(4)})`);
           });
         } else if (ex.clockWrap) {
-          setMotion(ex.clockWrap, ...step(0.12, 0.38, 16, 0.96));
+          setMotion(ex.clockWrap, ...step(560, 1100, 16, 0.965));
         }
-        setMotion(ex.peakHour, ...step(0.28, 0.32, 14, 0.96));
-        setMotion(ex.peakLabel, ...step(0.36, 0.26, 10));
-        setMotion(actor.headline, ...step(0.46, 0.24, 12));
-        const wgK = easeOut(sub(p, 0.5, 0.2));
+        setMotion(ex.peakHour, ...step(1420, 860, 16, 0.965));
+        setMotion(ex.peakLabel, ...step(1860, 700, 12));
+        setMotion(actor.headline, ...step(2380, 760, 14));
+        const wgK = easeOut(sub(ms, 2600, 560));
         (ex.weekGrid || []).forEach((el) => setMotion(el, wgK));
         (ex.weekdays || []).forEach(({ el, idx }) => {
-          const k = easeOut(sub(p, 0.52 + idx * 0.038, 0.28));
-          setMotion(el, Math.min(1, k * 1.4), `scale(1, ${mix(0.06, 1, k).toFixed(4)})`);
+          const k = easeOut(sub(ms, 2720 + idx * 145, 760));
+          setMotion(el, Math.min(1, k * 1.4), `scale(1, ${mix(0.05, 1, k).toFixed(4)})`);
         });
         (ex.weekTexts || []).forEach(({ el, dayIdx }) => {
-          setMotion(el, ...step(0.54 + dayIdx * 0.038, 0.24, 8));
+          setMotion(el, ...step(2820 + dayIdx * 145, 680, 10));
         });
+        remarkStart = 4150;
         break;
       }
       case 'typing': {
-        if (actor.counters[0]) paintCounter(actor.counters[0], easeOut(sub(p, 0.16, 0.44)));
-        (ex.longest || []).forEach((el) => setMotion(el, ...step(0.28, 0.28, 12)));
+        if (actor.counters[0]) paintCounter(actor.counters[0], easeOut(sub(ms, 820, 1080)));
+        (ex.longest || []).forEach((el) => setMotion(el, ...step(1620, 780, 14)));
         (ex.bins || []).forEach((bin, i) => {
-          const start = 0.34 + i * 0.085;
-          const tk = easeOut(sub(p, start, 0.26));
+          const start = 2160 + i * 290;
+          const tk = easeOut(sub(ms, start, 640));
           for (const t of bin.texts) setMotion(t, tk, `translate(0px, ${(10 * (1 - tk)).toFixed(2)}px)`);
-          enterBeam(bin, easeOut(sub(p, start + 0.04, 0.32)));
+          enterBeam(bin, easeOut(sub(ms, start + 110, 740)));
         });
+        remarkStart = 3700;
         break;
       }
       case 'thread': {
-        setMotion(ex.span, ...step(0.12, 0.34, 16, 0.97));
-        if (actor.counters[0]) paintCounter(actor.counters[0], easeOut(sub(p, 0.14, 0.44)));
+        setMotion(ex.span, ...step(780, 900, 18, 0.972));
+        if (actor.counters[0]) paintCounter(actor.counters[0], easeOut(sub(ms, 820, 1050)));
         const orb = ex.orbit;
         if (orb) {
-          setMotion(orb.baseRing, easeOut(sub(p, 0.16, 0.26)));
-          const sweep = easeInOut(sub(p, 0.22, 0.52));
+          setMotion(orb.baseRing, easeOut(sub(ms, 1340, 700)));
+          const sweep = easeInOut(sub(ms, 1550, 1750));
           for (const a of orb.arcs) {
             a.el.style.strokeDasharray = `${a.len}`;
             a.el.style.strokeDashoffset = `${(a.len * (1 - sweep)).toFixed(2)}`;
             a.el.style.opacity = String(Math.min(1, sweep * 2.5));
           }
-          // Orbit the Earth particle globe smoothly along the exact year arc to its final date!
           const rot = -orb.sweepDeg * (1 - sweep);
-          const globeAlpha = easeOut(sub(p, 0.2, 0.22));
+          const globeAlpha = easeOut(sub(ms, 1480, 520));
           if (orb.earthOrbitWrap) setMotion(orb.earthOrbitWrap, globeAlpha, `rotate(${rot.toFixed(3)}deg)`);
-          if (orb.glowOrbitWrap) setMotion(orb.glowOrbitWrap, globeAlpha * (0.5 + 0.5 * sweep), `rotate(${rot.toFixed(3)}deg)`);
+          if (orb.glowOrbitWrap) setMotion(orb.glowOrbitWrap, globeAlpha * (0.45 + 0.55 * sweep), `rotate(${rot.toFixed(3)}deg)`);
         }
-        setMotion(ex.interval, ...step(0.62, 0.28, 12));
+        setMotion(ex.interval, ...step(3220, 780, 14));
+        remarkStart = 3800;
         break;
       }
       case 'uses': {
         (ex.tasks || []).forEach((task, i) => {
-          const start = 0.24 + i * 0.068;
-          const k = easeOut(sub(p, start, 0.3));
-          setMotion(task.icon, k, `scale(${mix(0.84, 1, k).toFixed(4)}) rotate(${(-10 * (1 - k)).toFixed(2)}deg)`);
+          const start = 1580 + i * 240;
+          const k = easeOut(sub(ms, start, 760));
+          setMotion(task.icon, k, `scale(${mix(0.84, 1, k).toFixed(4)}) rotate(${(-12 * (1 - k)).toFixed(2)}deg)`);
           for (const t of task.texts) {
-            const tk = easeOut(sub(p, start + 0.04, 0.28));
-            setMotion(t, tk, `translate(${(-10 * (1 - tk)).toFixed(2)}px, 0px)`);
+            const tk = easeOut(sub(ms, start + 120, 700));
+            setMotion(t, tk, `translate(${(-12 * (1 - tk)).toFixed(2)}px, 0px)`);
           }
         });
+        remarkStart = 3550;
         break;
       }
       case 'phrases': {
         const items = ex.items || [];
-        const stepGap = items.length > 10 ? 0.022 : 0.05;
+        const stepGap = items.length > 10 ? 85 : 175;
         items.forEach((el, i) => {
-          const k = easeOut(sub(p, 0.22 + Math.min(i, 20) * stepGap, 0.24));
-          setMotion(el, k, `translate(${(-12 * (1 - k)).toFixed(2)}px, 0px)`);
+          const k = easeOut(sub(ms, 1560 + Math.min(i, 20) * stepGap, 620));
+          setMotion(el, k, `translate(${(-14 * (1 - k)).toFixed(2)}px, 0px)`);
         });
-        (ex.thanks || []).forEach((el) => setMotion(el, ...step(0.7, 0.26, 12)));
+        (ex.thanks || []).forEach((el) => setMotion(el, ...step(3550, 760, 12)));
         break;
       }
       case 'courtesy': {
-        setMotion(ex.quote, ...step(0.14, 0.34, 18, 0.965));
+        setMotion(ex.quote, ...step(800, 920, 20, 0.968));
         (ex.bubbles || []).forEach((el, i) => {
-          const k = easeOut(sub(p, 0.32 + i * 0.16, 0.32));
-          const dx = (i === 0 ? -16 : 16) * (1 - k);
+          const k = easeOut(sub(ms, 1860 + i * 820, 860));
+          const dx = (i === 0 ? -18 : 18) * (1 - k);
           const dy = 14 * (1 - k);
           setMotion(el, k, `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px) scale(${mix(0.95, 1, k).toFixed(4)})`);
         });
         (ex.stars || []).forEach((el, i) => {
-          const k = easeOut(sub(p, 0.48 + i * 0.04, 0.26));
+          const k = easeOut(sub(ms, 3150 + i * 110, 620));
           setMotion(el, k, `scale(${mix(0.65, 1, k).toFixed(4)})`);
         });
-        (ex.rateTexts || []).forEach((el, i) => setMotion(el, ...step(0.68 + i * 0.04, 0.26, 10)));
+        (ex.rateTexts || []).forEach((el, i) => setMotion(el, ...step(3620 + i * 110, 760, 12)));
         break;
       }
       case 'style': {
         (ex.rails || []).forEach((rail, i) => {
-          const start = 0.24 + i * 0.11;
-          const tk = easeOut(sub(p, start, 0.26));
-          for (const t of rail.texts) setMotion(t, tk, `translate(0px, ${(10 * (1 - tk)).toFixed(2)}px)`);
+          const start = 1560 + i * 390;
+          const tk = easeOut(sub(ms, start, 680));
+          for (const t of rail.texts) setMotion(t, tk, `translate(0px, ${(12 * (1 - tk)).toFixed(2)}px)`);
           if (rail.bars.length) {
-            const bk = easeOut(sub(p, start + 0.04, 0.32));
-            for (const b of rail.bars) setMotion(b, bk, `scale(1, ${mix(0.35, 1, bk).toFixed(4)})`);
-            const nk = easeInOut(sub(p, start + 0.08, 0.34));
+            const bk = easeOut(sub(ms, start + 120, 760));
+            for (const b of rail.bars) setMotion(b, bk, `scale(1, ${mix(0.32, 1, bk).toFixed(4)})`);
+            const nk = easeInOut(sub(ms, start + 220, 860));
             const slideX = (540 - rail.peakX) * (1 - nk) * 0.45;
             if (rail.halo) setMotion(rail.halo, nk, `translate(${slideX.toFixed(2)}px, 0px) scale(${mix(0.7, 1, nk).toFixed(4)})`);
             if (rail.needle) setMotion(rail.needle, nk, `translate(${slideX.toFixed(2)}px, 0px)`);
             if (rail.dot) setMotion(rail.dot, nk, `translate(${slideX.toFixed(2)}px, 0px) scale(${mix(0.7, 1, nk).toFixed(4)})`);
           } else if (rail.beam) {
-            enterBeam(rail.beam, easeOut(sub(p, start + 0.04, 0.34)));
+            enterBeam(rail.beam, easeOut(sub(ms, start + 120, 820)));
           }
         });
         break;
       }
       case 'impression': {
-        (ex.meta || []).forEach((el, i) => setMotion(el, ...step(0.28 + i * 0.08, 0.26, 10)));
+        (ex.meta || []).forEach((el, i) => setMotion(el, ...step(1640 + i * 260, 720, 12)));
         (ex.keywords || []).forEach((pair, i) => {
-          const k = easeOut(sub(p, 0.36 + i * 0.095, 0.28));
-          const tr = `translate(${(-16 * (1 - k)).toFixed(2)}px, 0px)`;
+          const k = easeOut(sub(ms, 2120 + i * 320, 740));
+          const tr = `translate(${(-18 * (1 - k)).toFixed(2)}px, 0px)`;
           for (const el of pair) setMotion(el, k, tr);
         });
         break;
       }
       case 'letter': {
-        setMotion(ex.quoteMark, ...step(0.14, 0.3, 12, 0.94));
+        setMotion(ex.quoteMark, ...step(760, 740, 14, 0.94));
         const lines = ex.lines || [];
         lines.forEach((el, i) => {
           const last = i === lines.length - 1;
-          const start = 0.2 + i * 0.18 + (last && lines.length > 1 ? 0.06 : 0);
-          setMotion(el, ...step(start, 0.34, 15, last ? 0.975 : 1));
+          const start = 1220 + i * 740 + (last && lines.length > 1 ? 160 : 0);
+          setMotion(el, ...step(start, 860, 16, last ? 0.976 : 1));
         });
-        setMotion(ex.signature, ...step(0.74, 0.24, 10));
+        setMotion(ex.signature, ...step(3720, 780, 12));
         break;
       }
       case 'closing': {
-        setMotion(ex.figure, ...step(0.08, 0.45, 16, 0.97));
-        setMotion(actor.headline, ...step(0.24, 0.42, 20, 0.965));
-        setMotion(ex.closingLine, ...step(0.46, 0.36, 14));
-        setMotion(ex.closingIntro, ...step(0.68, 0.3, 10));
+        setMotion(ex.figure, ...step(220, 960, 16, 0.975));
+        setMotion(actor.headline, ...step(980, 1020, 22, 0.968));
+        setMotion(ex.closingLine, ...step(2180, 920, 16));
+        setMotion(ex.closingIntro, ...step(3260, 900, 12));
         break;
       }
     }
+
+    actor.remarks.forEach((el, i) => {
+      setMotion(el, ...step(remarkStart + i * 520, 840, 14));
+    });
   }
 
-  // Subtle, restrained ambient idle motion on the visual centerpiece only.
-  // Readable text stays completely still so reading never fatigues the eye.
-  function paintIdle(frame, u, t, ms, reduced) {
+  // Subtle vector accent motion ONLY on data marks (NO background breathing!).
+  // Real internal scene motion is driven by live WebGL shaders + CosmosFX.
+  function paintIdle(frame, u, t, ms, reduced, revealMs = 10000) {
     const actor = frame?.cosmos;
-    if (!actor || reduced) return;
-    const p = clamp(u);
-    const breath = 0.5 - 0.5 * Math.cos(Math.PI * 2 * p); // smooth 0 -> 1 -> 0
-    const sway = Math.sin(Math.PI * 2 * p); // smooth 0 -> 1 -> 0 -> -1 -> 0
-    const cfg = PAGES[actor.page] || { drift: 0.024, origin: '50% 50%' };
+    if (!actor) return;
+    // Continue the silky staggered content reveal smoothly through the page stay.
+    paintReveal(frame, revealMs, reduced);
+    if (reduced) return;
 
-    // 1. Living observatory depth drift on the optical background.
-    if (actor.bg) {
-      actor.bg.style.transformBox = 'view-box';
-      actor.bg.style.transformOrigin = cfg.origin;
-      if (actor.page === 'closing') {
-        // Serene continuous push-in toward the light gate.
-        const z = 1 + cfg.drift * easeInOut(p);
-        actor.bg.style.transform = `scale(${z.toFixed(4)})`;
-      } else if (actor.page === 'cover' && !actor.v?.art) {
-        // Paper plane gently glides along its ascent axis.
-        const z = 1 + cfg.drift * breath;
-        actor.bg.style.transform = `translate(${(4 * sway).toFixed(2)}px, ${(-5 * breath).toFixed(2)}px) scale(${z.toFixed(4)})`;
-      } else {
-        const z = 1 + cfg.drift * breath;
-        const dy = (actor.page === 'usage' || actor.page === 'typing' || actor.page === 'letter' ? -3.5 : -2) * sway;
-        actor.bg.style.transform = `translate(0px, ${dy.toFixed(2)}px) scale(${z.toFixed(4)})`;
-      }
-    }
-
-    // 2. Page-specific visual centerpiece idle life.
+    const sec = t / 1000;
     const ex = actor.extra;
     switch (actor.page) {
       case 'days': {
-        (ex.peakRings || []).forEach((el) => {
-          const pulse = 0.5 - 0.5 * Math.cos(Math.PI * 4 * p);
-          setMotion(el, 0.78 + 0.22 * pulse, `scale(${(1 + 0.09 * pulse).toFixed(4)})`);
-        });
-        (ex.brightCells || []).forEach((el, i) => {
-          const w = 0.5 + 0.5 * Math.sin(Math.PI * 4 * p + i * 0.55);
-          setMotion(el, 0.72 + 0.28 * w);
-        });
+        if (revealMs > 3800) {
+          const pulse = 0.5 + 0.5 * Math.sin(sec * 2.4);
+          (ex.peakRings || []).forEach((el) => {
+            setMotion(el, 0.8 + 0.2 * pulse, `scale(${(1 + 0.08 * pulse).toFixed(4)})`);
+          });
+        }
         break;
       }
       case 'models': {
-        (ex.leaders || []).forEach(({ el, monthIdx }) => {
-          const w = 0.5 + 0.5 * Math.sin(Math.PI * 4 * p - monthIdx * 0.5);
-          setMotion(el, 0.78 + 0.22 * w, `scale(${(1 + 0.065 * w).toFixed(4)})`);
-        });
-        break;
-      }
-      case 'work':
-      case 'direction': {
-        (ex.rows || []).forEach((row, i) => {
-          const w = 0.5 + 0.5 * Math.sin(Math.PI * 4 * p - i * 1.1);
-          pulseBeamTip(row, w);
-        });
-        break;
-      }
-      case 'rhythm': {
-        (ex.sectors || []).forEach(({ el, peak }) => {
-          if (!peak) return;
-          const w = 0.5 + 0.5 * Math.sin(Math.PI * 4 * p);
-          setMotion(el, 0.86 + 0.14 * w);
-        });
-        (ex.weekdays || []).forEach(({ glow, peak }) => {
-          if (!glow) return;
-          const w = 0.5 + 0.5 * Math.sin(Math.PI * 4 * p);
-          setMotion(glow, (peak ? 0.75 : 0.85) + (peak ? 0.25 : 0.15) * w, `scale(${(1 + (peak ? 0.1 : 0.04) * w).toFixed(4)})`);
-        });
-        break;
-      }
-      case 'typing': {
-        (ex.bins || []).forEach((bin, i) => {
-          const w = 0.5 + 0.5 * Math.sin(Math.PI * 4 * p - i * 0.9);
-          pulseBeamTip(bin, w);
-        });
-        break;
-      }
-      case 'thread': {
-        const orb = ex.orbit;
-        if (orb?.earthWrap) {
-          setMotion(orb.earthWrap, 1, `scale(${(1 + 0.032 * breath).toFixed(4)})`);
-        }
-        if (orb?.glowWrap) {
-          setMotion(orb.glowWrap, 0.78 + 0.22 * breath, `scale(${(1 + 0.09 * breath).toFixed(4)})`);
+        if (revealMs > 3500) {
+          (ex.leaders || []).forEach(({ el, monthIdx }) => {
+            const w = 0.5 + 0.5 * Math.sin(sec * 2.2 - monthIdx * 0.48);
+            setMotion(el, 0.78 + 0.22 * w, `scale(${(1 + 0.06 * w).toFixed(4)})`);
+          });
         }
         break;
       }
       case 'uses': {
+        // Rotate galaxy icon orbital rings continuously!
         (ex.tasks || []).forEach((task, i) => {
           if (task.rings) {
             const dir = i % 2 ? -1 : 1;
-            const deg = dir * (18 + (i % 3) * 6) * p;
+            const deg = dir * sec * (10 + (i % 3) * 4);
             setMotion(task.rings, 1, `rotate(${deg.toFixed(2)}deg)`);
-          }
-          if (task.glow) {
-            const w = 0.5 + 0.5 * Math.sin(Math.PI * 4 * p + i * 0.85);
-            setMotion(task.glow, 0.76 + 0.24 * w, `scale(${(1 + 0.07 * w).toFixed(4)})`);
           }
         });
         break;
       }
       case 'courtesy': {
-        (ex.bubbles || []).forEach((el, i) => {
-          const dy = (i === 0 ? -3.5 : 3.5) * Math.sin(Math.PI * 2 * p + i * 0.9);
-          setMotion(el, 1, `translate(0px, ${dy.toFixed(2)}px)`);
-        });
-        (ex.stars || []).forEach((el, i) => {
-          const w = 0.5 + 0.5 * Math.sin(Math.PI * 4 * p + i * 1.15);
-          setMotion(el, 0.42 + 0.58 * w, `scale(${(0.84 + 0.28 * w).toFixed(4)})`);
-        });
-        break;
-      }
-      case 'style': {
-        (ex.rails || []).forEach((rail, i) => {
-          const w = 0.5 + 0.5 * Math.sin(Math.PI * 4 * p - i * 0.85);
-          if (rail.halo) setMotion(rail.halo, 0.72 + 0.28 * w, `scale(${(0.96 + 0.09 * w).toFixed(4)})`);
-          if (rail.dot) setMotion(rail.dot, 0.85 + 0.15 * w, `scale(${(1 + 0.08 * w).toFixed(4)})`);
-          if (rail.beam) pulseBeamTip(rail.beam, w);
-        });
-        break;
-      }
-      case 'closing': {
-        if (ex.figure) {
-          setMotion(ex.figure, 1, `scale(${(1 + 0.015 * easeInOut(p)).toFixed(4)})`);
+        if (revealMs > 3700) {
+          (ex.stars || []).forEach((el, i) => {
+            const w = 0.5 + 0.5 * Math.sin(sec * 2.8 + i * 1.15);
+            setMotion(el, 0.45 + 0.55 * w, `scale(${(0.86 + 0.24 * w).toFixed(4)})`);
+          });
         }
         break;
       }
     }
   }
 
-  // Optical cross-page transitions (compositor-only transform + opacity).
+  // Cross-page transitions: smooth optical dissolve + particle morph handoff,
+  // with ZERO background breathing and silky handoff into paintReveal!
   function paintEdge(kind, a, b, u, reduced) {
     const p = clamp(u);
 
@@ -1060,27 +976,25 @@ const CosmosMotion = (() => {
       if (a) a.host.style.opacity = String(1 - easeOut(p));
       if (b) {
         b.host.style.opacity = String(easeOut(p));
-        paintEnter(b, 1, true);
+        paintReveal(b, 10000, true);
       }
       return;
     }
 
-    // Keep outgoing slide seamlessly anchored at its end-of-idle pose.
-    if (a && a.cosmos) paintIdle(a, 1, 0, 1, false);
-
     if (kind === 'cosmos-open' && b) {
-      b.host.style.opacity = String(easeOut(sub(p, 0, 0.42)));
-      paintEnter(b, p, false);
+      b.host.style.opacity = String(easeOut(sub(p, 0, 0.45)));
+      paintReveal(b, p * (PAGES[b.cosmos?.page]?.enter ?? 1500), false);
       return;
     }
 
     if (kind === 'cosmos-close' && a) {
-      const out = easeInOut(p);
-      a.host.style.opacity = String(1 - out);
-      a.host.style.transformOrigin = '50% 53%';
-      a.host.style.transform = `scale(${mix(1, 1.03, out).toFixed(4)})`;
+      paintReveal(a, 10000, false);
+      a.host.style.opacity = String(1 - easeInOut(p));
       return;
     }
+
+    // Keep outgoing slide's text settled before dissolving out.
+    if (a?.cosmos) paintReveal(a, 10000, false);
 
     if (kind === 'portal' && a && b && a.bg && b.bg) {
       const [x, y] = portalAnchor(a.cosmos ? { v: a.cosmos.v } : null, a.bg);
@@ -1089,8 +1003,7 @@ const CosmosMotion = (() => {
       const maxScale = isGarden ? 9.5 : 13.5;
       a.host.style.transformOrigin = `${(x * 100).toFixed(2)}% ${(y * 100).toFixed(2)}%`;
       a.host.style.transform = `translate(${((0.5 - x) * zoom * 100).toFixed(3)}%, ${((0.5 - y) * zoom * 100).toFixed(3)}%) scale(${Math.pow(maxScale, zoom).toFixed(4)})`;
-      a.host.style.opacity = String(1 - easeOut(sub(p, 0.48, 0.26)));
-      // Gently lift cover title out before the camera passes the bezel.
+      a.host.style.opacity = String(1 - easeOut(sub(p, 0.48, 0.28)));
       if (a.cosmos?.extra.coverTexts) {
         const tOut = 1 - easeOut(sub(p, 0.02, 0.24));
         for (const el of a.cosmos.extra.coverTexts) {
@@ -1098,68 +1011,37 @@ const CosmosMotion = (() => {
         }
       }
       b.host.style.backgroundColor = '#02040a';
-      b.host.style.opacity = String(easeOut(sub(p, 0.36, 0.3)));
-      const enterU = sub(p, 0.4, 0.6);
-      paintEnter(b, enterU, false);
+      b.host.style.opacity = String(easeOut(sub(p, 0.38, 0.34)));
+      const handoff = sub(p, 0.74, 0.26) * HANDOFF_MS;
+      paintReveal(b, handoff, false);
       return;
     }
 
-    if (kind === 'cosmos-glide' && a && b) {
-      const out = easeInOut(sub(p, 0, 0.56));
-      a.host.style.opacity = String(1 - out);
-      a.host.style.transformOrigin = '50% 50%';
-      a.host.style.transform = `translate3d(0, ${(-7.5 * out).toFixed(3)}%, 0) scale(${mix(1, 0.972, out).toFixed(4)})`;
-
-      const inHost = easeOut(sub(p, 0.16, 0.48));
-      b.host.style.opacity = String(inHost);
-      b.host.style.transformOrigin = '50% 50%';
-      b.host.style.transform = `translate3d(0, ${(5.5 * (1 - inHost)).toFixed(3)}%, 0)`;
-      paintEnter(b, sub(p, 0.24, 0.76), false);
-      return;
-    }
-
-    if (kind === 'cosmos-iris' && a && b) {
-      const out = easeInOut(sub(p, 0, 0.52));
-      a.host.style.opacity = String(1 - out);
-      a.host.style.transformOrigin = '50% 50%';
-      a.host.style.transform = `scale(${mix(1, 0.945, out).toFixed(4)})`;
-
-      const inHost = easeOut(sub(p, 0.18, 0.46));
-      b.host.style.opacity = String(inHost);
-      b.host.style.transformOrigin = '50% 50%';
-      b.host.style.transform = `scale(${mix(1.045, 1, inHost).toFixed(4)})`;
-      paintEnter(b, sub(p, 0.26, 0.74), false);
-      return;
-    }
-
-    if (kind === 'cosmos-veil' && a && b) {
-      // Grand poetic bridge from Letter -> Closing.
-      const out = easeInOut(sub(p, 0, 0.54));
-      a.host.style.opacity = String(1 - out);
-      a.host.style.transformOrigin = '50% 60%';
-      a.host.style.transform = `translate3d(0, ${(-3 * out).toFixed(3)}%, 0) scale(${mix(1, 1.03, out).toFixed(4)})`;
-
-      const inHost = easeOut(sub(p, 0.3, 0.48));
-      b.host.style.opacity = String(inHost);
-      b.host.style.transformOrigin = '50% 53%';
-      b.host.style.transform = `scale(${mix(1.055, 1, inHost).toFixed(4)})`;
-      paintEnter(b, sub(p, 0.36, 0.64), false);
-      return;
-    }
-
-    // Default: 'cosmos-drift' (serene deep-space depth dissolve).
+    // Particle Morph ('cosmos-morph') & optical cross-page transitions:
+    // Outgoing content dissolves smoothly -> particles fly across from A's sculpture
+    // into B's sculpture -> B's visual blooms cleanly -> B's content begins its slow reveal!
     if (a) {
-      const out = easeInOut(sub(p, 0, 0.56));
-      a.host.style.opacity = String(1 - out);
-      a.host.style.transformOrigin = '50% 50%';
-      a.host.style.transform = `scale(${mix(1, 1.038, out).toFixed(4)})`;
+      const textOut = 1 - easeOut(sub(p, 0, 0.34));
+      if (a.cosmos) {
+        for (const el of a.cosmos.animated) el.style.opacity = String(textOut);
+      }
+      if (kind === 'cosmos-glide') {
+        const out = easeInOut(sub(p, 0.08, 0.56));
+        a.host.style.opacity = String(1 - out);
+        a.host.style.transform = `translate3d(0, ${(-5 * out).toFixed(3)}%, 0)`;
+      } else {
+        a.host.style.opacity = String(1 - easeInOut(sub(p, 0.14, 0.52)));
+      }
     }
     if (b) {
-      const inHost = easeOut(sub(p, 0.18, 0.48));
-      b.host.style.opacity = String(inHost);
-      b.host.style.transformOrigin = '50% 50%';
-      b.host.style.transform = `scale(${mix(0.968, 1, inHost).toFixed(4)})`;
-      paintEnter(b, sub(p, 0.24, 0.76), false);
+      const inA = easeOut(sub(p, kind === 'cosmos-veil' ? 0.36 : 0.34, 0.48));
+      b.host.style.opacity = String(inA);
+      if (kind === 'cosmos-glide') {
+        b.host.style.transform = `translate3d(0, ${(4 * (1 - inA)).toFixed(3)}%, 0)`;
+      }
+      // Seamlessly hand off into idle at exactly HANDOFF_MS!
+      const handoff = sub(p, 0.78, 0.22) * HANDOFF_MS;
+      paintReveal(b, handoff, false);
     }
   }
 
@@ -1167,6 +1049,7 @@ const CosmosMotion = (() => {
     EDGE_KINDS,
     PAGES,
     EDGES,
+    HANDOFF_MS,
     easeOut,
     easeInOut,
     easeDrawer,
@@ -1179,7 +1062,8 @@ const CosmosMotion = (() => {
     edgeSpec,
     inspect,
     reset,
-    paintEnter,
+    paintReveal,
+    paintEnter: (frame, u, reduced) => paintReveal(frame, clamp(u) * 4200, reduced),
     paintIdle,
     paintEdge,
   };

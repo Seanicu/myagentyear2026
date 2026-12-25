@@ -17,14 +17,15 @@ function spectrumInk(t) {
 // 09. Streams of separate activities spiral into a shared nucleus.
 function galaxy() {
   stars(11200);
+  renderer.userData = { liveAnim: 'galaxy', animStart: dots.length / 3 };
   field(`
     vec2 q=p-vec2(833.,266.);
     vec2 m=mat2(.85,.527,-.527,.85)*q;
     m.y*=1.87;
     float r=length(m), a=atan(m.y,m.x);
-    float arm=pow(.5+.5*cos(a*5.+r*.068),4.);
-    float mist=clouds(m*.027);
-    float curl=sin(2.5*a+r*.034);
+    float arm=pow(.5+.5*cos(a*5.+r*.068-uTime*1.4),4.);
+    float mist=clouds(m*.027+vec2(uTime*.08,-uTime*.06));
+    float curl=sin(2.5*a+r*.034-uTime*.7);
     c+=ice*.53*bell(curl/.045)*bell((r-148.)/90.)*mist;
     c+=mix(blue,fire,bell(r/100.))*(.27+.63*arm)*mist*bell(r/188.);
     c+=vec3(1.,.64,.29)*(2.1*bell(r/42.)+.47*bell(length(q)/57.));
@@ -49,6 +50,7 @@ function galaxy() {
 // Leave the centre of each loop open for editable localised type.
 function relay() {
   stars(9200);
+  renderer.userData = { liveAnim: 'relay', animStart: dots.length / 3 };
   field(`
     vec2 q=p-vec2(539.,686.);
     c+=vec3(1.,.59,.32)*(.49*bell(length(q)/47.)+3.*bell(length(q)/9.));
@@ -66,7 +68,7 @@ function relay() {
         const h = i - len * 0.5;
         const x = (258 + h) * cos(a),
           y = (146 + h * 0.69) * sin(a);
-        point(539 + side * (201 - x), 686 + side * (96 - y + 0.097 * x), 0, 2.35, energy, ink);
+        point(539 + side * (201 - x), 686 + side * (96 - y + 0.097 * x), 0, 2.35, energy, ink, a, h, side);
       }
     }
     for (let j = 0; j < 76; j++) {
@@ -85,7 +87,7 @@ function relay() {
           v = 686 + side * (96 - y + 0.097 * x);
         const line = j % 6 === 0;
         const energy = (0.09 + random() ** 5 * 0.95) * (line ? 4 : 0.69) * (0.34 + 0.66 * flare ** 2);
-        point(u, v, 0, line ? 2.45 : 1.35 + 3 * random() ** 5, energy, ink);
+        point(u, v, 0, line ? 2.45 : 1.35 + 3 * random() ** 5, energy, ink, a, h, side);
       }
     }
   }
@@ -94,6 +96,7 @@ function relay() {
 // 13. Two complementary currents around one axis.
 function polarity() {
   stars(8500);
+  renderer.userData = { liveAnim: 'polarity', animStart: dots.length / 3 };
   field(`
     vec2 q=p-vec2(827.,259.);
     float core=length(vec2(abs(q.x)-64.,abs(q.y)-44.));
@@ -110,11 +113,13 @@ function polarity() {
         const inner = t < 0.42;
         const u = inner ? t / 0.42 : (t - 0.42) / 0.58;
         const a = inner ? (u - 1) * PI : u * PI;
-        const spread = (f - 0.5) * (26 + 53 * sin(t * PI)) + (random() - 0.5) * (3 + 92 * random() ** 6);
+        const jitter = (random() - 0.5) * (3 + 92 * random() ** 6);
+        const spread = (f - 0.5) * (26 + 53 * sin(t * PI)) + jitter;
         const r = inner ? 78 + u * spread : 156 + spread;
         const x = (inner ? 78 : 0) + r * cos(a),
           y = r * sin(a);
-        const power = (0.14 + random() ** 4 * 0.91) * (1 - t ** 3) * (j % 7 === 0 ? 3.8 : 0.87);
+        // Keep (1 - t^3) in the GPU shader so wrapped particles never carry a dark tail band.
+        const power = (0.14 + random() ** 4 * 0.91) * (j % 7 === 0 ? 3.8 : 0.87);
         point(
           827 + side * (x * 0.82 + y * 0.57),
           259 + side * (y * 0.82 - x * 0.57),
@@ -122,6 +127,10 @@ function polarity() {
           1.3 + 3 * random() ** 5,
           power,
           ink,
+          t,
+          f - 0.5,
+          side,
+          jitter,
         );
       }
     }
@@ -131,6 +140,7 @@ function polarity() {
 // 14. Scan lines peel away from a profile into the surrounding star field.
 function likeness() {
   stars(11500);
+  renderer.userData = { liveAnim: 'likeness', animStart: dots.length / 3 };
   const profile = new THREE.SplineCurve(
     [
       [1110, 558],
@@ -180,6 +190,9 @@ function likeness() {
         k % 7 ? 1.4 : 2.7,
         (0.17 + random() ** 4 * 1.3) * (0.22 + 0.78 * t) * min(1, t * 6) ** 2 * (k % 7 ? 0.45 : 1.36),
         ink,
+        t,
+        f,
+        0,
       );
     }
   }
@@ -187,22 +200,24 @@ function likeness() {
     const { x, y } = profile.getPointAt(i / 630);
     const fade = min(1, (630 - i) / 112);
     for (let j = 0; j < 285; j++) {
-      const t = (j / 285) ** 1.67,
+      const s = j / 285;
+      const t = s ** 1.67,
         d = t * 580;
       const u = x + d;
       if (u > 1090) continue;
       const curl = sin(t * 3.4) * sin(y * 0.018 + 4 * t) * 43;
-      const drift = (random() - 0.5) * (3 + random() ** 4 * (30 + 210 * t));
+      const randK = (random() - 0.5) * random() ** 4;
+      const drift = (random() - 0.5) * 3 + randK * (30 + 210 * t);
       const v = y + curl - t * t * 150 + drift;
       const ink = spectrumInk(0.24 + 0.5 * t + 0.11 * sin(y * 0.019) + 0.12 * cos(t * 10));
       const line = i % 6 === 0;
+      // Keep (1 - t) fade in the GPU shader so wrapped particles form one continuous stream with zero dark bands.
       const energy =
         (0.18 + random() ** 4 * 1.43) *
         fade *
         (line ? 3.65 : 0.51) *
-        (1 - t) *
         (0.65 + 0.35 * cos(i * 0.046));
-      point(u + drift * 0.34, v, 0, line ? 2.8 : 1.6 + random() ** 4 * 4, energy, ink);
+      point(u + drift * 0.34, v, 0, line ? 2.8 : 1.6 + random() ** 4 * 4, energy, ink, s, y, 1, randK);
     }
   }
 }

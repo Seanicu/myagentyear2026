@@ -174,8 +174,8 @@ function bind(target, opts, ticket, s) {
   const view = require('./report/story.cjs').story(s, opts);
   const { name, range } = view;
   const ids = s.posterPlan.map((x) => x.id);
-  // Only sparse decks need their public display values again for a changed page count.
-  const redraw = ids.includes('impression') && ids.includes('letter') ? undefined : view;
+  // The animated edition needs every SVG layer, even when only two PNGs change.
+  const redraw = view;
   const file = path.join(target, 'private', 'analysis-scope.json');
   fs.mkdirSync(path.dirname(file), { mode: 0o700, recursive: true });
   fs.writeFileSync(

@@ -213,7 +213,7 @@ function preview({ presets, theme, lang, page, field }) {
         break;
     }
   }
-  const svg = artwork(d, [page]).cards[0].replace(/xlink:href="optics:(\d+)"/, 'xlink:href="/optics/$1.jpg"');
+  const svg = artwork({ ...d, editorBase: true }, [page]).cards[0].replace(/xlink:href="optics:(\d+)"/, 'xlink:href="/optics/$1.jpg"');
   if (page === 'rhythm' && theme === 'cosmos') {
     // One preview can be mounted with different pinned variants or in the player.
     const ridge = require('../src/report/light.cjs').clock(d.hourly, true);

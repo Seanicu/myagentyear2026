@@ -314,12 +314,16 @@ function letter() {
     1,
   );
   // Fine grains rising from the open fold, carried up in a fan.
+  renderer.userData = { liveAnim: 'letter', animStart: dots.length / 3 };
   for (let j = 0; j < 27000; j++) {
     const s = random() * 2 - 1,
-      h = random() ** 1.65;
+      u = random(),
+      h = u ** 1.65;
+    const rise = 257 + random() * 124;
     const x = s * (171 + h * 331) + sin(h * 4 + s) * 21;
-    const y = 958 - 95 * abs(s) - h * (257 + random() * 124);
-    const bright = (1 - h) ** 1.3 * random() ** 6;
-    point(540 + x, y - 0.105 * x, 0, 1.2 + random() ** 6 * 5, bright * 3.3, [0.64, 1, 0.88]);
+    const y = 958 - 95 * abs(s) - h * rise;
+    // Keep (1 - h)^1.3 fade in the GPU shader so wrapped particles never create dark gaps.
+    const bright = random() ** 6;
+    point(540 + x, y - 0.105 * x, 0, 1.2 + random() ** 6 * 5, bright * 3.3, [0.64, 1, 0.88], u, s, rise);
   }
 }

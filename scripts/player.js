@@ -7,6 +7,7 @@ const kindNames = {
   push: '接力上滑',
   'cosmos-open': '星启开场',
   'cosmos-close': '星幕收尾',
+  'cosmos-morph': '粒子飞渡',
   'cosmos-drift': '深空潜行',
   'cosmos-glide': '星轨上浮',
   'cosmos-iris': '星光绽放',
@@ -14,6 +15,7 @@ const kindNames = {
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let playbackRate = 1;
+const offline = typeof movie !== 'undefined';
 
 function disposeFrame(f) {
   f.scene?.dispose();
@@ -32,13 +34,14 @@ function stopPlay() {
   s.screen.remove();
   document.body.classList.remove('running', 'cosmos-theater');
   $('#timeline').hidden = true;
+  if (offline) return;
   $('#play').textContent = '▶ 整套播放';
   $('#single').textContent = '▶ 单张播放';
   if (s.opened && document.body.classList.contains('full')) $('#expand').click();
 }
 function controls(s) {
-  const label = playing ? 'Ⅱ 暂停' : '▶ 继续';
-  $(s.mode === 'deck' ? '#play' : '#single').textContent = label;
+  const label = offline && movie.en ? (playing ? 'Pause' : 'Play') : playing ? 'Ⅱ 暂停' : '▶ 继续';
+  if (!offline) $(s.mode === 'deck' ? '#play' : '#single').textContent = label;
   $('#toggleTime').textContent = label;
 }
 function togglePlay() {
@@ -53,6 +56,7 @@ function togglePlay() {
 $('#toggleTime').onclick = togglePlay;
 
 function activeChoreo() {
+  if (sourceTheme() === 'proof' && typeof ProofMotion !== 'undefined') return ProofMotion;
   return sourceTheme() === 'cosmos' && designs.cosmosAuto !== false && typeof CosmosMotion !== 'undefined'
     ? CosmosMotion
     : null;
@@ -82,12 +86,13 @@ if ($('#rate')) {
 }
 
 function start(mode) {
-  if (!draft || !config) return;
+  if (!offline && (!draft || !config)) return;
   if (playback?.mode === mode) return togglePlay();
   stopPlay();
   const index = mode === 'deck' ? -1 : ids.indexOf(page);
   const slides = sequence(index >= 0);
   const choreo = activeChoreo();
+  const isCosmosChoreo = choreo && choreo === (typeof CosmosMotion !== 'undefined' ? CosmosMotion : null);
   const plan = Motion.timeline(slides, links, index, index < 0 ? 'all' : scope, choreo);
   if (!plan.total) {
     $('#note').textContent = '此阶段没有动画，请先设置时长或选择其他阶段。';
@@ -96,18 +101,32 @@ function start(mode) {
   const opened = !document.body.classList.contains('full');
   if (opened) $('#expand').click();
   document.body.classList.add('running');
-  if (choreo) document.body.classList.add('cosmos-theater');
+  if (isCosmosChoreo) document.body.classList.add('cosmos-theater');
   const screen = node('div', '', workspace);
   screen.id = 'screen';
+  if (choreo?.paper) screen.style.background = choreo.paper;
   screen.onclick = () => {
     if (playback) togglePlay();
   };
+  let fxCanvas = null,
+    fxCtx = null;
+  if (isCosmosChoreo && typeof CosmosFX !== 'undefined') {
+    fxCanvas = document.createElement('canvas');
+    fxCanvas.className = 'fx-layer';
+    fxCanvas.width = CosmosFX.W;
+    fxCanvas.height = CosmosFX.H;
+    screen.append(fxCanvas);
+    fxCtx = fxCanvas.getContext('2d');
+  }
   const s = (playback = {
     mode,
+    scope: index < 0 ? 'all' : scope,
     plan,
     slides,
     opened,
     screen,
+    fxCanvas,
+    fxCtx,
     choreo,
     frames: new Map(),
     time: 0,
@@ -121,6 +140,7 @@ function start(mode) {
   if ($('#prevSlide')) $('#prevSlide').hidden = mode !== 'deck';
   if ($('#nextSlide')) $('#nextSlide').hidden = mode !== 'deck';
   $('#seek').max = plan.total;
+  if (offline) return showTime(s);
   const rail = $('#segments');
   rail.replaceChildren();
   for (const clip of plan.clips) {
@@ -140,8 +160,15 @@ function start(mode) {
   showTime(s);
 }
 function describe(c) {
+  if (offline) {
+    const id = (c.b || c.a).page;
+    return num(id) + ' / ' + ids.length + ' · ' + names[id];
+  }
   const slideLabel = (x) => num(x.page) + ' ' + (names[x.page] || x.v.name);
-  const kindLabel = kindNames[c.kind] || (c.a && c.b ? '衔接' : phaseNames[c.phase]);
+  const kindLabel =
+    kindNames[c.kind] ||
+    (typeof ProofMotion !== 'undefined' && ProofMotion.labels[c.kind]) ||
+    (c.a && c.b ? '衔接' : phaseNames[c.phase]);
   return [c.a, c.b].filter(Boolean).map(slideLabel).join(' → ') + ' · ' + kindLabel;
 }
 function seek(time) {
@@ -157,7 +184,7 @@ function tick(now) {
   if (s.last != null) s.time += Math.max(0, now - s.last) * playbackRate;
   s.last = now;
   if (s.time >= s.plan.total) {
-    if (!$('#loop').checked) return stopPlay();
+    if (!offline && !$('#loop').checked) return stopPlay();
     s.time = 0;
     s.clip = null;
     s.entered = null;
@@ -174,14 +201,21 @@ function loadFrame(s, x) {
   const item = { host };
   s.frames.set(x, item);
   item.ready = (async () => {
-    const response = await request('/preview', {
-      presets: draft,
-      theme: sourceTheme(),
-      lang: $('#lang').value,
-      page: x.page,
-    });
-    if (!host.isConnected) return null;
-    await mountSlide(response, serial, root, x.v, x.page);
+    if (offline) {
+      const template = document.createElement('template');
+      template.innerHTML = movie.cards[ids.indexOf(x.page)];
+      root.append(template.content);
+      root.querySelector('image')?.setAttribute('data-part', 'background');
+    } else {
+      const response = await request('/preview', {
+        presets: draft,
+        theme: sourceTheme(),
+        lang: $('#lang').value,
+        page: x.page,
+      });
+      if (!host.isConnected) return null;
+      await mountSlide(response, serial, root, x.v, x.page);
+    }
     if (!host.isConnected) {
       disposeFrame(host);
       return null;
@@ -248,6 +282,8 @@ async function prepare(s, c, version) {
       s.frames.delete(x);
     }
   }
+  s.press?.reset();
+  s.press = null;
   s.left = left;
   s.right = right;
   s.clip = c;
@@ -272,16 +308,18 @@ async function prepare(s, c, version) {
         el.style.translate = '';
       }
     }
-  // Highlight active clip on the timeline rail.
-  const segs = $('#segments').children;
+  if (typeof ProofMotion !== 'undefined' && c.kind.startsWith('press-')) {
+    s.press = ProofMotion.compile(left?.svg, right?.svg);
+  }
+  const segs = $('#segments')?.children || [];
   for (let i = 0; i < segs.length; i++) segs[i].setAttribute('aria-current', String(i === clipIdx));
-  // Preload next slide slightly after idle begins so enter -> idle handoff never hiccups.
+  // Preload next slide after idle begins so enter -> idle handoff never hiccups.
   if (c.phase === 'idle' && next) {
     const target = next.b || next.a;
     if (target && !s.frames.has(target)) {
       s.preloadTimer = setTimeout(() => {
         if (playback === s) loadFrame(s, target)?.catch(() => {});
-      }, 220);
+      }, 450);
     }
   }
   showTime(s);
@@ -296,11 +334,11 @@ function showTime(s) {
     prepare(s, c, version).catch((err) => {
       if (s !== playback || version !== s.version) return;
       stopPlay();
-      $('#note').textContent = '播放失败 · ' + err.message;
+      $('#note').textContent = (offline && movie.en ? 'Playback failed · ' : '播放失败 · ') + err.message;
     });
     return;
   }
-  paint(c, t, s.left, s.right);
+  paint(s, c, t, s.left, s.right);
   if (playing) s.raf = requestAnimationFrame(tick);
 }
 const clamp = (t) => Math.max(0, Math.min(1, t));
@@ -309,19 +347,45 @@ const smooth = (t) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 const COSMOS_EDGE_KINDS = new Set([
   'cosmos-open',
   'cosmos-close',
+  'cosmos-morph',
   'cosmos-drift',
   'cosmos-glide',
   'cosmos-iris',
   'cosmos-veil',
 ]);
 
-function paint(c, t, a, b) {
+function paint(s, c, t, a, b) {
   const u = t / c.ms,
     p = smooth(u),
-    still = reduced.matches;
+    still = reduced.matches,
+    sec = s.time / 1000;
+
+  if (s.fxCtx) s.fxCtx.clearRect(0, 0, s.fxCanvas.width, s.fxCanvas.height);
+
   if (c.phase === 'idle') {
     const v = c.a.v;
     const target = v.target === 1 || !a.bg ? a.svg : a.bg;
+    if (c.auto && a.cosmos && typeof CosmosMotion !== 'undefined') {
+      const revealMs =
+        s.scope === 'idle'
+          ? 10000
+          : c.a.page === 'cover'
+            ? (CosmosMotion.PAGES.cover?.enter ?? 1500) + t
+            : CosmosMotion.HANDOFF_MS + t;
+      CosmosMotion.paintIdle(a, u, t, c.ms, still, revealMs);
+      if (!still) {
+        const hasLive = typeof a.host.scene?.setTime === 'function';
+        if (hasLive) {
+          const prevEdge = s.plan.clips[s.plan.clips.indexOf(c) - 1];
+          const edgeTailSec = prevEdge && prevEdge.b === c.a ? (prevEdge.ms * 0.68) / 1000 : 0;
+          const age = s.scope === 'idle' ? 4 + t / 1000 : edgeTailSec + t / 1000;
+          a.host.scene.setTime(sec, age);
+        }
+        if (s.fxCtx && typeof CosmosFX !== 'undefined') {
+          CosmosFX.renderPageFX(s.fxCtx, c.a.page, c.a.v, sec, 1, hasLive);
+        }
+      }
+    }
     if (!still && v.idle) {
       const strength = (v.strength ?? 5) * Math.sin(Math.PI * u * (v.cycles || 1)) ** 2;
       if (v.idle === 3) {
@@ -329,25 +393,44 @@ function paint(c, t, a, b) {
           a.host.scene.setYaw(Math.sin(2 * Math.PI * u * (v.cycles || 1)) * (v.strength ?? 5) * 0.085);
           a.rotated = true;
         }
-        if (c.auto && a.cosmos) CosmosMotion.paintIdle(a, u, t, c.ms, still);
       } else if (v.idle === 1) {
         target.style.transformOrigin = 'center';
         target.style.scale = 1 + 0.004 * strength;
       } else target.style.opacity = 1 - 0.017 * strength;
-      return;
-    }
-    if (c.auto && a.cosmos && typeof CosmosMotion !== 'undefined') {
-      CosmosMotion.paintIdle(a, u, t, c.ms, still);
     }
     return;
   }
+
+  if (s.press) {
+    s.press.draw(u, still);
+    return;
+  }
+
   if (
     typeof CosmosMotion !== 'undefined' &&
     (COSMOS_EDGE_KINDS.has(c.kind) || (c.kind === 'portal' && (a?.cosmos || b?.cosmos)))
   ) {
     CosmosMotion.paintEdge(c.kind, a, b, u, still);
+    if (!still) {
+      if (a && u < 0.7) a.host.scene?.setTime?.(sec, 10 + t / 1000);
+      if (b && u > 0.25) b.host.scene?.setTime?.(sec, Math.max(0, (u - 0.32) * c.ms) / 1000);
+      if (s.fxCtx && typeof CosmosFX !== 'undefined') {
+        const liveA = typeof a?.host.scene?.setTime === 'function';
+        const liveB = typeof b?.host.scene?.setTime === 'function';
+        if (c.kind === 'cosmos-open' && c.b) {
+          CosmosFX.renderPageFX(s.fxCtx, c.b.page, c.b.v, sec, smooth(u / 0.45), liveB);
+        } else if (c.kind === 'cosmos-close' && c.a) {
+          CosmosFX.renderPageFX(s.fxCtx, c.a.page, c.a.v, sec, 1 - smooth(u), liveA);
+        } else {
+          if (c.a) CosmosFX.renderPageFX(s.fxCtx, c.a.page, c.a.v, sec, Math.max(0, 1 - u * 2.2), liveA);
+          if (c.b) CosmosFX.renderPageFX(s.fxCtx, c.b.page, c.b.v, sec, Math.max(0, (u - 0.45) / 0.55), liveB);
+          CosmosFX.renderBridge(s.fxCtx, c.a, c.b, u, c.kind);
+        }
+      }
+    }
     return;
   }
+
   if (c.kind === 'portal' && !still && a.bg && b.bg && b.months.length === 12) {
     const [x, y] =
       a.bg.querySelector('canvas')?.dataset.screen?.split(',').map(Number) ||
@@ -378,7 +461,7 @@ function paint(c, t, a, b) {
       else a.host.style.opacity = 1 - p;
     }
     if (c.auto && b?.cosmos && typeof CosmosMotion !== 'undefined') {
-      CosmosMotion.paintEnter(b, Math.max(0, Math.min(1, (u - 0.18) / 0.82)), still);
+      CosmosMotion.paintReveal(b, Math.max(0, (u - 0.75) / 0.25) * CosmosMotion.HANDOFF_MS, still);
     }
     return;
   }

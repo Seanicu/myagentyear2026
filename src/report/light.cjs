@@ -285,14 +285,14 @@ function clock(values, ridge = false) {
   );
 }
 // Illustrative dialogue, independent of the user's messages and counts.
-function dialogue(en, offset) {
+function dialogue(en, offset, relay) {
   const inks = linear('request', ['#a3f4ff', '#60bcfc', '#5367dd']) +
     linear('reply', ['#6277ed', '#ac9eff', '#f4deff']);
   function bubble(x, y, reply) {
     const ink = reply ? 'reply' : 'request';
     const size = reply ? 0.91 : 1;
     // Vary the Bezier handles independently so the contours fan out at the edges.
-    const lines = repeat(17, (i) => {
+    const lines = relay ? '' : repeat(17, (i) => {
       const t = i / 16, u = Math.sin(t * Math.PI);
       const w = 260 - 56*t, h = 156 - 40*t;
       const tail = 201 - 91*t;
@@ -317,6 +317,8 @@ function dialogue(en, offset) {
         ${secondary ? `<text x="0" y="43" font-size="25" letter-spacing="1" fill="${tint}">${secondary}</text>` : ''}
       </g></g>`;
   }
+  if (relay) return `<g data-dialogue="${offset ? 'full' : 'compact'}" aria-hidden="true" transform="translate(0 ${offset ? -50 : -111})">` +
+    bubble(338, 640, false) + bubble(740, offset ? 832 : 816, true) + '</g>';
   const stars = [[133, 506, 12], [534, 505, 9], [795, 627, 16], [316, 874, 9], [489, 979, 14], [978, 930, 8]];
   return '<defs>' + inks + '</defs>' +
     `<g data-dialogue="${offset ? 'full' : 'compact'}" aria-hidden="true" transform="translate(0 ${offset - 126})">` +
@@ -326,8 +328,10 @@ function dialogue(en, offset) {
     ).join('') + '</g>';
 }
 function sky(page, d, offset = 0) {
+  const compact = page === 15 && !offset && !d.editorBase;
   return defs +
-    `<image width="1080" height="1440" xlink:href="optics:${page}"/>` +
-    (page === 15 ? dialogue(d.en, offset) : page === 9 ? figure() : page === 5 ? clock(d.hourly) : '');
+    (compact ? '<rect width="1080" height="1440" fill="#02040a"/>' : '') +
+    `<image width="1080" height="1440" xlink:href="optics:${page}"${compact ? ' transform="scale(1 .9)"' : ''}/>` +
+    (page === 15 ? dialogue(d.en, offset, !d.editorBase) : page === 9 ? figure() : page === 5 ? clock(d.hourly) : '');
 }
 module.exports = { lightColumn, clock, sky, stroke, glow, repeat, heat };

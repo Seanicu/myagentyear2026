@@ -169,16 +169,27 @@ const Review = (() => {
     }
   }
   async function init() {
-    for (const b of Object.values(designs.pages)) {
+    for (const [key, b] of Object.entries(designs.pages)) {
       Motion.normalize(b);
       seed(b);
+      // A previously edited default can now be the shipped design. Advance
+      // only matching fields, keeping the artwork, checkpoints and other edits.
+      const [template, pageId] = key.split('/');
+      const initial = template === 'cosmos' && CosmosDesign.defaults[pageId];
+      if (!initial) continue;
+      const v = Motion.preferred(b);
+      const baseline = state.baselines[v.id];
+      for (const [field, value] of Object.entries(initial)) {
+        if (v[field] === value && (baseline[field] ?? defaults[field]) === defaults[field])
+          baseline[field] = value;
+      }
     }
     localStorage.setItem(storeKey, JSON.stringify(designs));
     await connect();
   }
-  function seed(b) {
+  function seed(b, initial = {}) {
     for (const [i, v] of b.variants.entries()) {
-      state.baselines[v.id] ??= i === 1 ? { font: 1, color: 3, motion: 1 } : {};
+      state.baselines[v.id] ??= i === 1 ? { font: 1, color: 3, motion: 1 } : i === 0 ? { ...initial } : {};
     }
   }
   function clone(v, copy) {
@@ -326,7 +337,7 @@ const Review = (() => {
       status('其他窗口已修改设计，请刷新后再编辑', true);
     }
   });
-  window.addEventListener('pagehide', () => {
+  if (!theater) window.addEventListener('pagehide', () => {
     if (!draft || stale || writing || revision == null) return;
     const data = records();
     if (JSON.stringify(data) !== last)
@@ -337,7 +348,7 @@ const Review = (() => {
         body: JSON.stringify({ id: state.id, revision, records: data }),
       }).catch(() => {});
   });
-  document.addEventListener('visibilitychange', () => {
+  if (!theater) document.addEventListener('visibilitychange', () => {
     if (document.hidden && draft) flush();
   });
   return {

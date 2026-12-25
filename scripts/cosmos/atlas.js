@@ -110,13 +110,14 @@ const saturate = (x) => max(0, min(1, x));
 function spectrumColor(v) {
   return [0.55 + 0.45 * cos(v), 0.56 + 0.44 * cos(v - 2.1), 0.58 + 0.42 * cos(v - 4.2)];
 }
-function spark(x, y, r, light, ink) {
-  if (light > 0) point(x, y, 0, r * 1.94, light, ink);
+function spark(x, y, r, light, ink, m0 = 0, m1 = 0, m2 = 0, m3 = 0) {
+  if (light > 0) point(x, y, 0, r * 1.94, light, ink, m0, m1, m2, m3);
 }
 // A woven 3-D strip. Vary the spacing in projection so that folded sheets
 // form caustics without any painted highlights.
 function braid() {
   stars();
+  renderer.userData = { liveAnim: 'braid', animStart: dots.length / 3 };
   for (let j = 0; j < 228; j++) {
     const t = j / 227,
       v = t * TAU;
@@ -132,10 +133,10 @@ function braid() {
         14 * cos(u * 14 - v * 2);
       const c = spectrumColor(u * 4.1 + 2.9 + t * 0.42);
       const q = j % 7 === 0;
-      spark(x, y, 1.36, (q ? 0.31 : 0.029) * (0.5 + u), c);
-      if (q && k % 6 === 0) spark(x, y, 1.6 + random(), 0.44, c);
+      spark(x, y, 1.36, (q ? 0.31 : 0.029) * (0.5 + u), c, u, v);
+      if (q && k % 6 === 0) spark(x, y, 1.6 + random(), 0.44, c, u, v);
       if (random() < 0.036)
-        spark(x, y + (random() - 0.5) * 160, 1.3 + random() ** 5 * 2, random() ** 3 * 0.55, c);
+        spark(x, y + (random() - 0.5) * 160, 1.3 + random() ** 5 * 2, random() ** 3 * 0.55, c, u, v);
     }
   }
 }

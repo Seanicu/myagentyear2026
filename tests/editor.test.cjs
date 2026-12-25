@@ -61,6 +61,9 @@ test('local editor checks version, origin, shape and placeholders before saving'
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
   assert.equal((await fetch(origin + '/?theme=proof')).status, 200);
+  const html = await (await fetch(origin + '/')).text();
+  assert.match(html, /id="openPlayer"/);
+  assert.equal((await fetch(origin + '/player?theme=cosmos')).status, 200);
   const data = await (await fetch(origin + '/data')).json();
   const save = (from = origin) =>
     fetch(origin + '/save', {
@@ -113,7 +116,7 @@ test('studio exposes editable SVG layers for all 48 template pages and serves on
   t.after(() => server.close());
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
-  for (const file of ['studio.css', 'studio.js', 'motion.js', 'cosmos-motion.js', 'player.js', 'changes.js', 'scenes.js']) {
+  for (const file of ['studio.css', 'studio.js', 'motion.js', 'cosmos-motion.js', 'cosmos-fx.js', 'proof-motion.js', 'player.js', 'changes.js', 'scenes.js']) {
     const response = await fetch(origin + '/' + file);
     assert.equal(response.status, 200);
     if (file.endsWith('.js')) {

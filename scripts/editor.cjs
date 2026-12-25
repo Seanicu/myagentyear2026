@@ -54,9 +54,12 @@ function editor(target = file, workspace = process.env.COSMOS_STUDIO_DIR) {
         }
         if (
           url === '/changes.js' ||
+          url === '/cosmos-fx.js' ||
           url === '/cosmos-motion.js' ||
           url === '/motion.js' ||
+          url === '/proof-motion.js' ||
           url === '/player.js' ||
+          url === '/cosmos-design.js' ||
           url === '/studio.js' ||
           url === '/studio.css'
         ) {
@@ -64,7 +67,8 @@ function editor(target = file, workspace = process.env.COSMOS_STUDIO_DIR) {
           return res.end(fs.readFileSync(path.join(__dirname, url.slice(1))));
         }
         if (/^\/covers\/(loft|shore|bloom|bloomFlux|bloomFluxDawn|bloomDawn|bloomIce|porthole|tide|swell)\.jpg$/.test(url)) {
-          const src = path.join(__dirname, '../out/cover-lab', path.basename(url));
+          const src = path.join(__dirname, url === '/covers/bloomFluxDawn.jpg'
+            ? '../assets/optics' : '../out/cover-lab', path.basename(url));
           if (!fs.existsSync(src)) return send(404, {});
           res.setHeader('Content-Type', 'image/jpeg');
           return res.end(fs.readFileSync(src));
@@ -95,7 +99,7 @@ function editor(target = file, workspace = process.env.COSMOS_STUDIO_DIR) {
           const bytes = fs.readFileSync(target);
           return send(200, { presets: JSON.parse(bytes), version: version(bytes) });
         }
-        if (url === '/') {
+        if (url === '/' || url === '/player') {
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
           return res.end(fs.readFileSync(path.join(__dirname, 'editor.html')));
         }

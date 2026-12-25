@@ -63,7 +63,7 @@ function verify(result) {
     const stat = fs.lstatSync(file);
     check(stat.isFile() && stat.size > 0, '部分报告未生成。');
   };
-  for (const f of [gallery, archive, ...(report?[report]:[])]) checkFile(f);
+  for (const f of [result.player, gallery, archive, ...(report?[report]:[])]) checkFile(f);
   check(Number.isInteger(posters) && posters >= 3 && posters <= 16, '海报数量与报告不符。');
   const { unzipSync } = require('./assets/runtime/fflate.cjs');
   const contents = unzipSync(fs.readFileSync(archive));

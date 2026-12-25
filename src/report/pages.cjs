@@ -462,11 +462,26 @@ function imprint(n, total, en, fg = muted, footer = fg, space = true, paper = fa
     (n === 1 || (n === total && !paper) ? '' : text(1000, 1381, n + ' / ' + total, 29, 175, footer, 'end', 0, face))
   );
 }
+function gardenCover(d) {
+  const title = reportTitle(d.en, d.theme, d.presets);
+  const line = (role, value, y, size, spacing, italic = false) =>
+    `<text data-part="${role}" x="540" y="${y}" text-anchor="middle" font-size="${size}" letter-spacing="${spacing}" ` +
+    `fill="#f1f6ff" font-family="Didot, Songti SC, ${role === 'author' ? 'PosterMono' : 'PosterGrotesk'}, PosterLight, serif"${italic ? ' font-style="italic"' : ''}>${esc(value)}</text>`;
+  const subtitle = title.replace('Agent', '').replace(/\s+/g, ' ').trim().replace('我的 年度', '我的年度');
+  return `<title>${esc(title)}</title>` +
+    (title.includes('Agent')
+      ? line('headline', 'Agent', 208, 198, -5, true) + line('subtitle', subtitle, 321, 66, 12)
+      : line('headline', title, 255, 91, 2)) +
+    line('year', String(d.year), 385, 29, 9) +
+    line('author', 'myagentyear2026', 1381, 22, 2);
+}
 function cosmos(d, selection) {
   const pages = entries(d, selection);
   const cards = pages.map((item) => {
     const { scene: page, number: n, total } = item;
     const en = d.en;
+    const open = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1440" viewBox="0 0 1080 1440">';
+    if (page === 1 && !d.editorBase) return open + sky(page, d) + gardenCover(d) + '</svg>';
     const content =
       page === 1
         ? part('year', text(72, 231, d.year, 192, 704, 'url(#pearl)', 'start', -8, bookFace)) +
@@ -476,16 +491,15 @@ function cosmos(d, selection) {
             part('closing-line', center(354, d.lastLine, 50, 915, white, 6)) +
             part('closing-intro', center(1290, d.lastIntro, 34, 921, white))
           : middle(d, page, { fg: white, muted, accent: cyan, track: '#20304e', space: true }, item);
-    return (
-      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1440" viewBox="0 0 1080 1440">' +
+    const svg = open +
       sky(page, d, item.id === 'courtesy' ? 112 : 0) +
       imprint(n, total, en, muted, muted, true, false, d.presets)
         .replace('<text x="540"', '<text data-part="running-title" x="540"')
         .replace('<text x="456"', '<text data-part="author" x="456"')
         .replace('<text x="1000"', '<text data-part="page-number" x="1000"') +
       content +
-      '</svg>'
-    );
+      '</svg>';
+    return page === 5 && !d.editorBase ? svg.replace(/<path data-particles=""[^>]*>/g, '') : svg;
   });
   return {
     cards,

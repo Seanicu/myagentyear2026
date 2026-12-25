@@ -8,9 +8,11 @@ Send this to your local coding agent.
 
 The agent runs the project on your computer. No API key, browser extension or account is required. Only clients with access to local files can read your records.
 
-**For agents** — Download the complete project into a separate directory on the user's device, read [SKILL.md](SKILL.md) and run it there. Deliver the finished report directly.
+**For agents** — Download the complete project into a separate directory on the user's device, read [SKILL.md](SKILL.md) and run it there. Link to the returned `player` first. Only provide the editor URL when explicitly asked to open the editor.
 
-You get up to 16 1080 × 1440 PNGs, an offline gallery and a ZIP. The gallery skips topics without supporting data. See your busiest day, token use, monthly model shifts, tool calls, writing habits, longest thread and the note to your next AI. Choose the default space theme, the 70s offset proof style (`--theme proof`), or ask for the original cartoon style. Details and private quote previews are opt-in. Check images before sharing.
+**Open “Play my year” to start the film.** The default Cosmos theme takes you through a screen into your calendar, then follows your favorite models, tool calls, longest conversation and hidden achievements. Click to pause, use the arrow keys to change scenes, or scrub through the timeline. Speed and fullscreen controls are built in.
+
+The standalone `player.html` includes the animation, artwork and fonts for offline viewing. You also get a gallery and a ZIP with up to 16 PNGs at 1080 × 1440. Pages without enough data are skipped. You can request the 70s offset or cartoon styles. Details and private quote previews are opt-in. Review the report before sharing.
 
 **Cosmos** · [Full size](assets/preview.jpg)
 

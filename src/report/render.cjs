@@ -6,7 +6,7 @@ const { story } = require('./story.cjs');
 const { artwork } = require('./art.cjs');
 const { detail } = require('./private.cjs');
 const { pad, clock } = require('../core.cjs');
-const { titles, scenes } = require('./deck.cjs');
+const { titles, scenes, background } = require('./deck.cjs');
 const assets = path.resolve(__dirname, '../../assets');
 const fontCache = new Map();
 function faces(svg) {
@@ -27,7 +27,7 @@ function inlineArt(svg) {
     /xlink:href="optics:([1-9]|1[0-6])"/,
     (_, page) =>
       'xlink:href="data:image/jpeg;base64,' +
-      fs.readFileSync(path.join(assets, 'optics', page + '.jpg'), 'base64') +
+      fs.readFileSync(path.join(assets, 'optics', background(page) + '.jpg'), 'base64') +
       '"',
   );
 }
@@ -99,7 +99,7 @@ async function raster(cards) {
   await init();
   return { images: cards.map((svg) => png(svg)), renderer: 'svg' };
 }
-function publish(share, s, opts, ids, buffers) {
+function publish(share, s, opts, ids, buffers, cards) {
   fs.mkdirSync(share, { mode: 0o700 });
   const files = {},
     images = [];
@@ -143,7 +143,10 @@ function publish(share, s, opts, ids, buffers) {
       k === 'subtitle' ? require('../core.cjs').escapeHtml(fields[k]) : fields[k],
     );
   fs.writeFileSync(path.join(share, 'index.html'), gallery);
+  const player = path.join(share, 'player.html');
+  fs.writeFileSync(player, require('./player.cjs').player(ids, cards.map(inlineArt), opts, faces(cards[0])));
   return {
+    player,
     gallery: path.join(share, 'index.html'),
     archive: path.join(share, 'posters.zip'),
     images: Object.keys(files).map((name) => path.join(share, name)),
@@ -159,6 +162,7 @@ async function render(out, s, opts, data) {
     opts,
     s.posterPlan.map((x) => x.id),
     images,
+    cards,
   );
   if (opts.details) {
     const priv = path.join(out, 'private');
@@ -200,7 +204,11 @@ async function personalized(root, meta, copy) {
   const final = path.join(root, 'ai');
   try {
     const share = path.join(staging, 'share');
-    publish(share, meta, meta, ids, files);
+    // Older tickets only contain enough data to draw the replacement pair.
+    const frames = redraw ? cards : meta.redraw ? artwork(d).cards : ids.map((id, i) =>
+      pair.includes(id) ? cards[pair.indexOf(id)] :
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1440"><image width="1080" height="1440" href="data:image/png;base64,' + files[i].toString('base64') + '"/></svg>');
+    publish(share, meta, meta, ids, files, frames);
     fs.renameSync(staging, final);
   } catch (e) {
     fs.rmSync(staging, { recursive: true, force: true });
@@ -208,6 +216,7 @@ async function personalized(root, meta, copy) {
   }
   const dir = path.join(final, 'share');
   return {
+    player: path.join(dir, 'player.html'),
     gallery: path.join(dir, 'index.html'),
     archive: path.join(dir, 'posters.zip'),
     posters: files.length,

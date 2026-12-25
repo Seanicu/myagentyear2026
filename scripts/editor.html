@@ -495,6 +495,10 @@
           <label><input type="checkbox" id="cosmosAuto" checked /> 深空光谱剧场编排</label>
           <p class="hint">从封面到尾声自动编排 16 页节奏、主视觉待机、分步入场与光学转场；手动修改停留秒数或绑定专属转场时优先生效。</p>
         </div>
+        <div id="proofAutoBox" class="choreo-card" hidden>
+          <label><input type="checkbox" id="proofAuto" checked /> 70s 四色套印</label>
+          <p class="hint">整套播放时，图形随翻页逐一套印。保留各页停留时长和已绑定的转场。单张预览使用下方的手动设置。</p>
+        </div>
         <h3>单张预览</h3>
         <div id="scope" class="chips"></div>
         <p class="hint">单张使用当前方案和相邻页默认方案。整套只播放各页默认方案。</p>
@@ -568,7 +572,7 @@
     </article>
     <section>
       <div class="bar">
-        <button id="expand">放大</button><button id="pop">独立预览</button><button id="png">导出 PNG</button>
+        <button id="openPlayer">▶ 独立播放器</button><button id="expand">放大</button><button id="pop">独立预览</button><button id="png">导出 PNG</button>
       </div>
       <div id="workspace">
         <div id="stage"></div>
@@ -985,7 +989,33 @@
         e.returnValue = '';
       }
     };
-    if (location.hash === '#viewer' && window.opener) {
+    const theater = location.pathname === '/player';
+    $('#openPlayer').onclick = () => {
+      const query = new URLSearchParams({ theme: theme(), lang: $('#lang').value });
+      window.open('/player?' + query, '_blank');
+    };
+    window.playerSnapshot = () => ({ draft, live: $('#live').checked });
+    if (theater) {
+      document.title = '年度报告 · 播放器';
+      document.body.classList.add('full', 'viewer', 'theater');
+      document.onkeydown = null;
+      window.addEventListener('DOMContentLoaded', async () => {
+        try {
+          let snapshot;
+          try {
+            snapshot = structuredClone(window.opener?.playerSnapshot?.());
+          } catch { /* A direct link can have an unrelated opener. */ }
+          window.opener = null;
+          draft = snapshot?.draft || (await request('/data')).presets;
+          $('#lang').value = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'zh';
+          $('#live').checked = snapshot?.live ?? true;
+          config = Motion.preferred(pageBook(page));
+          start('deck');
+        } catch (err) {
+          $('#note').textContent = err.message;
+        }
+      });
+    } else if (location.hash === '#viewer' && window.opener) {
       document.body.classList.add('full', 'viewer');
       $('.bar').style.display = 'none';
       window.opener.postMessage('ready', location.origin);
@@ -1004,7 +1034,10 @@
   </script>
   <script src="/motion.js"></script>
   <script src="/cosmos-motion.js"></script>
+  <script src="/cosmos-fx.js"></script>
+  <script src="/cosmos-design.js"></script>
   <script src="/studio.js"></script>
+  <script src="/proof-motion.js"></script>
   <script src="/player.js"></script>
   <script src="/changes.js"></script>
 </html>

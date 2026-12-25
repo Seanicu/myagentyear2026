@@ -48,7 +48,7 @@ const Motion = (() => {
   function binding(a, b, kind, duration) {
     return { from: a.v.id, to: b.v.id, kind, duration, source: signature(a), target: signature(b) };
   }
-  const OPTICAL_KINDS = new Set(['dissolve', 'push', 'cosmos-drift', 'cosmos-glide', 'cosmos-iris', 'cosmos-veil']);
+  const OPTICAL_KINDS = new Set(['dissolve', 'push', 'cosmos-morph', 'cosmos-drift', 'cosmos-glide', 'cosmos-iris', 'cosmos-veil']);
   function compatible(a, b, l) {
     return (
       !!l &&
@@ -87,6 +87,7 @@ const Motion = (() => {
       clips.push({ phase, a, b, ms, kind, auto, start: total });
       total += ms;
     }
+    const supports = (slide) => !!(slide && choreo && (choreo.supports ? choreo.supports(slide) : choreo.isCosmos(slide)));
     function edge(i, phase) {
       const a = slides[i - 1],
         b = slides[i];
@@ -96,7 +97,7 @@ const Motion = (() => {
         add(phase, a, b, l.duration, l.kind, !!choreo);
         return;
       }
-      if (choreo && ((a && choreo.isCosmos(a)) || (b && choreo.isCosmos(b)))) {
+      if (supports(a) || supports(b)) {
         const spec = choreo.edgeSpec(a, b);
         add(phase, a, b, spec.ms, spec.kind, true);
         return;
@@ -107,8 +108,8 @@ const Motion = (() => {
       last = index < 0 ? slides.length - 1 : index;
     for (let i = first; i <= last; i++) {
       edge(i, 'enter');
-      const idleMs = choreo && choreo.isCosmos(slides[i]) ? choreo.idleMs(slides[i]) : slides[i].v.seconds * 1000;
-      add('idle', slides[i], null, idleMs, 'idle', !!(choreo && choreo.isCosmos(slides[i])));
+      const idleMs = supports(slides[i]) ? choreo.idleMs(slides[i]) : slides[i].v.seconds * 1000;
+      add('idle', slides[i], null, idleMs, 'idle', supports(slides[i]));
     }
     edge(last + 1, 'exit');
     return { clips, total };

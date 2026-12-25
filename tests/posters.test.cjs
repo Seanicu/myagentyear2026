@@ -129,6 +129,14 @@ test('AI edition uses the approved profile ticket once, replacing only the impre
     );
   assert.deepEqual(fs.readFileSync(local.archive), original);
   assert.ok(!fs.readFileSync(ai.gallery, 'utf8').includes(ticket));
+  for (const deck of [local, ai]) {
+    const html = fs.readFileSync(deck.player, 'utf8');
+    assert.match(html, /const movie = {"ids":.*?"theme":"cosmos"/);
+    assert.match(html, /const CosmosFX/);
+    assert.doesNotMatch(html, /<script src=|href="optics:|analysis-scope/);
+    assert.ok(!html.includes(ticket) && !html.includes(note.why));
+    assert.equal(html.includes(note.impression), deck === ai);
+  }
   call(write, note, false);
   call(read, undefined, false);
 });
@@ -138,9 +146,19 @@ test('Cosmos keeps each optical scene paired with its data, including shorter an
   const d = story(summarize(merge([demo(optionsForYear)]), optionsForYear), optionsForYear);
   const cards = artwork(d).cards;
   const scenes = [1, 2, 3, 4, 10, 5, 11, 12, 13, 14, 6, 15, 16, 7, 8, 9];
+  const { background } = require('../src/report/deck.cjs');
+  assert.deepEqual(scenes.map(background), [
+    'bloomFluxDawn', 'particleDawn', 3, 4, 10, 'clearTheatre', 11, 12,
+    'galaxy', 14, 6, 'relay', 'polarity', 'likeness', 8, 9,
+  ]);
+  assert.match(cards[0], /data-part="subtitle"/);
+  assert.doesNotMatch(cards[5], /data-particles/);
+  assert.match(cards[8], /stroke-dasharray="68 8 12 18 3 53"/);
+  assert.match(cards[11], /translate\(338 640\)/);
+  assert.match(cards[12], /stroke="#4d77ff"/);
   assert.equal(cards.length, scenes.length);
   for (const [i, card] of cards.entries()) {
-    const file = path.resolve(__dirname, '../assets/optics/' + scenes[i] + '.jpg');
+    const file = path.resolve(__dirname, '../assets/optics/' + background(scenes[i]) + '.jpg');
     assert.ok(fs.statSync(file).size > 0);
     assert.ok(card.includes('xlink:href="optics:' + scenes[i] + '"'));
     assert.match(card, /PosterMono/);

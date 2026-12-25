@@ -19,13 +19,13 @@ const posters = cards
   .map((card, i) => {
     const n = i + 1;
     const match = card.match(/optics:(\d+)/);
-    const scene = match && match[1];
+    const scene = match && require('../src/report/deck.cjs').background(match[1]);
     if (scene) files.set('/optics/' + scene + '.jpg', 'image/jpeg');
     // Each SVG has its own gradient/pattern definitions in the single scrolling document.
     const svg = card
       .replace(/id="/g, 'id="p' + n + '-')
       .replaceAll('url(#', 'url(#p' + n + '-')
-      .replace(scene ? 'optics:' + scene : '', scene ? '/optics/' + scene + '.jpg' : '');
+      .replace(scene ? 'optics:' + match[1] : '', scene ? '/optics/' + scene + '.jpg' : '');
     return `<section id="poster-${n}" aria-label="${n} / ${cards.length} · ${titles[i]}">${svg}</section>`;
   })
   .join('');

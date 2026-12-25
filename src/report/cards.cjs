@@ -3,6 +3,8 @@ const { pad } = require('../core.cjs');
 const { fmt } = require('./story.cjs');
 const { stroke, glow, repeat: R } = require('./light.cjs');
 
+const { orbit, spectrumRail } = require('../../scripts/cosmos-design.js');
+
 const icons = {
   version:
     'M-18 -18v29a7 7 0 1 0 0 14a7 7 0 1 0 0 -14 M-18 8Q-18 -2 0 -2T18 -16 M11 -23a7 7 0 1 0 14 0a7 7 0 1 0 -14 0',
@@ -432,6 +434,7 @@ function compose(d, p, item, draw) {
               `<g${space ? ' data-task-icon=""' : ''} transform="translate(${x + 39} ${y})" stroke-linejoin="round">` +
               (space ? glow(0, 0, 61, 61, i % 2 ? 'sun' : 'ice', 0.29) : '') +
               stroke(icons[id], hue, space ? 3.5 : 5) +
+              (space && !d.editorBase ? orbit(i, hue) : '') +
               '</g>' +
               (cols === 1
                 ? label(x + 103, y + 16, name, 52, 482, fg) +
@@ -521,7 +524,7 @@ function compose(d, p, item, draw) {
             return left(y, labels[0], 40, hits === best.hits ? accent : fg, 228) +
               label(1000, y, labels[1], 33, 650, muted, 'end') +
               `<g data-ratio="${f}" data-y="${y + 62}">` +
-              beam(101, y + 55, 878, f, i) + '</g>';
+              (d.editorBase ? beam(101, y + 55, 878, f, i) : spectrumRail(f, y + 71)) + '</g>';
           }).join('');
       }
       const best = item.rows.reduce((a, b) =>

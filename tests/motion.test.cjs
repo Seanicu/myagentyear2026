@@ -83,7 +83,9 @@ test('Cosmos choreography plans all 16 pages with tailored pacing, portal covers
   const deck = M.timeline(slides, links, -1, 'all', CM);
   assert.equal(deck.clips[0].kind, 'cosmos-open');
   assert.equal(deck.clips[2].kind, 'portal');
-  assert.equal(deck.clips[2].ms, 1900);
+  assert.equal(deck.clips[2].ms, 1950);
+  const morphEdge = deck.clips.find((c) => c.a?.page === 'days' && c.b?.page === 'usage');
+  assert.equal(morphEdge.kind, 'cosmos-morph');
   const usageIdle = deck.clips.find((c) => c.phase === 'idle' && c.a.page === 'usage');
   assert.equal(usageIdle.ms, 8000);
   const customEdge = deck.clips.find((c) => c.a?.page === 'usage' && c.b?.page === 'models');
@@ -92,6 +94,12 @@ test('Cosmos choreography plans all 16 pages with tailored pacing, portal covers
   const finaleEdge = deck.clips.find((c) => c.a?.page === 'letter' && c.b?.page === 'closing');
   assert.equal(finaleEdge.kind, 'cosmos-veil');
   assert.equal(deck.clips.at(-1).kind, 'cosmos-close');
+  // CosmosFX shape sampler covers all 16 pages cleanly with finite coordinates.
+  const FX = require('../scripts/cosmos-fx.js');
+  for (const page of pages) {
+    const pt = FX.sampleShape(page, {}, 12, 100);
+    assert.ok(Number.isFinite(pt.x) && Number.isFinite(pt.y) && pt.color, page);
+  }
   // Cubic-bezier endpoints and monotonicity checks.
   for (const fn of [CM.easeOut, CM.easeInOut, CM.easeDrawer]) {
     assert.equal(fn(0), 0);

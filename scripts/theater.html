@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="{{locale}}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:">
+<title>{{title}}</title>
+<style>
+{{fonts}}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;background:radial-gradient(ellipse at 50% 40%,#142039,#040610 74%);color:#edf2ff;font:14px system-ui,sans-serif}
+main{flex:1;width:100%;min-height:0;display:grid;place-items:center;container-type:size}
+#screen{position:relative;overflow:hidden;width:min(100cqw,75cqh);aspect-ratio:3/4;background:#090a12;cursor:pointer;box-shadow:0 16px 70px #0009}
+.frame,.fx-layer{position:absolute;inset:0}
+.frame{visibility:hidden}
+.fx-layer{width:100%;height:100%;pointer-events:none;z-index:4}
+#timeline{width:min(94%,720px);padding:10px 0 max(12px,env(safe-area-inset-bottom))}
+#seek{width:100%;margin:0 0 8px;cursor:pointer;accent-color:#9ecaff}
+.row{display:flex;align-items:center;gap:6px}
+button,select{font:inherit;color:inherit;background:#182238;border:1px solid #30405c;padding:7px 10px;border-radius:10px;cursor:pointer;min-height:38px}
+button:hover,select:hover{background:#283a59}
+#phase{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
+#clock{font:12px monospace;color:#afbdd7}
+@media(max-width:580px){#phase{display:none}#clock{margin-left:auto;font-size:11px}button,select{padding:6px}}
+</style>
+<body class="full">
+<main id="workspace"></main>
+<div id="timeline" hidden>
+<input id="seek" type="range" min="0" step="1" aria-label="{{seek}}">
+<div class="row">
+<button id="prevSlide" aria-label="{{prev}}">◀</button>
+<button id="toggleTime"></button>
+<button id="nextSlide" aria-label="{{next}}">▶</button>
+<span id="phase"></span><output id="clock"></output>
+<select id="rate" aria-label="{{speed}}"><option value="0.8">0.8×</option><option selected value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+<button id="fullscreen" aria-label="{{full}}">⛶</button>
+</div>
+</div>
+<div id="note" role="status"></div>
+<script>
+{{engine}}
+const movie = {{movie}};
+const $ = (s) => document.querySelector(s);
+const workspace = $('#workspace'), stage = workspace;
+const {ids, names} = movie;
+const num = id => String(ids.indexOf(id)+1).padStart(2,'0');
+const sourceTheme = () => movie.theme;
+const designs = {}, links = {};
+let playback = null, playing = false;
+function node(tag, text, parent) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  parent.append(el);
+  return el;
+}
+function sequence() {
+  return ids.map(page => ({
+    page, theme: movie.theme,
+    v: {...Motion.fresh(), id: page, ...(movie.theme === 'cosmos' ? CosmosDesign.defaults[page] : {})}
+  }));
+}
+{{player}}
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,button,select')) return;
+  if (e.code === 'Space') togglePlay();
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') jumpSlide(e.key === 'ArrowRight' ? 1 : -1);
+  else return;
+  e.preventDefault();
+});
+$('#fullscreen').hidden = !document.fullscreenEnabled;
+$('#fullscreen').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+start('deck');
+</script>
+</body></html>

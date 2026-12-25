@@ -120,8 +120,11 @@ function canRotate() {
 }
 function pageBook(id) {
   const key = theme() + '/' + id;
+  const initial = theme() === 'cosmos' ? CosmosDesign.defaults[id] : undefined;
+  const fresh = !designs.pages[key];
   const b = (designs.pages[key] = Motion.normalize(designs.pages[key]));
-  Review.seed(b);
+  if (fresh && initial) Object.assign(b.variants[0], initial);
+  Review.seed(b, initial);
   return b;
 }
 function sequence(single) {
@@ -267,7 +270,13 @@ function edgeControls() {
     node('p', '当前是非默认方案。这里的绑定只用于此组合的预览。', root).className = 'hint';
   node('p', '专属转场按方案组合自动保存，独立于方案存档。', root).className = 'hint';
 }
+$('#proofAuto').onchange = (e) => {
+  designs.proofAuto = e.target.checked;
+  persist();
+};
 function animationControls() {
+  $('#proofAutoBox').hidden = theme() !== 'proof';
+  $('#proofAuto').checked = designs.proofAuto !== false;
   if ($('#cosmosAutoBox')) {
     const isCosmosTheme = sourceTheme() === 'cosmos';
     $('#cosmosAutoBox').hidden = !isCosmosTheme;
@@ -431,7 +440,7 @@ $('#duplicate').onclick = () => {
 };
 $('#clear').onclick = () => {
   if (confirm('重置本方案的所有设计和批注？')) {
-    book.variants[book.index] = { ...blank(), id: config.id, name: config.name };
+    book.variants[book.index] = { ...blank(), ...(theme() === 'cosmos' ? CosmosDesign.defaults[page] : {}), id: config.id, name: config.name };
     update();
   }
 };
@@ -505,7 +514,7 @@ let until = 0,
 $('section').addEventListener(
   'wheel',
   (e) => {
-    if (e.ctrlKey || !e.deltaY) return;
+    if (theater || e.ctrlKey || !e.deltaY) return;
     e.preventDefault();
     const t = performance.now();
     if (t < until) {
@@ -652,30 +661,6 @@ async function mount(markup, ticket) {
   }
   return mode;
 }
-// The peak remains at the exact observed percentage, including 0 and 100.
-function spectrumRail(rail) {
-  const ratio = Number(rail.dataset.ratio);
-  const y = Number(rail.dataset.y) + 9;
-  const peak = 101 + ratio * 878;
-  const inks = ['#4d77ff', '#32d3ff', '#a4faff', '#b69aff', '#ff92ab', '#ffb45a', '#fff2bc'];
-  const groups = inks.map(() => '');
-  for (let i = 0; i <= 146; i++) {
-    const x = 101 + i * 878 / 146;
-    const distance = Math.abs(x - peak);
-    const envelope = Math.exp(-distance / 108);
-    const height = 3 + (5 + 41 * envelope) * (.68 + .32 * Math.cos(i * .79 + y));
-    const hue = Math.round(6 * i / 146);
-    groups[hue] += `M${x.toFixed(1)} ${(y-height).toFixed(1)}v${(2*height).toFixed(1)}`;
-  }
-  rail.replaceChildren();
-  groups.forEach((d, i) => svgNode('path', {
-    d, stroke: inks[i], 'stroke-width': 3, 'stroke-linecap': 'round', opacity: .83,
-  }, rail));
-  svgNode('ellipse', {cx: peak, cy:y, rx:64, ry:59, fill:ratio<.5?'url(#ice)':'url(#sun)'},rail);
-  svgNode('path', {d:`M${peak} ${y-45}v90`, stroke:'#fff', 'stroke-width':3},rail);
-  svgNode('circle', {cx:peak,cy:y,r:8,fill:'#fff'},rail);
-}
-
 async function mountSlide(markup, ticket, target, config, slideId = page) {
   const primary = target === stage;
   const holder = document.createElement('div');
@@ -686,12 +671,8 @@ async function mountSlide(markup, ticket, target, config, slideId = page) {
     src = img?.getAttribute('xlink:href');
   if (slideId === 'uses' && config.visual === 'galaxy') {
     svg.querySelectorAll('[data-task-icon]').forEach((icon, index) => {
-      const rings = svgNode('g', { transform: `rotate(${index * 137})`, fill: 'none' }, icon);
       const ink = icon.querySelector('path').getAttribute('stroke');
-      for (const [r, dash, width, opacity] of [[47, '1 3', 2, .78], [51, '68 8 12 18 3 53', 1.7, .84], [55, '1 6', 1.4, .53]]) {
-        svgNode('circle', { r, stroke: ink, 'stroke-dasharray': dash, 'stroke-width': width, opacity }, rings);
-      }
-      svgNode('circle', {cx:51, cy:0, r:4, fill:'#fff'}, rings);
+      icon.insertAdjacentHTML('beforeend', CosmosDesign.orbit(index, ink));
     });
   }
   const dialogue = slideId === 'courtesy' && config.visual === 'relay' && svg.querySelector('[data-dialogue]');
@@ -705,7 +686,8 @@ async function mountSlide(markup, ticket, target, config, slideId = page) {
     lines[1]?.setAttribute('transform', compact ? 'translate(740 816)' : 'translate(740 832)');
   }
   if (slideId === 'style' && config.visual === 'polarity') {
-    for (const rail of svg.querySelectorAll('[data-ratio]')) spectrumRail(rail);
+    for (const rail of svg.querySelectorAll('[data-ratio]'))
+      rail.innerHTML = CosmosDesign.spectrumRail(Number(rail.dataset.ratio), Number(rail.dataset.y) + 9);
   }
   if (slideId === 'rhythm' && config.visual === 'clearTheatre') {
     // Preserve path indices for layer edits when switching between the two views.
@@ -755,8 +737,6 @@ async function mountSlide(markup, ticket, target, config, slideId = page) {
           renderer = window.liveScene(art ? 1 : number, sceneArt);
           lastScene = key;
         }
-        const foreign = svgNode('foreignObject', { width: 1080, height: 1440 }, svg);
-        img.replaceWith(foreign);
         let canvas;
         if (primary) canvas = renderer.domElement;
         else if (target.host?.classList.contains('frame')) {
@@ -775,6 +755,8 @@ async function mountSlide(markup, ticket, target, config, slideId = page) {
           }
         }
         canvas.style.cssText = 'width:100%;height:100%;display:block;pointer-events:none';
+        const foreign = svgNode('foreignObject', { width: 1080, height: 1440 }, svg);
+        img.replaceWith(foreign);
         foreign.append(canvas);
         mode = 'WebGL + SVG';
       } catch (err) {
