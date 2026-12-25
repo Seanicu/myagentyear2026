@@ -304,6 +304,7 @@
       display: block;
       box-shadow: 0 9px 30px #16273a26;
     }
+    svg[height="1680"] { width: min(100cqw, 64.285714cqh); }
     #note {
       font-size: 13px;
       color: #445169;
@@ -589,7 +590,9 @@
             <option value="1.25">1.25× 轻快</option>
           </select>
           <output id="clock"></output>
+          <button id="downloadVideo">下载视频</button>
         </div>
+        <div id="videoStatus" role="status"></div>
         <div id="segments"></div>
         <input aria-label="播放进度" id="seek" type="range" min="0" step="1" value="0" />
       </div>
@@ -1039,5 +1042,6 @@
   <script src="/studio.js"></script>
   <script src="/proof-motion.js"></script>
   <script src="/player.js"></script>
+  <script src="/video.js"></script>
   <script src="/changes.js"></script>
 </html>

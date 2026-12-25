@@ -1,5 +1,5 @@
-// Development only. NODE_PATH=/path/to/node_modules node scripts/optics.cjs 1 2 ... 16
-// Three r180 and Chromium are only needed to bake the artwork. No report data.
+// Development only. node scripts/optics.cjs 1 2 ... 16
+// Uses the bundled Three r180 and local Chromium. No report data.
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -25,7 +25,7 @@ if (
   throw Error('Specify scene numbers from 1 to 16');
 const chrome = browser();
 if (!chrome) throw Error('Chromium required for the art pass');
-const three = fs.readFileSync(require.resolve('three'), 'utf8');
+const three = fs.readFileSync(path.resolve(__dirname, '../assets/runtime/three.cjs'), 'utf8');
 const source = (
   studies ? ['studio', 'covers', 'shore', 'swell'] : ['studio', 'passage', 'atlas', 'signal', 'yearbook', 'constellations', 'covers']
 )
@@ -41,8 +41,8 @@ try {
   for (const page of pages) {
     const html = path.join(root, page + '.html');
     const script = `const THREE={};(function(exports){${three}})(THREE);
- try {const start=performance.now();const page=${studies ? 1 : alternate[page] || page};${source}
- const variant=${JSON.stringify(page)};
+ try {const start=performance.now();const page=${studies ? 1 : alternate[page] || page};const variant=${JSON.stringify(page)};
+ ${source}
  renderer.info.autoReset=false;
  ${['shore', 'loft', 'swell'].includes(page) ? page + '()' : 'draw(' + (studies || alternate[page] ? page : '') + ')'};const gl=renderer.getContext();
  gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));

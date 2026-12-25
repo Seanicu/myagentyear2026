@@ -72,7 +72,7 @@ function calendar(d, p, item) {
     .join('');
   for (let m = 1; m <= 12; m++) {
     if (p.space) art += `<g data-part="month-${pad(m)}">`;
-    const y = 639 + (m - 1) * 42;
+    const y = 639 + (m - 1) * (p.space ? 46 : 42);
     art += label(80, y + 10, en ? months[m - 1] : pad(m) + ' 月', 26, 81, p.fg, 'start', 'mono');
     for (let i = 1; i <= new Date(Date.UTC(+d.year, m, 0)).getUTCDate(); i++) {
       const date = d.year + '-' + pad(m) + '-' + pad(i);
@@ -91,12 +91,12 @@ function calendar(d, p, item) {
   }
   return (
     (p.space ? '<g data-part="calendar">' + art + '</g>' : art) +
-    label(80, 1194, copy('days.dailyMessages'), 29, 221, p.muted) +
-    R(6, (i) => dot((p.space ? 267 : 330) + i * 35, 1184, i ? 10 : 6, colors[i])) +
+    label(80, p.space ? 1242 : 1194, copy('days.dailyMessages'), 29, 221, p.muted) +
+    R(6, (i) => dot((p.space ? 267 : 330) + i * 35, p.space ? 1232 : 1184, i ? 10 : 6, colors[i])) +
     (peak
       ? label(
           1000,
-          1194,
+          p.space ? 1242 : 1194,
           (peaks.length > 1
             ? peaks.length + copy('days.daysTied')
             : (copy(p.space ? 'days.peak' : 'days.mintPeak')) + peak.day.slice(5).replace('-', '.')) +
@@ -109,10 +109,10 @@ function calendar(d, p, item) {
           'end',
           'mono',
         )
-      : label(1000, 1194, copy('days.fewerToMore'), 29, 360, p.muted, 'end')) +
+      : label(1000, p.space ? 1242 : 1194, copy('days.fewerToMore'), 29, 360, p.muted, 'end')) +
     label(
       80,
-      1280,
+      p.space ? 1360 : 1280,
       copy(p.space ? 'days.cosmosTotal' : 'days.mintSummary', {
         messages: d.messages, longest: d.longest,
         plural: d.total === 1 ? '' : 's', days: d.longest === 1 ? '' : 's',
@@ -169,10 +169,10 @@ function bars(values, labels, baseline, maxH, p, width = 920) {
     })
     .join('');
 }
-// Cosmos optical art has a fixed 1080 × 1440 coordinate system. All inner
-// pages share the same reading rails. Only the cover and closing are free-form.
+// Keep inner artwork and its animation pivots in local 1080 × 1440 coordinates.
+// Center that stage in 1680px. The imprint and cover use full page coordinates.
 const scale = Object.freeze({
-  x: 80, width: 920, titleY: 192, heroY: 336,
+  x: 80, width: 920, titleY: 108, heroY: 276,
   title: 44, hero: 96, number: 132, body: 40, label: 30,
 });
 const part = (id, svg) => svg.replace('>', ' data-part="' + id + '">');
@@ -195,7 +195,7 @@ function middle(d, i, p, item) {
       ? highlight(str)
       : left(390, str, size, accent);
   const mid = (y, str, size = 44, color = fg) => label(540, y, str, size, 920, color, 'middle');
-  const remark = (str, first = false) => part(first ? 'remark-lead' : 'remark', mid(first ? 1230 : 1300, str, 38, fg));
+  const remark = (str, first = false) => part(first ? 'remark-lead' : 'remark', mid(first ? 1318 : 1388, str, 38, fg));
   switch (i) {
     case 2:
       return (
@@ -222,8 +222,8 @@ function middle(d, i, p, item) {
       return (
         (space ? heading(title) : mid(222, title, 51)) +
         (space ? highlight(total, scale.width, scale.number) : mid(414, total, 148, fg)) +
-        (space && b.money ? left(416, price, scale.body, muted) : '') +
-        (b.books ? mid(1026, b.books, space ? 52 : 60, accent) : '') +
+        (space && b.money ? left(358, price, scale.body, muted) : '') +
+        (b.books ? mid(space ? 1076 : 1026, b.books, space ? 52 : 60, accent) : '') +
         (space && b.books ? remark(tCopy('usage.cosmosGenius')) : '') +
         (!space && b.money ? mid(1142, price, 49) : '') +
         (b.paid ? mid(space ? 1142 : 1291, tCopy('usage.confirmedPaid') + '   ' + b.paid, 43) : '')
@@ -247,11 +247,11 @@ function middle(d, i, p, item) {
         const day = quiet.length === 7 ? (en ? 'Every day' : '每天') : quiet.join(en ? ', ' : '、');
         const peak = tCopy(hours.length > 1 ? 'rhythm.tiedBusiest' : 'rhythm.busiest');
         return (
-          part('hour-title', left(192, tCopy('rhythm.hourlyStats'), 42, fg, 375)) +
+          part('hour-title', left(scale.titleY, tCopy('rhythm.hourlyStats'), 42, fg, 375)) +
           part('peak-hour', label(540, 489, hour, 76, 475, 'url(#aurora)', 'middle', 'body', -2)) +
           part('peak-label', mid(557, peak, 42)) +
-          part('headline', left(918, tCopy('rhythm.yourBusiestDayWithYour'), 42)) +
-          '<g data-part="week-chart">' + bars(d.weekdays, week, 1164, 174, p) + '</g>' +
+          part('headline', left(954, tCopy('rhythm.yourBusiestDayWithYour'), 42)) +
+          '<g data-part="week-chart" transform="translate(0 36)">' + bars(d.weekdays, week, 1164, 174, p) + '</g>' +
           remark(tCopy('rhythm.cosmosReset', { day }))
         );
       }
@@ -428,8 +428,8 @@ function middle(d, i, p, item) {
         );
       // Draw the opening quotes behind the first line, independent of font coverage.
       const mark = 'M59 0C23 9 0 39 0 76C0 99 13 114 34 114A30 30 0 1 0 22 56Q27 30 67 13Z';
-      const first = d.letter.length === 2 ? 400 : 360;
-      const lineStep = 91;
+      const first = (d.letter.length === 2 ? 400 : 360) - (space ? 56 : 0);
+      const lineStep = space ? 106 : 91;
       const signature = first + (d.letter.length - 1) * lineStep + 82;
       return (
         (space ? heading(recipient) : label(80, 197, recipient, 46, 470, fg)) +
@@ -452,14 +452,14 @@ function imprint(n, total, en, fg = muted, footer = fg, space = true, paper = fa
   const face = space ? monoFace : 'PosterSC';
   const heading =
     n > 1 && n < total
-      ? text(540, 77, reportTitle(en, paper ? 'paper' : undefined, presets), 26, 800, fg, 'middle', 2, space ? bookFace : 'PosterSC')
+      ? text(540, space ? 94 : 77, reportTitle(en, paper ? 'paper' : undefined, presets), 26, 800, fg, 'middle', 2, space ? bookFace : 'PosterSC')
       : '';
-  const icon = `<path transform="translate(417 1357) scale(1.75)" fill="${footer}" d="${github}"/>`;
+  const icon = `<path transform="translate(417 ${space ? 1583 : 1357}) scale(1.75)" fill="${footer}" d="${github}"/>`;
   return (
     heading +
     icon +
-    text(456, 1379, 'myagentyear2026', 23, 319, footer, 'start', 0, face) +
-    (n === 1 || (n === total && !paper) ? '' : text(1000, 1381, n + ' / ' + total, 29, 175, footer, 'end', 0, face))
+    text(456, space ? 1605 : 1379, 'myagentyear2026', 23, 319, footer, 'start', 0, face) +
+    (n === 1 || (n === total && !paper) ? '' : text(1000, space ? 1607 : 1381, n + ' / ' + total, 29, 175, footer, 'end', 0, face))
   );
 }
 function gardenCover(d) {
@@ -470,35 +470,36 @@ function gardenCover(d) {
   const subtitle = title.replace('Agent', '').replace(/\s+/g, ' ').trim().replace('我的 年度', '我的年度');
   return `<title>${esc(title)}</title>` +
     (title.includes('Agent')
-      ? line('headline', 'Agent', 208, 198, -5, true) + line('subtitle', subtitle, 321, 66, 12)
-      : line('headline', title, 255, 91, 2)) +
-    line('year', String(d.year), 385, 29, 9) +
-    line('author', 'myagentyear2026', 1381, 22, 2);
+      ? line('headline', 'Agent', 318, 198, -5, true) + line('subtitle', subtitle, 431, 66, 12)
+      : line('headline', title, 365, 91, 2)) +
+    line('year', String(d.year), 495, 29, 9) +
+    line('author', 'myagentyear2026', 1607, 22, 2);
 }
 function cosmos(d, selection) {
   const pages = entries(d, selection);
   const cards = pages.map((item) => {
     const { scene: page, number: n, total } = item;
     const en = d.en;
-    const open = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1440" viewBox="0 0 1080 1440">';
+    const open = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1680" viewBox="0 0 1080 1680">';
     if (page === 1 && !d.editorBase) return open + sky(page, d) + gardenCover(d) + '</svg>';
     const content =
       page === 1
         ? part('year', text(72, 231, d.year, 192, 704, 'url(#pearl)', 'start', -8, bookFace)) +
           part('headline', text(82, 307, reportTitle(en, d.theme, d.presets), 44, 474, white, 'start', en ? 0.5 : 3, bookFace))
         : page === 9
-          ? part('headline', center(244, d.opening, 98, 935, 'url(#aurora)', 4)) +
-            part('closing-line', center(354, d.lastLine, 50, 915, white, 6)) +
-            part('closing-intro', center(1290, d.lastIntro, 34, 921, white))
+          ? part('headline', center(181, d.opening, 98, 935, 'url(#aurora)', 4)) +
+            part('closing-line', center(291, d.lastLine, 50, 915, white, 6)) +
+            part('closing-intro', center(1378, d.lastIntro, 34, 921, white))
           : middle(d, page, { fg: white, muted, accent: cyan, track: '#20304e', space: true }, item);
     const svg = open +
-      sky(page, d, item.id === 'courtesy' ? 112 : 0) +
+      '<rect data-matte="" width="1080" height="1680" fill="#02040a"/>' +
+      '<g transform="translate(0 120)">' +
+      sky(page, d, item.id === 'courtesy' ? 112 : 0) + '</g>' +
       imprint(n, total, en, muted, muted, true, false, d.presets)
         .replace('<text x="540"', '<text data-part="running-title" x="540"')
         .replace('<text x="456"', '<text data-part="author" x="456"')
         .replace('<text x="1000"', '<text data-part="page-number" x="1000"') +
-      content +
-      '</svg>';
+      '<g data-stage="" transform="translate(0 120)">' + content + '</g></svg>';
     return page === 5 && !d.editorBase ? svg.replace(/<path data-particles=""[^>]*>/g, '') : svg;
   });
   return {

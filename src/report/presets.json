@@ -108,10 +108,6 @@
       "cosmosGenius": [
         "“天才就是 1% 的灵感加上 99% 的 tokens”",
         "“Genius is 1% inspiration and 99% tokens.”"
-      ],
-      "cosmosVolumes": [
-        "{amount} 部《{book}》",
-        "{amount} × {book}"
       ]
     }
   },

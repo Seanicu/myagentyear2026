@@ -1,11 +1,11 @@
-// Deterministic 1080x1440 optical & particle FX layer for Cosmos playback.
+// Deterministic 1080x1680 optical & particle FX layer for Cosmos playback.
 // Renders both page-specific internal artwork animations (turning book pages,
 // chip-to-node particle streams, orbital radar scan, solar corona flames, etc.)
 // and cross-page particle morph transitions where particles fly from page A's
 // visual centerpiece and bloom into page B's centerpiece.
 const CosmosFX = (() => {
   const W = 1080,
-    H = 1440,
+    H = 1680,
     TAU = Math.PI * 2;
   const clamp = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x);
   const mix = (a, b, t) => a + (b - a) * t;
@@ -83,7 +83,14 @@ const CosmosFX = (() => {
   // Exact geometric sampler for each page's visual centerpiece (1080x1440 coords).
   // Used by cross-page particle morph transitions so particles detach from Page A's
   // actual sculpture and land directly onto Page B's sculpture.
+  // The dawn cover grows upward. All other stages stay centered at full width.
+  const stageY = (page, v) => page === 'cover' && v?.art === 'bloomFlux' && v.color === 5 && !v.background ? 240 : 120;
   function sampleShape(page, v, i, total) {
+    const pt = localShape(page, v, i, total);
+    pt.y += stageY(page, v);
+    return pt;
+  }
+  function localShape(page, v, i, total) {
     const f = i / total;
     const r1 = hash(i * 1.13 + 7),
       r2 = hash(i * 2.71 + 19),
@@ -573,6 +580,7 @@ const CosmosFX = (() => {
 
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(0, stageY(page, v));
 
     switch (page) {
       case 'cover': {
@@ -878,11 +886,11 @@ const CosmosFX = (() => {
         const mt = 1 - move;
         // Quadratic Bezier arc with gentle celestial lift.
         const sx = 540,
-          sy = 770;
+          sy = 770 + stageY(a.page, a.v);
         const cx = 610,
-          cy = 555;
+          cy = 555 + (stageY(a.page, a.v) + 120) / 2;
         const ex = 772,
-          ey = 456;
+          ey = 456 + 120;
         const x = mt * mt * sx + 2 * mt * move * cx + move * move * ex;
         const y = mt * mt * sy + 2 * mt * move * cy + move * move * ey;
 
@@ -932,7 +940,7 @@ const CosmosFX = (() => {
         const life = fract(p * 1.45 + hash(i * 5.3));
         const r = Math.pow(life, 1.7) * 760;
         const x = 540 + Math.cos(ang) * r;
-        const y = 752 + Math.sin(ang) * r;
+        const y = 872 + Math.sin(ang) * r;
         const alpha = intensity * Math.sin(life * Math.PI) * 0.8;
         streak(ctx, x, y, Math.cos(ang), Math.sin(ang), 24 + 75 * life, 2.2, i % 3 ? 'ice' : 'gold', alpha * 0.78);
         glow(ctx, x, y, 2.5 + 4.5 * life, i % 3 ? 'ice' : 'gold', alpha);

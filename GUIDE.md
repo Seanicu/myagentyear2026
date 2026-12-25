@@ -63,14 +63,14 @@ node src/cli.cjs run --sources codex,claude-code,opencode --text local --quotes
 node src/cli.cjs run --sources codex,cc-switch --year 2026 --tz Asia/Shanghai --theme mint --name 阿澈
 ```
 
-主目录下的 `Agent-Annual-Reports` 每次会新增一份结果。CLI 返回各文件位置。可加 `--out` 指定一个新目录。默认主题为深空光谱 `--theme cosmos`，70s 胶印海报用 `--theme proof`，卡通撞色用 `--theme paper`，薄荷卡通用 `--theme mint`。默认不署个人名字。每张海报均为 1080 × 1440 PNG。
+主目录下的 `Agent-Annual-Reports` 每次会新增一份结果。CLI 返回各文件位置。可加 `--out` 指定一个新目录。默认主题为深空光谱 `--theme cosmos`，70s 胶印海报用 `--theme proof`，卡通撞色用 `--theme paper`，薄荷卡通用 `--theme mint`。默认不署个人名字。深空光谱导出 1080 × 1680 PNG，其他模板保持 1080 × 1440。
 
 | 文件 | 用途 |
 | --- | --- |
 | `private/analysis-scope.json` | 仅提供 AI 选项时生成的本机凭据，保存主题顺序。同时保留重绘动画所需的统计和展示文案，不含聊天原文。不要分享 |
 | `private/index.html` | 仅在请求 `--details`、原话候选或旧版 AI 统计短评时生成。在浏览器打开，查看六项共同指标、月度分布、估算时间、模型覆盖、习惯、账单与来源缺口。不要外发 |
 | `private/summary.json` | 随可选私版生成的结构化统计，含日历和对账数据 |
-| `share/player.html` | 默认交付的独立离线播放器（`player`）。打开即播，支持暂停、进度、切页、倍速和全屏 |
+| `share/player.html` | 默认交付的独立离线播放器（`player`）。打开即播，支持暂停、进度、切页、倍速、全屏和下载视频。导出使用浏览器 WebCodecs 在本机逐帧编码完整 MP4，按原速播放，结束或取消后恢复播放位置 |
 | `share/index.html` | 独立离线画廊。支持滑动、方向键、总览、下载。可在预览后单独分享 |
 | `share/01.png` 等、`share/posters.zip` | 单张或整组图片，发出前先核对。只有用量记录时，按实际数据保留用量、月度模型或子 Agent 页 |
 | `merged.aar` | 仅合并时生成，可供下次重绘。仅限个人使用 |
@@ -152,7 +152,7 @@ node src/cli.cjs render --input combined/merged.aar --theme mint --name 阿澈
 `npm test` 使用临时合成夹具，覆盖解析、去重、隐私、时间边界、加密往返及 PNG/HTML 输出。`npm run bundle` 在 dist 生成可解压的 Skill ZIP 和 SHA-256 校验文件，含项目代码、字体和依赖锁，不含 node_modules、运行时或本机报告。
 
 绘图由前端代码生成 SVG，优先用本机 Chrome、Chromium 或 Edge 通过独立临时配置、管道和内嵌 HTML 截图。返回值 `renderer` 为 html。无可用浏览器时自动用随包的 resvg-wasm 渲染相同画面，返回 svg。维护者可用环境变量 `AAR_RENDERER=html` 或 `AAR_RENDERER=svg` 强制指定。第三方组件见 [NOTICE](assets/runtime/NOTICE.md)。默认无需 Python、浏览器或字体安装。
-深空光谱的 16 幅底图由 [scripts/optics.cjs](scripts/optics.cjs) 调用 Three.js 和 WebGL 2 着色器，以 2160 × 2880 渲染。封面和年度印象页保留原始分辨率，其余底图降采样到 1080 × 1440，均随包保存在 `assets/optics`。导出时再根据用户数据绘制日历、刻度、图表、年份和文字。消息时间页的表盘从正上方的午夜开始顺时针排列 24 小时，整点处的外圈波高与该小时的消息总数成正比。重建底图需要支持浮点颜色缓冲的 Chrome 或 Chromium，维护者可在独立目录安装 `three@0.180.0`，从项目根目录运行 `NODE_PATH=/path/to/node_modules node scripts/optics.cjs 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16`。也可以只指定需要重绘的底图编号，见 [底图映射](src/report/deck.cjs)。生成个人报告不需要执行此步骤。
+深空光谱的 16 幅底图由 [scripts/optics.cjs](scripts/optics.cjs) 调用 Three.js 和 WebGL 2 着色器，默认封面以 2160 × 3360 渲染，向上延伸星空，保留原画左右两侧。内页以 2160 × 2880 渲染，年度印象页保留原始分辨率，其余底图降采样到 1080 × 1440，均随包保存在 `assets/optics`。导出时再根据用户数据绘制日历、刻度、图表、年份和文字。消息时间页的表盘从正上方的午夜开始顺时针排列 24 小时，整点处的外圈波高与该小时的消息总数成正比。重建底图需要支持浮点颜色缓冲的 Chrome 或 Chromium，从项目根目录运行 `node scripts/optics.cjs 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16`。也可以只指定需要重绘的底图编号，见 [底图映射](src/report/deck.cjs)。默认封面单独运行 `node scripts/optics.cjs --lab bloomFluxDawn`，再把 `out/cover-lab/bloomFluxDawn.jpg` 复制到 `assets/optics`。生成个人报告不需要执行此步骤。
 
 内置的五份静态字体由 FontTools 转换并重命名。深空光谱用 Noto Sans SC 350、Space Grotesk 500 和 IBM Plex Mono 400，卡通主题用 Noto Sans SC 700 和 Archivo Black。对应的 OFL 授权见 assets 目录。维护者安装 fonttools、brotli 和以下 Fontsource 包后，可用 `python scripts/fonts.py /path/to/node_modules` 重建。少见字和 emoji 可能没有字形。
 
@@ -169,12 +169,10 @@ node src/cli.cjs render --input combined/merged.aar --theme mint --name 阿澈
 
 只有能识别具体型号且输入输出之和等于总量时才估价。缓存读写从输入中扣除后按对应单价计算，缺少缓存明细按普通输入，写缓存按五分钟基础单价。推理包含在输出里。缺少适用价格时跳过该条，并标明可估价用量占比。按同一离线快照折算全年，不还原历史变价、长上下文阶梯、批处理、折扣、税费或工具调用费。实际支出与估价分列，币种分别为人民币和美元。
 
-以 Project Gutenberg 的 UTF-8 文本为准，取 START 和 END 标记之间的内容，含章节标题。中文数汉字（Unicode Script=Han），英文计连续英文字母词，保留词内连字符和撇号。按语言选择篇幅不超过等值总量的最长一本，不足一本就用最短一本。
+以 Project Gutenberg 的 UTF-8 文本为准，取 START 和 END 标记之间的内容，含章节标题。中文数汉字（Unicode Script=Han），英文计连续英文字母词，保留词内连字符和撇号。同一语言固定使用一本书作为参照，Token 总量变化时只调整本数。冻结的卡通撞色版沿用原有分档。
 
-- [三国演义](https://www.gutenberg.org/ebooks/23950) 484,872 字、[西游记](https://www.gutenberg.org/ebooks/23962) 588,721 字、[红楼梦](https://www.gutenberg.org/ebooks/24264) 724,620 字。参考[中文计量示例](https://help.aliyun.com/zh/model-studio/billing-for-yi-large)，每 Token 粗算一字。
-- [The Great Gatsby](https://www.gutenberg.org/ebooks/64317) 48,443 词、[Pride and Prejudice](https://www.gutenberg.org/ebooks/1342) 127,508 词、[Moby-Dick](https://www.gutenberg.org/ebooks/2701) 214,053 词。按 [OpenAI 英文估算法](https://help.openai.com/en/articles/4936856-understanding-and-counting-tokens)，每 Token 粗算 0.75 词。
-
-深空光谱只用两档。中文从《红楼梦》起，达到 3.7 亿字后改用[《永乐大典》](https://www.dpm.org.cn/lemmas/241445.html)。英文从《白鲸》起，达到 4,400 万词后改用[《大英百科全书》2010 年印刷版](https://www.guinnessworldrecords.com/world-records/67347-largest-encyclopedia-english)。两部百科全书均以全套篇幅估算。
+- 中文固定用[《红楼梦》](https://www.gutenberg.org/ebooks/24264)，每本 724,620 字，每 Token 粗算一字。
+- 英文固定用[《白鲸》](https://www.gutenberg.org/ebooks/2701)，每本 214,053 词，每 Token 粗算 0.75 词。
 
 深空光谱的工具调用均值按记录到的工具调用总数（含重试）除以本人发出的消息数计算。对话跨度按首尾都计入的日历天数除以 365.25，超过 60 天时按北半球的春（3–5 月）、夏（6–8 月）、秋（9–11 月）、冬（12–2 月）描述。隐藏成就按本地活跃日分别计数，同一项每天至多计一次，隔周续聊按同一对话中本人相邻发言间隔至少 168 小时计算。
 

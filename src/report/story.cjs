@@ -74,7 +74,7 @@ function story(s, opts = {}) {
     paid,
     books:
       book &&
-      copy(book.volumes ? 'usage.cosmosVolumes' : 'usage.books', {
+      copy('usage.books', {
         amount: tiny ? copy('usage.tiny') : copy('usage.approx', { copies }),
         book: book.book,
       }),

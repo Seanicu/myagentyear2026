@@ -1,6 +1,8 @@
 // 2x supersampled HDR light stage. World units at z=0 coincide with the poster.
+// Open the camera above the original garden without rescaling the field of view.
+const skyTop = page === 1 && variant === 'bloomFluxDawn' ? 240 : 0;
 const W = 1080,
-  H = 1440,
+  H = 1440 + skyTop,
   SS = 2;
 const { sin, cos, pow, sqrt, PI, abs, exp, max, min } = Math,
   TAU = PI * 2;
@@ -20,6 +22,7 @@ renderer.debug.onShaderError = (gl, p, v, f) => {
   throw Error(gl.getProgramInfoLog(p) + gl.getShaderInfoLog(v) + gl.getShaderInfoLog(f));
 };
 const camera = new THREE.PerspectiveCamera((2 * Math.atan(720 / 1400) * 180) / PI, W / H, 5, 9000);
+if (skyTop) camera.setViewOffset(W, 1440, 0, -skyTop, W, H);
 camera.position.z = 1400;
 const scene = new THREE.Scene();
 const timeUniform = { value: 0 };
@@ -90,7 +93,7 @@ function field(code, order = -10, uniforms = {}) {
           .map((name) => `uniform sampler2D ${name};`)
           .join('\n') +
         base +
-        `void main(){vec2 p=pixel();float x=p.x,y=p.y;vec3 c=vec3(0.); ${code}
+        `void main(){vec2 p=pixel()-vec2(0.,${skyTop}.);float x=p.x,y=p.y;vec3 c=vec3(0.); ${code}
  gl_FragColor=vec4(c,1.);}`,
       depthTest: false,
       depthWrite: false,

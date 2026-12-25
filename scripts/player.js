@@ -46,7 +46,7 @@ function controls(s) {
 }
 function togglePlay() {
   const s = playback;
-  if (!s) return;
+  if (!s || s.exporting) return;
   playing = !playing;
   s.last = null;
   controls(s);
@@ -64,7 +64,7 @@ function activeChoreo() {
 
 function jumpSlide(dir) {
   const s = playback;
-  if (!s) return;
+  if (!s || s.exporting) return;
   const idles = s.plan.clips.filter((c) => c.phase === 'idle');
   if (idles.length <= 1) return;
   const curIdx = s.clip ? idles.findIndex((c) => c.a === (s.clip.b || s.clip.a)) : 0;
@@ -104,6 +104,9 @@ function start(mode) {
   if (isCosmosChoreo) document.body.classList.add('cosmos-theater');
   const screen = node('div', '', workspace);
   screen.id = 'screen';
+  const height = sourceTheme() === 'cosmos' ? 1680 : 1440;
+  screen.style.width = 'min(100cqw,' + (108000 / height) + 'cqh)';
+  screen.style.aspectRatio = '1080 / ' + height;
   if (choreo?.paper) screen.style.background = choreo.paper;
   screen.onclick = () => {
     if (playback) togglePlay();
@@ -127,6 +130,7 @@ function start(mode) {
     screen,
     fxCanvas,
     fxCtx,
+    height,
     choreo,
     frames: new Map(),
     time: 0,
@@ -137,6 +141,7 @@ function start(mode) {
   playing = true;
   controls(s);
   $('#timeline').hidden = false;
+  $('#downloadVideo').hidden = mode !== 'deck';
   if ($('#prevSlide')) $('#prevSlide').hidden = mode !== 'deck';
   if ($('#nextSlide')) $('#nextSlide').hidden = mode !== 'deck';
   $('#seek').max = plan.total;
@@ -172,7 +177,7 @@ function describe(c) {
   return [c.a, c.b].filter(Boolean).map(slideLabel).join(' → ') + ' · ' + kindLabel;
 }
 function seek(time) {
-  if (!playback) return;
+  if (!playback || playback.exporting) return;
   if (playing) togglePlay();
   playback.time = Math.max(0, Math.min(playback.plan.total, time));
   showTime(playback);
@@ -201,19 +206,41 @@ function loadFrame(s, x) {
   const item = { host };
   s.frames.set(x, item);
   item.ready = (async () => {
+    let videoFonts, videoImage;
     if (offline) {
+      videoFonts = movie.videoFonts[ids.indexOf(x.page)];
       const template = document.createElement('template');
       template.innerHTML = movie.cards[ids.indexOf(x.page)];
       root.append(template.content);
-      root.querySelector('image')?.setAttribute('data-part', 'background');
+      const img = root.querySelector('image');
+      if (img && movie.theme === 'cosmos') {
+        img.dataset.part = 'background';
+        if (!reduced.matches && CosmosDesign.livePages.has(x.page)) {
+          try {
+            const scene = window.liveScene(movie.scenes[ids.indexOf(x.page)], x.v.visual);
+            host.scene = scene;
+            const layer = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+            for (const key of ['width', 'height', 'transform', 'data-part'])
+              if (img.hasAttribute(key)) layer.setAttribute(key, img.getAttribute(key));
+            scene.domElement.style.cssText = 'width:100%;height:100%;display:block;pointer-events:none';
+            layer.append(scene.domElement);
+            img.replaceWith(layer);
+          } catch (err) {
+            console.warn('Using prerendered Cosmos background', x.page, err);
+            $('#note').textContent = movie.en ? 'WebGL unavailable · Reduced effects' : 'WebGL 不可用，已切换为简化动画';
+          }
+        }
+      }
     } else {
       const response = await request('/preview', {
         presets: draft,
         theme: sourceTheme(),
         lang: $('#lang').value,
         page: x.page,
+        video: s.mode === 'deck',
       });
       if (!host.isConnected) return null;
+      videoFonts = response.videoFonts;
       await mountSlide(response, serial, root, x.v, x.page);
     }
     if (!host.isConnected) {
@@ -227,6 +254,7 @@ function loadFrame(s, x) {
       const image = new Image();
       image.src = url;
       await image.decode();
+      videoImage = image;
     }
     const cosmos =
       typeof CosmosMotion !== 'undefined' && CosmosMotion.isCosmos(x)
@@ -234,6 +262,7 @@ function loadFrame(s, x) {
         : null;
     return {
       host,
+      videoFonts, videoImage,
       svg,
       bg,
       cosmos,
@@ -246,6 +275,7 @@ function loadFrame(s, x) {
 async function prepare(s, c, version) {
   clearTimeout(s.preloadTimer);
   s.loading = true;
+  if (!s.exporting) $('#downloadVideo').disabled = true;
   s.last = null;
   const [left, right] = await Promise.all([loadFrame(s, c.a), loadFrame(s, c.b)]);
   if (playback !== s || version !== s.version) return;
@@ -288,6 +318,7 @@ async function prepare(s, c, version) {
   s.right = right;
   s.clip = c;
   s.loading = false;
+  $('#downloadVideo').disabled = false;
   for (const f of [left, right])
     if (f) {
       f.host.style.cssText = 'visibility:visible;z-index:' + (f === right ? 2 : 1);
@@ -314,7 +345,7 @@ async function prepare(s, c, version) {
   const segs = $('#segments')?.children || [];
   for (let i = 0; i < segs.length; i++) segs[i].setAttribute('aria-current', String(i === clipIdx));
   // Preload next slide after idle begins so enter -> idle handoff never hiccups.
-  if (c.phase === 'idle' && next) {
+  if (!s.exporting && c.phase === 'idle' && next) {
     const target = next.b || next.a;
     if (target && !s.frames.has(target)) {
       s.preloadTimer = setTimeout(() => {
@@ -331,6 +362,7 @@ function showTime(s) {
   if (c !== s.clip || s.loading) {
     $('#phase').textContent = describe(c);
     const version = ++s.version;
+    if (s.exporting) return prepare(s, c, version);
     prepare(s, c, version).catch((err) => {
       if (s !== playback || version !== s.version) return;
       stopPlay();

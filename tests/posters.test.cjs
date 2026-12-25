@@ -133,6 +133,12 @@ test('AI edition uses the approved profile ticket once, replacing only the impre
     const html = fs.readFileSync(deck.player, 'utf8');
     assert.match(html, /const movie = {"ids":.*?"theme":"cosmos"/);
     assert.match(html, /const CosmosFX/);
+    assert.match(html, /id="downloadVideo">下载视频/);
+    assert.match(html, /"videoFonts":\["@font-face/);
+    assert.match(html, /new VideoEncoder/);
+    assert.match(html, /window.liveScene=function/);
+    assert.match(html, /renderer.setTime =/);
+    assert.match(html, /"scenes":\[1,2,3,4,10,5,11,12,13,14,6,15,16,7,8,9\]/);
     assert.doesNotMatch(html, /<script src=|href="optics:|analysis-scope/);
     assert.ok(!html.includes(ticket) && !html.includes(note.why));
     assert.equal(html.includes(note.impression), deck === ai);
@@ -200,7 +206,10 @@ test('all poster themes use a personal running title and repository footer', () 
         name: 'OLD_FOOTER',
       });
       cards.forEach((card, index) => {
-        assert.equal(card.includes('y="77" text-anchor="middle"'), index > 0 && index < cards.length - 1);
+        const height = theme === 'cosmos' ? 1680 : 1440;
+        assert.ok(card.includes(`viewBox="0 0 1080 ${height}"`));
+        assert.equal(card.includes(`y="${theme === 'cosmos' ? 94 : 77}" text-anchor="middle"`), index > 0 && index < cards.length - 1);
+        if (theme === 'cosmos' && !index) assert.match(card, /<image width="1080" height="1680"/);
         assert.equal(
           card.includes('我的 Agent 年度报告'),
           (index > 0 && index < cards.length - 1) || ((theme === 'cosmos' || theme === 'proof') && index === 0),
@@ -253,7 +262,7 @@ test('poster copy and sizes use report data and leave out redundant captions', (
     /按基础单价折算|按我发出的消息数排名|均记录了模型|一天 24 小时|同一条消息也能|高峰时段 ·/,
   );
   assert.match(cards[1], /这一年，你和 Agent 聊了/);
-  assert.match(cards[1], /y="336"[^>]*>164<.*y="336"[^>]*>天</s);
+  assert.match(cards[1], /y="276"[^>]*>164<.*y="276"[^>]*>天</s);
   assert.doesNotMatch(cards[15], /<path [^>]*stroke=/);
   assert.match(cards[1], /最忙的一天 04\.29\s+·\s+66 条消息/);
   assert.match(cards[1], /你一共发了 3,842 条消息</);
@@ -327,7 +336,7 @@ test('Token totals fit the shared hero line from one digit to the largest safe i
     const tokens = count.toLocaleString('en-US');
     const svg = artwork({ ...d, billing: { ...d.billing, tokens } }).cards[2];
     const line = svg.match(
-      /<text x="80" y="336" text-anchor="start"[^>]*font-size="([^"]+)"[^>]*>([^<]+)<\/text>/,
+      /<text x="80" y="276" text-anchor="start"[^>]*font-size="([^"]+)"[^>]*>([^<]+)<\/text>/,
     );
     assert.equal(line[2], tokens);
     const size = Number(line[1]);
@@ -582,14 +591,14 @@ test('Cosmos uses shared heading and hero baselines in both languages', () => {
     for (const [i, { id }] of d.plan.entries()) {
       if (['cover', 'closing'].includes(id)) continue;
       if (id === 'rhythm') {
-        assert.match(cards[i], /<text x="80" y="192"[^>]*data-part="hour-title".*data-part="peak-hour".*data-part="peak-label".*data-part="headline".*data-part="week-chart"/s);
+        assert.match(cards[i], /<text x="80" y="108"[^>]*data-part="hour-title".*data-part="peak-hour".*data-part="peak-label".*data-part="headline".*data-part="week-chart"/s);
         assert.doesNotMatch(cards[i], /data-part="hero"/);
         continue;
       }
-      assert.match(cards[i], /<text x="80" y="192"/, id);
+      assert.match(cards[i], /<text x="80" y="108"/, id);
       if (id === 'courtesy' && d.plan[i].mode === 'dry')
-        assert.match(cards[i], /<text [^>]*x="80" y="368"[^>]*>“/);
-      else if (!['thread', 'letter'].includes(id)) assert.match(cards[i], /<text x="80" y="336"/, id);
+        assert.match(cards[i], /<text [^>]*x="80" y="313"[^>]*>“/);
+      else if (!['thread', 'letter'].includes(id)) assert.match(cards[i], /<text x="80" y="276"/, id);
     }
     const model = cards[d.plan.findIndex(p => p.id === 'models')];
     assert.doesNotMatch(model, />(未知|Unknown)</);
@@ -766,13 +775,12 @@ test('Cosmos footers follow tool counts, quiet weekdays and message length share
   assert.match(render('direction'), /印在我的工牌上/);
 });
 
-test('Cosmos switches from novels to encyclopedias at one complete set', () => {
-  for (const [lang, threshold, small, large] of [
-    ['zh', 370000000, '红楼梦', '永乐大典'],
-    ['en', Math.ceil(44000000 / 0.75), 'Moby-Dick', 'Encyclopaedia Britannica'],
-  ]) {
-    assert.equal(equivalent(threshold - 1, lang, 'cosmos').book, small);
-    assert.equal(equivalent(threshold, lang, 'cosmos').book, large);
-    assert.equal(equivalent(threshold, lang, 'paper').book, small);
+test('one reference book per language across usage scales, except frozen paper', () => {
+  for (const theme of ['cosmos', 'proof', 'mint']) {
+    for (const n of [1, 484872, 724620, 370000000, 10000000000]) {
+      assert.deepEqual(equivalent(n, 'zh', theme), { book: '红楼梦', copies: n / 724620 });
+      assert.deepEqual(equivalent(n, 'en', theme), { book: 'Moby-Dick', copies: n * 0.75 / 214053 });
+    }
   }
+  assert.equal(equivalent(484872, 'zh', 'paper').book, '三国演义');
 });

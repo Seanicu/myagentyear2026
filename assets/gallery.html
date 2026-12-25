@@ -23,7 +23,7 @@ nav{display:flex;gap:14px}
 header a,header button{font-size:14px;white-space:nowrap;font-weight:550;display:flex;align-items:center;gap:6px;min-height:44px}
 svg{width:18px;height:18px;display:block}
 main{flex:1;display:flex;align-items:center;justify-content:center;gap:var(--gap)}
-#deck{width:min(100vw - 148px, (100svh - 143px) * .75, 900px);position:relative;aspect-ratio:3 / 4;isolation:isolate;box-shadow:0 12px 35px #23232013,0 1px 4px #2323200a}
+#deck{width:min(100vw - 148px, (100svh - 143px) * {{ratio}}, 900px);position:relative;aspect-ratio:1080 / {{height}};isolation:isolate;box-shadow:0 12px 35px #23232013,0 1px 4px #2323200a}
 #deck img{width:100%;height:100%;display:block;object-fit:contain;touch-action:pan-y pinch-zoom;-webkit-user-drag:none;user-select:none}
 #deck img[hidden], [hidden]{display:none!important}
 .move{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid color-mix(in srgb,currentColor 35%,transparent)}
@@ -44,7 +44,7 @@ output{white-space:nowrap;flex-shrink:0;font:600 13px Menlo,monospace;font-varia
 #board button[aria-current=true] span:before{content:"● ";font-size:10px}
 body[data-space=true] #board{gap:24px 16px;padding:8px 0 24px}
 body[data-space=true] #board button{min-width:0;gap:10px;padding:0;align-content:start}
-body[data-space=true] #board img{aspect-ratio:3/4;outline:1px solid #afcaf91f;outline-offset:0}
+body[data-space=true] #board img{aspect-ratio:1080 / {{height}};outline:1px solid #afcaf91f;outline-offset:0}
 body[data-space=true] #board button:is(:hover,[aria-current=true]) img{outline:2px solid #a3e4fd}
 body[data-space=true] #board button span{font:500 13px/1.5 system-ui;font-variant-numeric:tabular-nums;color:#b2c4db;opacity:1}
 body[data-space=true] #board button[aria-current=true] span{color:#a3e4fd}
@@ -57,13 +57,13 @@ body[data-space=true] #board button[aria-current=true] span:before{content:none}
 @media(max-width:680px){
  header{height:auto;min-height:58px}h1{font-size:14px}header small{display:block;margin:0;font-size:11px}
  header a,header button{font-size:13px}
- #deck{width:min(100vw,(100svh - 126px) * .75)}
+ #deck{width:min(100vw,(100svh - 126px) * {{ratio}})}
  .move{display:none}footer{height:68px;gap:12px}
  #pages button{width:min(calc((100vw - 102px) / var(--count)),30px)}
  body[data-space=true] #board{gap:16px 8px}
  #board{gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}nav{gap:10px}
 }
-@media(max-height:520px) and (orientation:landscape){header{height:44px}footer{height:46px}#deck{width:calc((100svh - 90px) * .75)}}
+@media(max-height:520px) and (orientation:landscape){header{height:44px}footer{height:46px}#deck{width:calc((100svh - 90px) * {{ratio}})}}
 @media(prefers-reduced-motion:no-preference){
  #deck img:not([hidden]){animation:appear .28s ease-out}
  @keyframes appear{from{opacity:.4;transform:translateY(5px)}}
@@ -101,7 +101,7 @@ board.style.setProperty('--cols',titles.length<=9?3:4);
 const paper=['#ede9df','#ffdfd6','#e4def5','#191923','#f0f3d6','#dee3fe','#ffdfd6','#e4def5','#ede9df','#f0f3d6','#e4def5','#191923','#ede9df','#e4def5','#ede9df','#f0f3d6'];
 function tint(){if({{space}}){document.body.style.background="#060a12";document.body.style.color="#eaf5ff";return}if({{proof}}){document.body.style.background="#e6e1d5";document.body.style.color="#181715";return}document.body.style.background=board.hidden?paper[scenes[selected]-1]:'#ebeae5';document.body.style.color=[4,12].includes(scenes[selected])&&board.hidden?'#fff7e6':'#161617'}
 titles.forEach((title,i)=>{
- const img=new Image(1080,1440);img.src=images[i];img.alt=title;img.hidden=true;deck.append(img);
+ const img=new Image(1080,{{height}});img.src=images[i];img.alt=title;img.hidden=true;deck.append(img);
  const button=document.createElement('button');button.setAttribute('aria-label',title);button.title=title;button.onclick=()=>show(i);pages.append(button);
  const thumb=button.cloneNode(),copy=img.cloneNode(),caption=document.createElement('span');
  copy.hidden=false;copy.loading='lazy';caption.textContent=pad(i+1)+'  '+title;thumb.append(copy,caption);thumb.onclick=e=>{overview(false);show(i);if(!e.detail)toggle.focus({preventScroll:true})};board.append(thumb);

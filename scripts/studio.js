@@ -514,7 +514,7 @@ let until = 0,
 $('section').addEventListener(
   'wheel',
   (e) => {
-    if (theater || e.ctrlKey || !e.deltaY) return;
+    if (theater || playback?.exporting || e.ctrlKey || !e.deltaY) return;
     e.preventDefault();
     const t = performance.now();
     if (t < until) {
@@ -589,7 +589,10 @@ const fontFamilies = [
   'PosterGrotesk, PosterLight',
 ];
 function cover(svg, config) {
-  for (const el of [...svg.children]) if (!['defs', 'image'].includes(el.localName)) el.remove();
+  const image = svg.querySelector('image');
+  svg.replaceChildren(svg.querySelector('defs'), image);
+  if (gardenPalette(config)?.[config.art] === 'bloomFluxDawn') image.setAttribute('height', 1680);
+  else image.setAttribute('transform', 'translate(0 120)');
   if (config.layout === 2) return;
   const title = draft.cover.text.title[lang()],
     dark = ['loft', 'shore'].includes(config.art);
@@ -610,7 +613,7 @@ function cover(svg, config) {
     el.textContent = value;
     return el;
   }
-  const dy = config.art === 'swell' ? 79 : 0;
+  const dy = config.art === 'swell' ? 189 : 110;
   if (config.layout === 0 && title.includes('Agent')) {
     const headline = text('Agent', 208 + dy, 198, -5);
     headline.dataset.hero = '1';
@@ -622,7 +625,7 @@ function cover(svg, config) {
     );
   } else text(title, 255 + dy, 91, 2);
   text('2026', 385 + dy, 29, 9);
-  text('myagentyear2026', 1381, 22, 2);
+  text('myagentyear2026', 1607, 22, 2);
 }
 const workspace = $('#workspace');
 const bgUrls = [];
@@ -656,7 +659,7 @@ async function mount(markup, ticket) {
     peer.onclick = () => switchTo(i);
     // Isolate repeated SVG gradient, mask and clip-path IDs across slides.
     const root = peer.attachShadow({ mode: 'open' });
-    node('style', 'svg{display:block;width:min(100cqw,75cqh);height:auto}', root);
+    node('style', 'svg{display:block;width:min(100cqw,75cqh);height:auto}svg[height="1680"]{width:min(100cqw,64.285714cqh)}', root);
     await mountSlide(markup, ticket, root, book.variants[i]);
   }
   return mode;
@@ -712,6 +715,11 @@ async function mountSlide(markup, ticket, target, config, slideId = page) {
       svg.prepend(bg);
       for (const r of svg.querySelectorAll(':scope > rect[width="1080"]')) r.setAttribute('opacity', '0');
     }
+    if (sourceTheme() === 'cosmos') {
+      svg.querySelector('g[data-matte]')?.remove();
+      bg.setAttribute('height', 1680);
+      bg.setAttribute('transform', art ? '' : 'translate(0 -120)');
+    }
     bg.setAttribute('href', bgUrl);
     bg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
     if (primary) release();
@@ -747,15 +755,17 @@ async function mountSlide(markup, ticket, target, config, slideId = page) {
           const scene = lastScene === key ? renderer : window.liveScene(art ? 1 : number, sceneArt);
           canvas = document.createElement('canvas');
           canvas.width = 1080;
-          canvas.height = 1440;
-          canvas.getContext('2d').drawImage(scene.domElement, 0, 0, 1080, 1440);
+          canvas.height = Number(img.getAttribute('height'));
+          canvas.getContext('2d').drawImage(scene.domElement, 0, 0, 1080, canvas.height);
           if (scene !== renderer) {
             scene.dispose();
             scene.forceContextLoss();
           }
         }
         canvas.style.cssText = 'width:100%;height:100%;display:block;pointer-events:none';
-        const foreign = svgNode('foreignObject', { width: 1080, height: 1440 }, svg);
+        const foreign = svgNode('foreignObject', {
+          width: 1080, height: img.getAttribute('height'), transform: img.getAttribute('transform') || '',
+        }, svg);
         img.replaceWith(foreign);
         foreign.append(canvas);
         mode = 'WebGL + SVG';
@@ -815,7 +825,7 @@ function indexLayers(svg, config, primary, slideId) {
     ...svg.querySelectorAll(
       'g[data-part],text,image,foreignObject,path,circle,ellipse,rect,line,polyline,polygon,use',
     ),
-  ].filter((el) => !el.closest('defs,clipPath,mask,pattern'));
+  ].filter((el) => !el.closest('defs,clipPath,mask,pattern,[data-matte]'));
   const counts = {};
   const unique = new Map();
   for (const el of layers)
@@ -994,7 +1004,7 @@ function snapshot() {
       'image',
       {
         width: 1080,
-        height: 1440,
+        height: foreign.getAttribute('height'),
         href: renderer.domElement.toDataURL(),
         transform: foreign.getAttribute('transform') || '',
       },
@@ -1044,8 +1054,8 @@ $('#png').onclick = async () => {
     const im = await imageOfPage();
     const canvas = document.createElement('canvas');
     canvas.width = 2160;
-    canvas.height = 2880;
-    canvas.getContext('2d').drawImage(im, 0, 0, 2160, 2880);
+    canvas.height = im.naturalHeight * 2;
+    canvas.getContext('2d').drawImage(im, 0, 0, 2160, canvas.height);
     canvas.toBlob((blob) => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);

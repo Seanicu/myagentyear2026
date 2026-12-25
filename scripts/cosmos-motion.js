@@ -57,6 +57,7 @@ const CosmosMotion = (() => {
   // How many ms of page content reveal overlap the tail of an incoming edge
   // before handing off seamlessly into the page's idle stay (zero snap!).
   const HANDOFF_MS = 280;
+  const REMARK_DELAY_MS = 500;
 
   // Curated unhurried reading rhythm per page (ms).
   // Reveal unfolds silkily over the first ~3.5-4.4s, leaving ~2.5-3.2s of calm contemplation.
@@ -118,10 +119,11 @@ const CosmosMotion = (() => {
 
   function portalAnchor(a, bg) {
     const projected = bg?.querySelector?.('canvas')?.dataset.screen?.split(',').map(Number);
-    if (projected && projected.length === 2 && projected.every(Number.isFinite)) return projected;
-    if (a?.v.art === 'loft') return [0.506, 0.554];
-    if (a?.v.art === 'shore') return [0.492, 0.56];
-    return [0.5, 752 / 1440];
+    if (projected && projected.length === 2 && projected.every(Number.isFinite))
+      return [projected[0], (120 + 1440 * projected[1]) / 1680];
+    if (a?.v.art === 'loft') return [0.506, (120 + 1440 * 0.554) / 1680];
+    if (a?.v.art === 'shore') return [0.492, (120 + 1440 * 0.56) / 1680];
+    return [0.5, (752 + (a?.v.art === 'bloomFlux' && a.v.color === 5 ? 240 : 120)) / 1680];
   }
 
   function enterMs(slide) {
@@ -229,7 +231,7 @@ const CosmosMotion = (() => {
       q('[data-part="running-title"]'),
       q('[data-part="author"]'),
       q('[data-part="page-number"]'),
-      ...qa('path[transform*="417 1357"]'),
+      ...qa('path[transform*="417 1583"]'),
     ].filter(Boolean);
     const chrome = chromeEls.map((el) => track(el, 540, 720)).filter(Boolean);
     const chromeSet = new Set(chromeEls);
@@ -303,11 +305,11 @@ const CosmosMotion = (() => {
       case 'days': {
         const numEl = q('[data-part="hero-number"]');
         const unitEl = q('[data-part="hero-unit"]');
-        actor.extra.heroNumber = numEl ? track(numEl, 240, 336) : null;
-        actor.extra.heroUnit = unitEl ? track(unitEl, 420, 336) : null;
+        actor.extra.heroNumber = numEl ? track(numEl, 240, 276) : null;
+        actor.extra.heroUnit = unitEl ? track(unitEl, 420, 276) : null;
         const counter = parseCounter(numEl);
         if (counter) actor.counters.push(counter);
-        actor.extra.months = qa('[data-part^="month-"]').map((el, i) => track(el, 540, 639 + i * 42));
+        actor.extra.months = qa('[data-part^="month-"]').map((el, i) => track(el, 540, 639 + i * 46));
         const cal = q('[data-part="calendar"]');
         if (cal) {
           actor.extra.calHeaders = [...cal.children]
@@ -326,9 +328,11 @@ const CosmosMotion = (() => {
         }
         const footerEls = [
           ...pageTexts.filter((el) => el !== numEl && el !== unitEl),
-          ...qa(':scope > circle[cy="1184"]'),
+          ...qa('[data-stage] > circle[cy="1232"]'),
         ];
+        const summary = footerEls.findIndex((el) => el.getAttribute('y') === '1360');
         actor.extra.footer = footerEls.map((el) => track(el, 540, 1220));
+        actor.extra.summary = actor.extra.footer[summary];
         break;
       }
       case 'usage': {
@@ -353,7 +357,7 @@ const CosmosMotion = (() => {
           const monthIdx = Math.max(0, Math.min(11, Math.round((cx - 329) / 59)));
           return { el: track(el, cx, cy), monthIdx };
         });
-        const gridPaths = qa(':scope > path[stroke="#afcaf9"], :scope > circle[fill="#36425c"]').map((el) =>
+        const gridPaths = qa('[data-stage] > path[stroke="#afcaf9"], [data-stage] > circle[fill="#36425c"]').map((el) =>
           track(el, 540, 915),
         );
         const headerTexts = pageTexts.filter((el) => Number(el.getAttribute('x')) >= 300);
@@ -535,7 +539,7 @@ const CosmosMotion = (() => {
       }
       case 'courtesy': {
         const quoteEl = pageTexts.find((el) => Number(el.getAttribute('font-size')) > 95);
-        actor.extra.quote = quoteEl ? track(quoteEl, 420, 368) : null;
+        actor.extra.quote = quoteEl ? track(quoteEl, 420, 313) : null;
         const dlg = q('[data-dialogue]');
         if (dlg) {
           const bubbles = [...dlg.querySelectorAll(':scope > g')].map((el, idx) => {
@@ -721,7 +725,11 @@ const CosmosMotion = (() => {
           const k = easeOut(sub(ms, 3150, 720));
           setMotion(el, k, `scale(${mix(0.76, 1, k).toFixed(4)})`);
         });
-        (ex.footer || []).forEach((el, i) => setMotion(el, ...step(3360 + Math.min(i, 4) * 90, 760, 12)));
+        (ex.footer || []).forEach((el, i) => {
+          // Delay the concluding sentence only, leaving the calendar legend in place.
+          const delay = el === ex.summary ? REMARK_DELAY_MS : 0;
+          setMotion(el, ...step(3360 + Math.min(i, 4) * 90 + delay, 760, 12));
+        });
         break;
       }
       case 'usage': {
@@ -858,7 +866,7 @@ const CosmosMotion = (() => {
           const k = easeOut(sub(ms, 3150 + i * 110, 620));
           setMotion(el, k, `scale(${mix(0.65, 1, k).toFixed(4)})`);
         });
-        (ex.rateTexts || []).forEach((el, i) => setMotion(el, ...step(3620 + i * 110, 760, 12)));
+        (ex.rateTexts || []).forEach((el, i) => setMotion(el, ...step(3620 + REMARK_DELAY_MS + i * 110, 760, 12)));
         break;
       }
       case 'style': {
@@ -910,7 +918,7 @@ const CosmosMotion = (() => {
     }
 
     actor.remarks.forEach((el, i) => {
-      setMotion(el, ...step(remarkStart + i * 520, 840, 14));
+      setMotion(el, ...step(remarkStart + REMARK_DELAY_MS + i * 520, 840, 14));
     });
   }
 

@@ -36,7 +36,7 @@ const page = `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 ${fonts.map((name) => '@font-face{font-family:' + name + ';src:url(/' + name + '.ttf)}').join('')}
 *{box-sizing:border-box}html{background:${theme === 'proof' ? '#e6e1d5' : '#11151e'};color:${theme === 'proof' ? '#181715' : '#e7ecfa'};scroll-snap-type:y proximity}
 body{margin:0}section{min-height:100svh;scroll-snap-align:center;display:grid;place-items:center;padding:12px 0}
-svg{width:min(calc((100svh - 24px)*.75),calc(100vw - 116px),1080px);height:auto;display:block;box-shadow:0 8px 38px #03040885}
+svg{width:min(calc((100svh - 24px)*${theme === 'cosmos' ? 9/14 : .75}),calc(100vw - 116px),1080px);height:auto;display:block;box-shadow:0 8px 38px #03040885}
 nav{position:fixed;right:12px;top:50%;transform:translateY(-50%);display:grid;gap:2px}
 a{display:grid;place-items:center;width:34px;height:clamp(23px,5vh,38px);color:#8694ae;font:14px PosterMono,monospace;text-decoration:none}
 #overview{position:fixed;top:12px;left:12px;z-index:2;font:14px system-ui;color:#eaf5ff;background:#1a2438;border:1px solid #35405a;border-radius:8px;padding:8px 14px;cursor:pointer}
@@ -49,7 +49,7 @@ html.overview{scroll-snap-type:none}
 @media(max-width:960px){.overview main{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:680px){.overview main{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-inline:8px}}
 a[aria-current=true],a:hover{color:#fff;background:#263147;border-radius:6px}
-@media(max-width:580px){nav{display:none}svg{width:min(100vw,calc((100svh - 24px)*.75))}}
+@media(max-width:580px){nav{display:none}svg{width:min(100vw,calc((100svh - 24px)*${theme === 'cosmos' ? 9/14 : .75}))}}
 </style>
 <button id="overview" aria-pressed="false">总览</button><main>${posters}</main><nav aria-label="海报导航">${titles.map((t, i) => `<a title="${t}" href="#poster-${i + 1}">${i + 1}</a>`).join('')}</nav>
 <script>

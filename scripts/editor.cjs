@@ -73,27 +73,13 @@ function editor(target = file, workspace = process.env.COSMOS_STUDIO_DIR) {
           res.setHeader('Content-Type', 'image/jpeg');
           return res.end(fs.readFileSync(src));
         }
+        if (url === '/video.js') {
+          res.setHeader('Content-Type', 'application/javascript');
+          return res.end(require('../src/report/video.cjs').videoScript());
+        }
         if (url === '/scenes.js') {
           res.setHeader('Content-Type', 'application/javascript');
-          let three;
-          try {
-            three = require.resolve('three', {
-              paths: [path.resolve(__dirname, '../out/studio'), __dirname],
-            });
-          } catch {
-            return res.end('window.sceneAvailable=false');
-          }
-          const sources = ['studio', 'passage', 'atlas', 'signal', 'yearbook', 'constellations', 'covers', 'shore', 'swell']
-            .map((name) => fs.readFileSync(path.join(__dirname, 'cosmos', name + '.js'), 'utf8'))
-            .join('\n');
-          return res.end(`{const THREE={};(function(exports){${fs.readFileSync(three, 'utf8')}})(THREE);
-          window.liveScene=function(page,variant){${sources}
-            try{
-              const fn=({loft,shore,bloom,bloomFlux,bloomFluxDawn,bloomDawn,bloomIce,porthole,tide,swell,dawnGate,galaxy,relay,polarity,likeness,particleDawn,clearTheatre,silicon,swarm,faders,compass,checklist,neural,well})[variant];
-              if(['shore','loft','swell'].includes(variant))fn();else draw(fn);
-              return renderer;
-            }catch(err){renderer.dispose();renderer.forceContextLoss();throw err;}
-          }}`);
+          return res.end(require('../src/report/scenes.cjs').sceneScript());
         }
         if (url === '/data') {
           const bytes = fs.readFileSync(target);
@@ -128,7 +114,11 @@ function editor(target = file, workspace = process.env.COSMOS_STUDIO_DIR) {
         return send(result.conflict ? 409 : 200, result);
       }
       validate(input.presets);
-      if (url === '/preview') return send(200, preview(input));
+      if (url === '/preview') {
+        const frame = preview(input);
+        if (input.video) frame.videoFonts = require('../src/report/video.cjs').videoFonts(frame.svg);
+        return send(200, frame);
+      }
       if (input.version !== version(fs.readFileSync(target)))
         return send(409, { error: '文件已在别处更新，请先复制改动，再刷新页面。' });
       const bytes = JSON.stringify(input.presets, null, 2) + '\n';

@@ -31,7 +31,7 @@ function run(dir, args, exit = 0) {
 function file(root, name) {
   return fs.readFileSync(path.join(root, name));
 }
-function inspect(root, dir, n) {
+function inspect(root, dir, n, height = 1680) {
   const share = path.join(root, dir, 'share');
   const files = unzipSync(file(share, 'posters.zip'));
   assert.equal(Object.keys(files).length, n);
@@ -39,7 +39,7 @@ function inspect(root, dir, n) {
     const b = file(share, name);
     assert(b.equals(bytes));
     assert.equal(b.readUInt32BE(16), 1080);
-    assert.equal(b.readUInt32BE(20), 1440);
+    assert.equal(b.readUInt32BE(20), height);
   }
   for (const folder of ['private', 'share']) {
     for (const name of fs.readdirSync(path.join(root, dir, folder))) {
@@ -95,7 +95,7 @@ test('CLI private quote approval, two-tone theme, no raw text or fees on public 
     'v1',
   ]);
   assert.equal(JSON.parse(o.stdout).posters, 6);
-  const summary = inspect(r, 'v1', 6);
+  const summary = inspect(r, 'v1', 6, 1440);
   assert.equal(summary.users, 4);
   assert.ok(summary.yearbook.typing.total);
   assert.equal(summary.posterPlan.at(-1).number,summary.posterPlan.length);

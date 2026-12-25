@@ -780,3 +780,10 @@ body.full.cosmos-theater #play {
 body.full #openPlayer, body.theater .bar { display: none; }
 body.theater:not(.running) #note { display: block; }
 #openPlayer { background: #4134a5; color: white; }
+#downloadVideo { white-space: nowrap; background: #c1d9ff; color: #102542; font-weight: 600; }
+#videoStatus { text-align: center; }
+#videoStatus a { color: #b6d9ff; }
+@media(max-width: 620px) {
+  #timeline .row { flex-wrap: wrap; gap: 4px; }
+  #phase { display:none; }
+}

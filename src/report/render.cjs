@@ -115,6 +115,8 @@ function publish(share, s, opts, ids, buffers, cards) {
   const en = opts.lang === 'en';
   const fields = {
     space: String(space),
+    height: space ? 1680 : 1440,
+    ratio: space ? 9 / 14 : 3 / 4,
     proof: String(proof),
     locale: en ? 'en' : 'zh-CN',
     title: require('./pages.cjs').reportTitle(en),
@@ -150,6 +152,7 @@ function publish(share, s, opts, ids, buffers, cards) {
     gallery: path.join(share, 'index.html'),
     archive: path.join(share, 'posters.zip'),
     images: Object.keys(files).map((name) => path.join(share, name)),
+    theme: opts.theme,
     posters: buffers.length,
   };
 }
@@ -183,7 +186,9 @@ async function personalized(root, meta, copy) {
   const original = meta.ids || Object.keys(scenes).filter((id) => scenes[id][0] <= 9);
   const pair = ['impression', 'letter'];
   const ids = [...original.filter((id) => !pair.includes(id) && id !== 'closing'), ...pair, 'closing'];
-  const redraw = ids.length !== original.length;
+  const oldSize = meta.theme === 'cosmos' &&
+    fs.readFileSync(path.join(root, 'share', '01.png')).readUInt32BE(20) !== 1680;
+  const redraw = ids.length !== original.length || (oldSize && !!meta.redraw);
   const d = {
     ...meta.redraw,
     ...meta,
@@ -200,6 +205,14 @@ async function personalized(root, meta, copy) {
           ? images[pair.indexOf(id)]
           : fs.readFileSync(path.join(root, 'share', pad(i + 1) + '.png')),
       );
+  if (oldSize && !redraw) {
+    // A legacy ticket may lack the data needed to redraw unchanged pages.
+    // Center those original prints at native size in the taller edition.
+    await init();
+    files.forEach((bytes, i) => {
+      if (!pair.includes(ids[i])) files[i] = png('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1680"><rect width="1080" height="1680" fill="#02040a"/><image y="120" width="1080" height="1440" xlink:href="data:image/png;base64,' + bytes.toString('base64') + '"/></svg>');
+    });
+  }
   const staging = fs.mkdtempSync(path.join(root, '.ai-'));
   const final = path.join(root, 'ai');
   try {
@@ -207,7 +220,7 @@ async function personalized(root, meta, copy) {
     // Older tickets only contain enough data to draw the replacement pair.
     const frames = redraw ? cards : meta.redraw ? artwork(d).cards : ids.map((id, i) =>
       pair.includes(id) ? cards[pair.indexOf(id)] :
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1440"><image width="1080" height="1440" href="data:image/png;base64,' + files[i].toString('base64') + '"/></svg>');
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 ${files[i].readUInt32BE(20)}"><image width="1080" height="${files[i].readUInt32BE(20)}" href="data:image/png;base64,` + files[i].toString('base64') + '"/></svg>');
     publish(share, meta, meta, ids, files, frames);
     fs.renameSync(staging, final);
   } catch (e) {
@@ -219,6 +232,7 @@ async function personalized(root, meta, copy) {
     player: path.join(dir, 'player.html'),
     gallery: path.join(dir, 'index.html'),
     archive: path.join(dir, 'posters.zip'),
+    theme: meta.theme,
     posters: files.length,
     images: files.map((_, i) => path.join(dir, pad(i + 1) + '.png')),
     renderer,

@@ -371,12 +371,12 @@ function compose(d, p, item, draw) {
           ? tCopy('thread.cosmosEarth', { turns: +(t.span / 365.25).toFixed(2) })
           : tCopy('thread.fromTheFirstMessageTo');
         return head(days ? tCopy('thread.yourLongestThreadByTime') : tCopy('thread.yourThreadWithTheMost')) +
-          '<g data-part="span">' +
+          '<g data-part="span" transform="translate(0 -60)">' +
           (days ? '' : left(332,date(t.first),44,muted,numberX-104)) +
           label(numberX,336,number,132,338,color) +
           label(numberX+amountWidth+16,332,unit,53,230,fg) + '</g>' +
           yearOrbit(d.year,t) +
-          '<g data-part="interval">' +
+          '<g data-part="interval" transform="translate(0 40)">' +
           center(362,1151,first,44,245) + stroke('M478 1137H602l-12 -10',muted,2) +
           center(718,1151,last,44,245) + '</g>' +
           remark(summary, !!season) + (season ? remark(season) : '');
@@ -421,7 +421,7 @@ function compose(d, p, item, draw) {
       const n = item.rows.length,
         cols = n < 4 ? 1 : 2,
         lines = Math.ceil(n / cols),
-        dy = Math.min(242, (space ? 690 : 770) / lines);
+        dy = space ? Math.min(270, 795 / lines) : Math.min(242, 770 / lines);
       return (
         head(tCopy(space ? 'uses.cosmosTasks' : 'uses.thisYearYouFound'), true) +
         hero(tCopy(space ? 'uses.cosmosCount' : 'uses.usesForAI', { n }), 104, 547) +
@@ -466,12 +466,12 @@ function compose(d, p, item, draw) {
       if (space || (!paper && item.mode === 'dry')) {
         const quote = '“' + item.punchline + '”';
         const rate = percent(a.hits, a.n);
-        const y = space ? 1160 : 1070;
+        const y = space ? 1228 : 1070;
         // Three independent labels share a baseline so the rate remains selectable.
         const suffix = tCopy('courtesy.ofYourMessagesUsedPolite');
         const half = Math.ceil(rate.length * (en ? 19 : 23));
         const x = en ? 540 - 333 : 540 - 88;
-        const headline = left(space ? 368 : 375, quote, space ? 132 : 122, color);
+        const headline = left(space ? 313 : 375, quote, space ? 132 : 122, color);
         // Tighten the full-width stop before the closing quote without splitting the text node.
         const quoted = en ? headline : headline.replace('<text ', '<text dx="0 0 0 0 0 -0.5em" ');
         return heading + quoted +
@@ -520,7 +520,7 @@ function compose(d, p, item, draw) {
         const best = item.rows.reduce((a, b) => a.hits >= b.hits ? a : b);
         return head(item.title, true) + hero(best.labels[0], 97, 548) +
           item.rows.map(({ hits, n, labels }, i) => {
-            const y = 495 + 215 * i, f = hits / n;
+            const y = 483 + 240 * i, f = hits / n;
             return left(y, labels[0], 40, hits === best.hits ? accent : fg, 228) +
               label(1000, y, labels[1], 33, 650, muted, 'end') +
               `<g data-ratio="${f}" data-y="${y + 62}">` +

@@ -75,7 +75,7 @@ function verify(result) {
       b.length > 24 &&
         b.readUInt32BE(0) === 0x89504e47 &&
         b.readUInt32BE(16) === 1080 &&
-        b.readUInt32BE(20) === 1440 &&
+        b.readUInt32BE(20) === (result.theme === 'cosmos' ? 1680 : 1440) &&
         contents[name] &&
         b.equals(contents[name]),
       '海报与压缩包内容不一致。',

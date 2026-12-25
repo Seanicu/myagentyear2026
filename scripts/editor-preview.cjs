@@ -162,10 +162,8 @@ function preview({ presets, theme, lang, page, field }) {
           }
         }
         if (page === 'usage') {
-          if (key === 'cosmosVolumes')
-            d.billing.books = copy('usage.cosmosVolumes', { amount: copy('usage.approx', { copies: 2 }), book: en ? 'Encyclopaedia Britannica' : '永乐大典' });
           if (key === 'tiny')
-            d.billing.books = copy('usage.books', { amount: value, book: en ? 'Hamlet' : '红楼梦' });
+            d.billing.books = copy('usage.books', { amount: value, book: en ? 'Moby-Dick' : '红楼梦' });
           if (key === 'confirmedPaid') d.billing.paid = '¥320';
           if (key === 'channels' || key === 'usageUnavailable')
             Object.assign(d.billing, { tokens: null, audit: key === 'channels' ? 3 : 0 });

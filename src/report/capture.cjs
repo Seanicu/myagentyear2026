@@ -25,6 +25,7 @@ function browser() {
 }
 
 async function screenshot(executable, cards, fonts, fontNames) {
+  const height = cards[0].includes('viewBox="0 0 1080 1680"') ? 1680 : 1440;
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'yearbook-'));
   const child = spawn(
     executable,
@@ -88,7 +89,7 @@ async function screenshot(executable, cards, fonts, fontNames) {
     sessionId = (await send('Target.attachToTarget', { targetId, flatten: true })).sessionId;
     await send('Emulation.setDeviceMetricsOverride', {
       width: 1080,
-      height: 1440,
+      height,
       deviceScaleFactor: 1,
       mobile: false,
     });
@@ -119,7 +120,7 @@ async function screenshot(executable, cards, fonts, fontNames) {
       });
       const { data } = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
       const bytes = Buffer.from(data, 'base64');
-      if (bytes.readUInt32BE(16) !== 1080 || bytes.readUInt32BE(20) !== 1440)
+      if (bytes.readUInt32BE(16) !== 1080 || bytes.readUInt32BE(20) !== height)
         throw Error('Bad screenshot size');
       images.push(bytes);
     }

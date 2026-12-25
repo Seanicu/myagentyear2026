@@ -12,7 +12,7 @@ The agent runs the project on your computer. No API key, browser extension or ac
 
 **Open “Play my year” to start the film.** The default Cosmos theme opens with a sunrise that lights up your calendar, then follows your favorite models, tool calls, longest conversation and hidden achievements. Click to pause, use the arrow keys to change scenes, or scrub through the timeline. Speed and fullscreen controls are built in.
 
-The standalone `player.html` includes the animation, artwork and fonts for offline viewing. You also get a gallery and a ZIP with up to 16 PNGs at 1080 × 1440. Pages without enough data are skipped. You can request the 70s offset or cartoon styles. Details and private quote previews are opt-in. Review the report before sharing.
+The standalone `player.html` includes the animation, artwork and fonts for offline viewing. In desktop Chrome or Edge with H.264 encoding support, select **Download video** to export the full silent MP4 locally at 1080 × 1680 and 60 fps. Keep the player open until it finishes. You can cancel at any time. You also get a gallery and a ZIP with up to 16 PNGs. Cosmos uses 1080 × 1680. Other templates use 1080 × 1440. Pages without enough data are skipped. You can request the 70s offset or cartoon styles. Details and private quote previews are opt-in. Review the report before sharing.
 
 **Cosmos** · [Full size](assets/preview.jpg)
 

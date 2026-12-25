@@ -27,6 +27,7 @@
     "scripts/cosmos-fx.js",
     "scripts/proof-motion.js",
     "scripts/player.js",
+    "scripts/video.js",
     "scripts/theater.html",
     "scripts/studio-store.cjs",
     "scripts/changes.js",
@@ -48,6 +49,8 @@
   "devDependencies": {
     "@resvg/resvg-wasm": "2.6.2",
     "fflate": "0.8.4",
+    "harfbuzzjs": "1.6.4",
+    "mp4-muxer": "5.2.2",
     "three": "0.180.0"
   }
 }

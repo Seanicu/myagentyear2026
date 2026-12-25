@@ -75,7 +75,9 @@ test('Cosmos choreography plans all 16 pages with tailored pacing, portal covers
   slides[0].v.art = 'bloomFlux';
   assert.ok(M.portal(slides[0], slides[1]));
   assert.ok(CM.hasPortal(slides[0], slides[1]));
-  assert.deepEqual(CM.portalAnchor(slides[0]), [0.5, 752 / 1440]);
+  assert.deepEqual(CM.portalAnchor(slides[0]), [0.5, 872 / 1680]);
+  assert.deepEqual(CM.portalAnchor({v:{art:'bloomFlux', color:5}}), [0.5, 992 / 1680]);
+  assert.equal(require('../scripts/cosmos-fx.js').H, 1680);
   // Explicit seconds override is respected while default 5s uses curated reading time.
   slides[2].v.seconds = 8;
   const links = { [M.pair(slides[2], slides[3])]: M.binding(slides[2], slides[3], 'cosmos-iris', 1400) };
@@ -106,4 +108,39 @@ test('Cosmos choreography plans all 16 pages with tailored pacing, portal covers
     assert.equal(fn(1), 1);
     assert.ok(fn(0.25) < fn(0.5) && fn(0.5) < fn(0.75));
   }
+});
+
+test('Cosmos defers bottom remarks by 500 ms without retiming page content or line spacing', () => {
+  const { paintReveal } = require('../scripts/cosmos-motion.js');
+  const element = () => ({ style: {} });
+  for (const [page, oldStart] of Object.entries({
+    usage: 3400, models: 3650, work: 3550, direction: 3550, rhythm: 4150,
+    typing: 3700, thread: 3800, uses: 3550,
+  })) {
+    const remarks = page === 'thread' ? [element(), element()] : [element()];
+    const frame = { cosmos: { page, chrome: [], counters: [], remarks, extra: {} } };
+    remarks.forEach((el, i) => {
+      const start = oldStart + 500 + 520 * i;
+      paintReveal(frame, start, false);
+      assert.equal(+el.style.opacity, 0, page);
+      paintReveal(frame, start + 1, false);
+      assert.ok(+el.style.opacity > 0, page);
+      paintReveal(frame, start + 840, false);
+      assert.equal(+el.style.opacity, 1, page);
+    });
+  }
+  const [legend, summary, rate] = [element(), element(), element()];
+  const frame = { cosmos: { page: 'days', chrome: [], counters: [], remarks: [],
+    extra: { footer: [legend, summary], summary } } };
+  paintReveal(frame, 3950, false);
+  assert.ok(+legend.style.opacity > 0);
+  assert.equal(+summary.style.opacity, 0);
+  paintReveal(frame, 3951, false);
+  assert.ok(+summary.style.opacity > 0);
+  frame.cosmos.page = 'courtesy';
+  frame.cosmos.extra = { rateTexts: [rate] };
+  paintReveal(frame, 4120, false);
+  assert.equal(+rate.style.opacity, 0);
+  paintReveal(frame, 4121, false);
+  assert.ok(+rate.style.opacity > 0);
 });

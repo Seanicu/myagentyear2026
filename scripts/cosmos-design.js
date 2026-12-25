@@ -36,6 +36,9 @@ const CosmosDesign = (() => {
       `<path d="M${peak} ${y-45}v90" stroke="#fff" stroke-width="3"/>` +
       `<circle cx="${peak}" cy="${y}" r="8" fill="#fff"/>`;
   }
-  return { defaults, orbit, spectrumRail };
+  // Other pages use the same baked stage with SVG choreography and canvas FX.
+  const livePages = new Set(['models', 'work', 'typing', 'thread', 'uses', 'direction',
+    'courtesy', 'style', 'impression', 'letter']);
+  return { defaults, orbit, spectrumRail, livePages };
 })();
 if (typeof module !== 'undefined') module.exports = CosmosDesign;

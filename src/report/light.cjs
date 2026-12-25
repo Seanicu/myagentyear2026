@@ -331,7 +331,10 @@ function sky(page, d, offset = 0) {
   const compact = page === 15 && !offset && !d.editorBase;
   return defs +
     (compact ? '<rect width="1080" height="1440" fill="#02040a"/>' : '') +
-    `<image width="1080" height="1440" xlink:href="optics:${page}"${compact ? ' transform="scale(1 .9)"' : ''}/>` +
+    `<image width="1080" height="${page === 1 && !d.editorBase ? 1680 : 1440}" xlink:href="optics:${page}"${compact ? ' transform="scale(1 .9)"' : ''}/>` +
+    (page === 1 ? '' :
+      '<defs><linearGradient id="edgeFade" x2="0" y2="1"><stop stop-color="#02040a"/><stop offset="1" stop-color="#02040a" stop-opacity="0"/></linearGradient></defs>' +
+      '<g data-matte="" fill="url(#edgeFade)"><rect y="-1" width="1080" height="84"/><rect transform="translate(0 1441) scale(1 -1)" width="1080" height="84"/></g>') +
     (page === 15 ? dialogue(d.en, offset, !d.editorBase) : page === 9 ? figure() : page === 5 ? clock(d.hourly) : '');
 }
 module.exports = { lightColumn, clock, sky, stroke, glow, repeat, heat };

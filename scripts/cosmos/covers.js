@@ -6,6 +6,7 @@ function paint(drawLayer) {
   canvas.height = H * SS;
   const g = canvas.getContext('2d');
   g.scale(SS, SS);
+  g.translate(0, skyTop);
   function gradient(x, y, X, Y, ...colors) {
     const ink = g.createLinearGradient(x, y, X, Y);
     colors.forEach((color, i) => ink.addColorStop(i / (colors.length - 1), color));
@@ -245,7 +246,7 @@ function starlight(dawn) {
         if (!exposure) continue;
         point(
           (m.e + m.a * x - m.c * t) / SS,
-          (m.f + m.b * x - m.d * t) / SS,
+          (m.f + m.b * x - m.d * t) / SS - skyTop,
           0,
           1.1 + 1.6 * spark,
           (0.24 + 0.58 * t + 2 * spark) * exposure,
@@ -683,6 +684,13 @@ function bloom() {
             : [1, 0.48, 0.21]
         : [0.55, 0.69, 1],
     );
+  }
+  // Sample the extra sky last so every original flower and star keeps its seed.
+  for (let i = 0; i < Math.round(17000 * skyTop / 1360); i++) {
+    const x = random() * W, y = -random() * skyTop;
+    const k = random() ** 14;
+    point(x, y, 0, 1 + k * 3, 0.09 + 1.36 * k,
+      random() < 0.5 ? [1, 0.69, 0.41] : [0.55, 0.69, 1]);
   }
 }
 
